@@ -1,11 +1,18 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 import 'package:yakri_patient/data/repositories/auth_repository.dart';
 import 'package:yakri_patient/domain/models/auth_user.dart';
 
 class SupabaseAuthRepository implements AuthRepository {
-  SupabaseAuthRepository(this._client);
+  SupabaseAuthRepository(
+    this._client, {
+    this.emailRedirectTo = defaultEmailRedirectTo,
+  });
+
+  static const defaultEmailRedirectTo = 'kr.ac.daelim.yakri://login-callback/';
 
   final supabase.SupabaseClient _client;
+  final String emailRedirectTo;
 
   @override
   bool get isConfigured => true;
@@ -47,6 +54,7 @@ class SupabaseAuthRepository implements AuthRepository {
       final response = await _client.auth.signUp(
         email: email,
         password: password,
+        emailRedirectTo: kIsWeb ? null : emailRedirectTo,
       );
       final user = _mapUser(response.user);
       if (user == null) {

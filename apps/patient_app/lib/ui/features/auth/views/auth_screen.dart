@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/data/repositories/agreement_repository.dart';
 import 'package:yakri_patient/data/repositories/auth_repository.dart';
@@ -22,18 +24,37 @@ class AuthScreen extends StatefulWidget {
 
 class _AuthScreenState extends State<AuthScreen> {
   late final AuthViewModel _viewModel;
+  StreamSubscription<AuthUser?>? _authSubscription;
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmationController = TextEditingController();
   var _acceptedServiceTerms = false;
   var _acceptedPrivacyPolicy = false;
   var _obscurePassword = true;
+  var _isVerificationDialogOpen = false;
+  var _receivedConfirmedSession = false;
 
   @override
   void initState() {
     super.initState();
     _viewModel = AuthViewModel(widget.repository, widget.agreementRepository)
       ..addListener(_refresh);
+    _authSubscription = widget.repository.authStateChanges.listen(
+      _handleAuthStateChange,
+    );
+  }
+
+  void _handleAuthStateChange(AuthUser? user) {
+    if (!mounted || user == null || _viewModel.state != AuthSubmissionState.verificationRequired) {
+      return;
+    }
+
+    _receivedConfirmedSession = true;
+    if (_isVerificationDialogOpen) {
+      Navigator.of(context, rootNavigator: true).pop();
+      return;
+    }
+    Navigator.of(context).pop(true);
   }
 
   void _refresh() {
@@ -42,6 +63,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   void dispose() {
+    _authSubscription?.cancel();
     _viewModel.removeListener(_refresh);
     _viewModel.dispose();
     _emailController.dispose();
@@ -64,6 +86,7 @@ class _AuthScreenState extends State<AuthScreen> {
       return;
     }
 
+    _isVerificationDialogOpen = true;
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
@@ -79,6 +102,12 @@ class _AuthScreenState extends State<AuthScreen> {
         ],
       ),
     );
+    _isVerificationDialogOpen = false;
+    if (!mounted) return;
+    if (_receivedConfirmedSession) {
+      Navigator.of(context).pop(true);
+      return;
+    }
     _viewModel.changeMode(AuthMode.signIn);
   }
 

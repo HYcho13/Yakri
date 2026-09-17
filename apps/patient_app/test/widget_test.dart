@@ -296,15 +296,77 @@ void main() {
     expect(agreementRepository.acceptanceCount, 1);
     expect(find.text('3곳이 응답했어요'), findsOneWidget);
   });
+
+  testWidgets('email confirmation deep link resumes the pending inquiry', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final authRepository = FakeAuthRepository(verificationRequired: true);
+    final agreementRepository = FakeAgreementRepository(accepted: false);
+    addTearDown(authRepository.dispose);
+    await tester.pumpWidget(
+      _testApp(
+        authRepository: authRepository,
+        agreementRepository: agreementRepository,
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('direct-search-button')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('medicine-name-field')),
+      '타이레놀정 500mg',
+    );
+    await tester.tap(find.byKey(const Key('start-inquiry-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('회원가입'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('auth-email-field')),
+      'daoul@example.com',
+    );
+    await tester.enterText(
+      find.byKey(const Key('auth-password-field')),
+      'safe-password',
+    );
+    await tester.enterText(
+      find.byKey(const Key('auth-password-confirmation-field')),
+      'safe-password',
+    );
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('service-terms-checkbox')),
+        matching: find.byType(Checkbox),
+      ),
+    );
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('privacy-policy-checkbox')),
+        matching: find.byType(Checkbox),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('auth-submit-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('인증 메일을 확인해 주세요'), findsOneWidget);
+
+    authRepository.confirmEmail();
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('auth-screen')), findsNothing);
+    expect(find.byKey(const Key('agreement-screen')), findsOneWidget);
+  });
 }
 
 YakriApp _testApp({
   bool signedIn = false,
   bool showSplash = false,
+  FakeAuthRepository? authRepository,
   FakeAgreementRepository? agreementRepository,
 }) {
   return YakriApp(
-    authRepository: FakeAuthRepository(signedIn: signedIn),
+    authRepository: authRepository ?? FakeAuthRepository(signedIn: signedIn),
     agreementRepository: agreementRepository ?? FakeAgreementRepository(),
     onboardingRepository: FakeOnboardingRepository(),
     showSplash: showSplash,

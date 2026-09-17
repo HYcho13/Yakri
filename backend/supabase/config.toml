@@ -1,0 +1,2 @@
+[auth]
+additional_redirect_urls = ["kr.ac.daelim.yakri://login-callback/"]
