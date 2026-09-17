@@ -6,7 +6,7 @@
 
 원격 프로젝트 `eqbhlyewscsafabnlarc`에 연결되어 있습니다. 프로젝트 ref와 API URL은 기존 클라이언트 연결을 유지하기 위해 변경하지 않습니다. 대시보드 표시 이름은 별도로 `Yakri`로 정리합니다.
 
-`profiles`와 `user_agreements` 마이그레이션은 원격 프로젝트에 적용했습니다. 기존 `consent_records`는 삭제하지 않고 `private.legacy_consent_records`로 이동해 공개 Data API에서 격리했습니다. 원격 변경 후에는 항상 RLS 허용·차단 테스트와 Supabase 보안·성능 Advisor를 다시 실행합니다.
+`profiles`, `user_agreements`, `medicines` 마이그레이션은 원격 프로젝트에 적용했습니다. 기존 `consent_records`는 삭제하지 않고 `private.legacy_consent_records`로 이동해 공개 Data API에서 격리했습니다. 약품 원본은 `scripts/medicine_catalog/normalize_medicines.py`로 정규화하며 저장소에는 원본·출력 데이터 파일을 커밋하지 않습니다. 원격 변경 후에는 항상 RLS 허용·차단 테스트와 Supabase 보안·성능 Advisor를 다시 실행합니다.
 
 필수 원칙:
 
