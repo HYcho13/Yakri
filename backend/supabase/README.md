@@ -4,9 +4,9 @@
 - `functions/`: 민감한 서버 로직과 공공데이터 동기화 Edge Function을 저장합니다.
 - `seed/`: 개인정보가 없는 로컬 개발 데이터만 저장합니다.
 
-아직 원격 프로젝트와 연결하지 않았습니다. 스키마 구현 전 `docs/ARCHITECTURE.md`, `docs/LEGAL_GUARDRAILS.md`, `contracts/openapi.yaml`을 함께 검토합니다.
+원격 프로젝트 `eqbhlyewscsafabnlarc`에 연결되어 있습니다. 프로젝트 ref와 API URL은 기존 클라이언트 연결을 유지하기 위해 변경하지 않습니다. 대시보드 표시 이름은 별도로 `Yakri`로 정리합니다.
 
-현재 `profiles`와 `user_agreements` 마이그레이션은 로컬 검토용으로만 작성되어 있으며 원격 프로젝트에는 적용하지 않았습니다. 적용 전 `supabase db push --dry-run`과 RLS 허용·차단 테스트가 필요합니다.
+`profiles`와 `user_agreements` 마이그레이션은 원격 프로젝트에 적용했습니다. 기존 `consent_records`는 삭제하지 않고 `private.legacy_consent_records`로 이동해 공개 Data API에서 격리했습니다. 원격 변경 후에는 항상 RLS 허용·차단 테스트와 Supabase 보안·성능 Advisor를 다시 실행합니다.
 
 필수 원칙:
 

@@ -18,10 +18,12 @@
 
 | 완료일 | 담당 | 변경 | 검증 | 다음 인계 |
 |---|---|---|---|---|
+| 2026-09-17 | Codex | 원격 `rehearsallab` 프로젝트의 인증 기준선을 로컬 이력과 동기화하고 Yakri 표준 `profiles`·`user_agreements`로 이관. 기존 `consent_records`는 삭제하지 않고 private 보관본으로 격리했으며 기존 인증 사용자 프로필을 백필하고 신규 가입 프로필 트리거를 설치 | 전체 이관 SQL 트랜잭션 dry-run 후 원격 적용, RLS 본인 SELECT·UPDATE·INSERT 허용 및 타 사용자 SELECT·UPDATE 차단 검사와 임시 Auth 사용자 INSERT→프로필 자동 생성→ROLLBACK 검증 통과. anon 권한 0·private 함수 공개 실행권 0, 성능 Advisor 0건. 보안 Advisor는 프로젝트 설정의 유출 비밀번호 보호 비활성 경고 1건만 남음 | Supabase 대시보드 표시 이름을 `Yakri`로 변경하고 앱에서 실제 회원가입·약관 기록 E2E 검증 |
+| 2026-09-17 | Claude | 약품 기준정보 ETL 사전 설계(Sprint 3 대비, 읽기 전용·설계만): 심평원·식약처 연계 `medicines` 정규화 스키마, ingredientCode 매핑 5원칙(공식 코드만/신뢰도 구분/판정 필드 금지/제형·함량 노출/데이터 시점 명시), RLS(조회 전체공개·쓰기 완전차단)·트라이그램 검색 인덱스·멱등 upsert 설계. 상세는 위 "Claude 결과: 약품 기준정보 ETL 사전 설계" | 문서·계약(`ARCHITECTURE.md`/`LEGAL_GUARDRAILS.md`/`openapi.yaml`/`PROJECT_PLAN.md` Sprint 3) 교차 검토. 실제 SQL 실행은 Docker·원격 프로젝트 없어 미검증 — Codex가 `backend/supabase/migrations/` 작업 중이라 실제 마이그레이션 파일·scripts/도 만들지 않음(경로 충돌 방지 + DEC-003 미결정) | DEC-003 결정 후 형우가 이 설계를 실제 마이그레이션·ETL 스크립트로 구현 |
 | 2026-09-17 | Gemini·Codex | 약국 응답 상태를 색상만이 아닌 아이콘·텍스트 배지로 구분하고 모든 카드에 `약국 직접 응답` 출처와 거리 순위 시맨틱을 추가 | Codex 재검증: `dart format`, `flutter analyze` 무결점, 전체 테스트 16개 통과(상태별 아이콘·시맨틱·응답 3건 출처 표시 포함) | 큰 글자 2.0배·VoiceOver/TalkBack 실기 확인 |
 | 2026-09-17 | Claude | Gemini가 제안한 "추천 작업 후보 1번"(약국 응답 카드 상태 배지·출처 명확화·접근성)을 다울님 지시로 대신 구현 — **Gemini는 이 항목 착수하지 마세요.** `PharmacyResponseStatusBadge`(아이콘+색상 칩, tokens.json success/warning/teal 매핑)와 `PharmacySourceTag`("약국 직접 응답" 고정 표시) 위젯 신설, `yakri_colors.dart`에 누락돼 있던 success/warning/danger 토큰 추가, 순위 아바타에 `Semantics(label: '거리 순위 N위', excludeSemantics: true)` 부여(중복 숫자 낭독 제거) | `flutter analyze` 무결점, 전체 테스트 16개 통과(신규 4개: 상태별 아이콘 구분·시맨틱 라벨·출처 태그 검증). `debugDumpSemanticsTree()`로 카드 전체가 하나의 시맨틱 노드로 병합됨을 직접 확인 후 테스트를 `RegExp` 부분일치로 보정 | 2·3번 후보(공공데이터 필드 매핑, 7대 예외 상태 UI)는 아직 미착수 — Gemini가 이어서 진행 가능 |
-| 2026-09-17 | Codex | Claude의 profiles 초안을 CLI 생성 마이그레이션에 병합하고 `profiles`·`user_agreements`, 최소 열 권한, 소유권 RLS, private 트리거 함수, OpenAPI 계약을 작성. 후행 중복 마이그레이션은 no-op 처리했으며 원격 DB에는 미적용 | OpenAPI YAML 파싱, diff 검사, RLS·권한 위험 패턴 정적 점검 통과. Supabase CLI 2.117.0으로 파일 생성; 로컬 Docker·원격 연결이 없어 SQL 실행 및 pgTAP은 미검증 | 형우가 원격 연결 후 `db push --dry-run`, RLS 허용·차단 테스트, Auth 가입 트리거 검증 필요 |
-| 2026-09-17 | Claude | Codex 인계사항("profiles/RLS 구현") 반영: `profiles` 테이블 마이그레이션 작성(`backend/supabase/migrations/20260917231909_create_profiles.sql`) — 온보딩 사전 QA 설계 그대로: 최소 필드(id/display_name/marketing_opt_in/created_at/deleted_at, phone_number는 DEC-004 결정 전까지 제외), RLS 4종(select/insert/update는 `auth.uid()=id` 소유권 조건, update는 USING+WITH CHECK 둘 다, delete는 항상 차단), 회원가입 시 자동 프로필 생성 트리거(`SECURITY DEFINER` + `search_path` 고정으로 스키마 인젝션 방지) | **실행 검증 못 함**: 원격 Supabase 프로젝트 미연결, 로컬 Docker 없어 `supabase start`/pgTAP 불가 — SQL 문법은 신중히 작성했으나 실제 적용 전 형우(Supabase 담당)의 리뷰 또는 원격 프로젝트에서의 `supabase db push --dry-run` 확인 필요 | 형우가 원격 Supabase 프로젝트 연결 후 이 마이그레이션 적용, `SupabaseAuthRepository`가 이미 있으니 `AuthUser`에 `profiles.display_name` 연동 여부 검토 |
+| 2026-09-17 | Codex | Claude의 profiles 초안을 바탕으로 `profiles`·`user_agreements`, 최소 열 권한, 소유권 RLS, private 트리거 함수, OpenAPI 계약을 설계 | OpenAPI YAML 파싱, diff 검사, RLS·권한 위험 패턴 정적 점검 통과. 이후 원격 기존 스키마가 발견되어 초안 파일은 원격 이력과 일치하는 기준선·이관 마이그레이션으로 대체 | 상단 원격 인증 스키마 완료 항목으로 후속 검증 완료 |
+| 2026-09-17 | Claude | Codex 인계사항("profiles/RLS 구현")에 대한 초기 SQL 초안 작성: 최소 프로필, 소유권 정책, 신규 가입 프로필 트리거 설계 | 당시 원격 연결과 로컬 Docker가 없어 실행 검증하지 못했으며, 이후 Codex가 원격 이력과 병합·검증하여 초안 파일을 제거 | 상단 원격 인증 스키마 완료 항목으로 통합 |
 | 2026-09-17 | Codex | Claude가 발견한 거리순 표시 의존 문제 수정: Repository 응답 순서와 무관하게 도메인 Use Case가 거리 오름차순·동거리 이름순으로 정렬하고 불변 목록을 반환하도록 강제 | `flutter analyze` 무결점, 전체 테스트 12개 통과. Mock 응답을 의도적으로 비정렬화하고 단위 테스트와 실제 화면 좌표 순서 단언으로 회귀 검증 | 실제 Supabase Repository에서도 동일 ViewModel 경로를 사용하도록 유지 |
 | 2026-09-17 | Codex | 첫 실행 온보딩, 이메일 회원가입·로그인, 이메일 확인 대기, 로그아웃, 게스트 탐색 후 문의 직전 인증, 로그인 후 보류 문의 자동 재개를 계층형 구조로 구현. Supabase URL·publishable key는 `dart-define`으로만 주입 | `dart format`, `flutter analyze` 무결점, 단위·위젯 테스트 11개 통과, iOS Simulator debug build 및 첫 실행 온보딩 육안 확인 | 실제 Supabase Auth 원격 검증, 약관 동의 서버 기록·profiles/RLS 구현, Android SDK 설치 후 빌드 필요 |
 | 2026-09-17 | Gemini 3.8 Flash-high (Antigravity) | Gemini 1순위 제안 반영: `PrescriptionReviewScreen`에서 중복 `MedicineSearchScreen` 경유를 제거하고 확인 버튼 탭 시 곧바로 `InquiryScreen`(미인증 시 `AuthScreen` 검증 연계)으로 직행하도록 개선, 카드 내 '약품명 수정' 버튼(`edit-prescription-medicine-button`) 분리, 카피 순화 | `dart format`, `flutter analyze` 무결점, 위젯/유닛 테스트 10개 전체 통과 (`prescription review directly starts inquiry...`, `prescription review allows editing...` 검증) | 실제 OCR 연동 시 다중 약품 목록화 및 수정 팝업 확장 |
@@ -49,6 +51,98 @@
 
 - `AGENTS.md`와 `LEGAL_GUARDRAILS.md`를 기준으로 보안·법적 표현·예외 흐름을 독립 검토해 주세요.
 - 자동 재고 판정, 가격 비교, 자동 약국 추천이 우회적으로 들어오지 않는지 확인해 주세요.
+
+#### 현재 요청: 약품 기준정보 ETL 사전 설계 (Sprint 3 대비)
+
+국내 식약처(품목허가정보/e약은요) 및 심평원(약제급여목록표) 공공데이터를 활용한 약품 기준정보 DB 구축·정규화를 위한 사전 설계/ETL 파이프라인 검토. 계약 스키마: `contracts/openapi.yaml`의 `MedicineItem`(displayName/productCode/ingredientCode).
+
+1. 심평원 약제급여목록표(처방약 약 23,000건, 주성분코드 9자리)와 식약처 허가정보를 연계한 정규화 DB 스키마 검토
+2. `docs/LEGAL_GUARDRAILS.md` 준수: 대체조제를 임의 확정하지 않고 "동일성분 후보에 대해 약사 상담 가능"으로 한정하기 위한 ingredientCode 매핑 원칙 정의
+3. `scripts/` 내 데이터 전처리 스크립트 및 Supabase 마이그레이션 설계 시 보안/성능(트라이그램 FTS 검색 인덱스, RLS) 검토 기준 제안
+
+#### Claude 결과: 약품 기준정보 ETL 사전 설계
+
+**검토 범위**: `contracts/openapi.yaml`(MedicineItem), `docs/ARCHITECTURE.md` 4절(medicines 데이터 초안), `docs/LEGAL_GUARDRAILS.md`, `docs/PROJECT_PLAN.md` Sprint 3, `docs/AI_HANDOFF.md` DEC-003. **설계 검토이며 실제 마이그레이션 파일·스크립트는 만들지 않았습니다** — Codex가 지금 `backend/supabase/migrations/`를 작업 중이라 경로 충돌을 피했고, DEC-003(공공데이터 실제 제공 범위)이 아직 결정 전이라 실제 API 필드에 고정하지 않는 편이 안전하다고 판단했습니다.
+
+##### 1. 정규화 DB 스키마
+
+`ARCHITECTURE.md`가 이미 제시한 `medicines: 제품 코드, 성분 코드, 표시명, 공공데이터 버전`을 그대로 확장합니다.
+
+```sql
+-- 검토용 설계안 — 실제 적용 전 형우·정원 리뷰 필요, 마이그레이션 파일 아님
+create table public.medicines (
+  id uuid primary key default gen_random_uuid(),
+  product_code text not null,              -- 식약처 품목기준코드
+  display_name text not null,              -- 제품명 (검색·표시용)
+  ingredient_code text,                    -- 심평원 주성분코드 9자리, 미확정 시 NULL 허용
+  mapping_confidence text not null default 'official'
+    check (mapping_confidence in ('official', 'inferred')),
+  dosage_form text,                        -- 제형 (정제/캡슐/시럽 등) — 아래 원칙 4 참고
+  strength text,                           -- 함량 (예: "500mg")
+  manufacturer text,
+  is_prescription boolean not null default true,
+  data_source_version text not null,       -- 배치 버전 태그 (예: "HIRA-2026-09")
+  synced_at timestamptz not null default now(),
+  discontinued_at timestamptz              -- 단종/목록 제외 시 소프트 삭제 (아래 성능 절 참고)
+);
+
+create unique index medicines_product_code_idx on public.medicines (product_code);
+create index medicines_ingredient_code_idx on public.medicines (ingredient_code)
+  where discontinued_at is null;
+```
+
+`ingredient_code`를 FK로 별도 `ingredients` 테이블에 묶기보다, 심평원 코드값 자체를 문자열로 저장하고 "같은 `ingredient_code`를 가진 다른 `product_code`들"을 조회 시점에 질의하는 방식을 제안합니다 — 별도 매핑 테이블이 늘어날수록 "시스템이 대체 관계를 판정해서 저장해 둔 것"처럼 보일 위험이 커지기 때문입니다(원칙 3 참고).
+
+##### 2. ingredientCode 매핑 원칙 (LEGAL_GUARDRAILS 준수)
+
+- **원칙 1 — 공식 코드만 사용**: `ingredient_code`는 심평원 급여목록표에 공식 등재된 값만 넣습니다. 이름 유사도 등으로 추정한 코드는 절대 채우지 않고 `NULL`로 둡니다.
+- **원칙 2 — 신뢰도 구분**: 식약처 품목과 심평원 코드를 자동 매칭 로직으로 연결한 경우 `mapping_confidence = 'inferred'`로 표시하고, 수동 검증 전까지는 "동일성분 후보" 목록 노출에서 제외하거나 별도 경고를 둡니다.
+- **원칙 3 — "판정" 필드를 만들지 않음**: `is_substitutable`, `recommended` 같은 필드는 스키마에 아예 두지 않습니다. 백엔드가 내놓는 건 "같은 ingredient_code를 가진 후보 목록"까지이고, "대체 가능"이라는 확정은 앱 어디에서도 만들지 않습니다 — `약사 상담 가능` 문구는 UI 레이어의 책임이지 DB 필드로 표현하지 않습니다.
+- **원칙 4 — 제형·함량 차이 노출**: 같은 성분이어도 정제/시럽, 100mg/500mg처럼 제형·함량이 다르면 사용자가 혼동할 수 있습니다. `dosage_form`/`strength`를 후보 목록에 항상 같이 보여줘서 약사 상담 시 판단 근거가 되게 합니다.
+- **원칙 5 — 데이터 시점 명시**: `data_source_version`/`synced_at`을 화면에 노출해 "이 정보가 언제 기준인지" 알 수 있게 합니다. 공공데이터는 주기적으로 갱신되므로 스냅샷임을 항상 알려야 합니다.
+
+##### 3. `scripts/` 전처리·마이그레이션 보안/성능 검토 기준
+
+**보안**
+
+- ETL이 `service_role` 키를 쓰더라도 그 키는 로컬 `.env`(gitignore) 또는 CI 시크릿에만 두고, 저장소·로그·커밋 어디에도 남기지 않습니다(`AGENTS.md` 4절과 동일 원칙).
+- 공공데이터 원본 대용량 파일(CSV/XML)과 API 키는 저장소에 커밋하지 않습니다 — `scripts/data/`류 경로는 `.gitignore` 처리.
+- `medicines`는 사용자 데이터가 아닌 공개 참조정보이므로 RLS는 "조회는 전체 공개, 쓰기는 완전 차단"이 원칙입니다. ETL만 `service_role`로 우회해서 씁니다.
+
+```sql
+alter table public.medicines enable row level security;
+
+create policy medicines_select_all
+  on public.medicines
+  for select
+  to anon, authenticated
+  using (true);
+-- INSERT/UPDATE/DELETE 정책 없음 = anon/authenticated 기본 차단.
+-- ETL은 service_role로 직접 실행해 RLS를 우회하되, 그 키는 클라이언트에 절대 노출하지 않음.
+```
+
+- 멱등성: `product_code`에 UNIQUE 제약 + `INSERT ... ON CONFLICT (product_code) DO UPDATE`로, 같은 배치를 두 번 돌려도 안전하게.
+- 단종/목록 제외 품목은 하드 삭제 대신 `discontinued_at` 소프트 삭제 — 이미 지난 문의 이력(`inquiry_items`)이 해당 `product_code`를 참조했을 수 있어 무결성 보호 차원.
+
+**성능**
+
+- 23,000건은 규모가 크지 않아 별도 검색엔진 없이 Postgres `pg_trgm` 트라이그램 인덱스로 충분합니다. 한글은 기본 `tsvector`(영어 기반 파서)보다 트라이그램이 부분/오타 허용 검색에 더 적합합니다.
+
+```sql
+create extension if not exists pg_trgm;
+create index medicines_display_name_trgm_idx
+  on public.medicines using gin (display_name gin_trgm_ops);
+```
+
+- 검색 쿼리는 `%` 연산자(유사도 임계값 기반)와 `LIMIT`을 항상 함께 사용해 상위 N개만 반환하도록 강제합니다 — 인덱스가 있어도 무제한 스캔은 피합니다.
+- 배치 적재는 대량 `INSERT`보다 스테이징 테이블 + `COPY` 후 `INSERT ... ON CONFLICT` 병합이 빠르고, 매달 반복되는 갱신 운영을 고려하면 처음부터 이 방식을 권장합니다.
+- `CreateInquiryRequest.medicineItems`의 `productCode`가 실제 `medicines.product_code`에 존재하는지, Edge Function에서 서버측 검증을 추가하는 걸 제안합니다(계약 스키마 자체는 변경 불필요).
+
+##### 전제·남은 것
+
+- DEC-003(공공데이터 실제 제공 범위)이 아직 결정 전이라, 이 설계는 실제 HIRA·식약처 API의 정확한 필드명에 고정하지 않고 내부 정규화 스키마 관점에서만 정리했습니다 — ETL 스크립트가 외부 API의 들쭉날쭉한 필드명을 이 안정된 내부 스키마로 매핑하는 역할을 하면 됩니다.
+- 실행 검증 못 함: 위 SQL은 신중히 작성했으나 로컬 Docker·원격 프로젝트가 없어 실행 검증은 불가합니다. 형우가 DEC-003 결정 후 실제 마이그레이션 파일로 옮길 때 리뷰 필요.
+- `scripts/` 디렉터리 자체(전처리 코드)는 이번엔 만들지 않았습니다 — 실제 API 필드가 정해진 뒤(DEC-003 결정 후) 작성하는 게 재작업을 줄입니다.
 
 #### 현재 요청: 환자 앱 Splash QA
 
