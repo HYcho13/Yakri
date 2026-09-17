@@ -1,0 +1,94 @@
+import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
+import 'package:yakri_patient/data/repositories/auth_repository.dart';
+import 'package:yakri_patient/domain/models/auth_user.dart';
+
+class SupabaseAuthRepository implements AuthRepository {
+  SupabaseAuthRepository(this._client);
+
+  final supabase.SupabaseClient _client;
+
+  @override
+  bool get isConfigured => true;
+
+  @override
+  AuthUser? get currentUser => _mapUser(_client.auth.currentUser);
+
+  @override
+  Stream<AuthUser?> get authStateChanges => _client.auth.onAuthStateChange.map(
+    (state) => _mapUser(state.session?.user),
+  );
+
+  @override
+  Future<AuthResult> signIn({
+    required String email,
+    required String password,
+  }) async {
+    try {
+      final response = await _client.auth.signInWithPassword(
+        email: email,
+        password: password,
+      );
+      final user = _mapUser(response.user);
+      if (user == null) {
+        throw const AuthRepositoryException('로그인 정보를 확인하지 못했어요.');
+      }
+      return AuthResult(outcome: AuthOutcome.authenticated, user: user);
+    } on supabase.AuthException catch (error) {
+      throw AuthRepositoryException(_messageFor(error));
+    }
+  }
+
+  @override
+  Future<AuthResult> signUp({
+    required String email,
+    required String password,
+  }) async {
+    try {
+      final response = await _client.auth.signUp(
+        email: email,
+        password: password,
+      );
+      final user = _mapUser(response.user);
+      if (user == null) {
+        throw const AuthRepositoryException('회원가입 정보를 확인하지 못했어요.');
+      }
+      return AuthResult(
+        outcome: response.session == null
+            ? AuthOutcome.emailVerificationRequired
+            : AuthOutcome.authenticated,
+        user: user,
+      );
+    } on supabase.AuthException catch (error) {
+      throw AuthRepositoryException(_messageFor(error));
+    }
+  }
+
+  @override
+  Future<void> signOut() async {
+    try {
+      await _client.auth.signOut();
+    } on supabase.AuthException catch (error) {
+      throw AuthRepositoryException(_messageFor(error));
+    }
+  }
+
+  AuthUser? _mapUser(supabase.User? user) {
+    if (user == null) return null;
+    return AuthUser(
+      id: user.id,
+      email: user.email ?? '',
+      emailConfirmed: user.emailConfirmedAt != null,
+    );
+  }
+
+  String _messageFor(supabase.AuthException error) {
+    return switch (error.code) {
+      'invalid_credentials' => '이메일 또는 비밀번호를 확인해 주세요.',
+      'email_not_confirmed' => '이메일 인증을 완료한 뒤 다시 로그인해 주세요.',
+      'user_already_exists' => '이미 가입된 이메일이에요.',
+      'weak_password' => '조금 더 안전한 비밀번호를 사용해 주세요.',
+      'over_email_send_rate_limit' => '인증 메일 요청이 너무 많아요. 잠시 후 다시 시도해 주세요.',
+      _ => '인증 요청을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.',
+    };
+  }
+}
