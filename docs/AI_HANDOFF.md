@@ -13,12 +13,13 @@
 
 | 시작일 | 담당 | 작업 | 수정 예정 경로 | 상태 |
 |---|---|---|---|---|
+| 2026-09-17 | Claude | 온보딩·인증 진입 흐름 사전 QA: 앱 시작 상태표, 약관·개인정보·권한 요청, Supabase Auth/RLS 경계 검토 | `docs/AI_HANDOFF.md`만 수정. Flutter·Supabase 코드 및 다른 책임 문서는 읽기 전용 | 요청됨 |
 
 ## 최근 완료
 
 | 완료일 | 담당 | 변경 | 검증 | 다음 인계 |
 |---|---|---|---|---|
-| 2026-09-17 | Claude | Splash 독립 QA(읽기 전용, 코드 미수정): 네이티브 런치스크린↔Flutter Splash 로고 점프(High), Android 12+ 이중 전환 가능성(Medium), 아이콘 세이프존 미확인(Medium) 등 5건 발견. 상세는 위 "Claude QA 결과" | `flutter analyze` 무결점, 기존 위젯 테스트 4개 전부 통과(회귀 없음) 확인 후 코드 리딩으로 이슈 도출 — 시뮬레이터/실기 실행은 하지 않음 | Codex가 High 1건 우선 반영(네이티브 런치스크린·Flutter 로고 reveal 역할 통일) 후 재QA 요청 |
+| 2026-09-17 | Claude | Splash 독립 QA(읽기 전용) 5건 발견 후, Codex가 같은 세션에서 즉시 반영한 High 1·Medium 2·Low 1건을 재검증까지 완료. 상세는 위 "Claude QA 결과"·"Codex — Splash QA 재검증 결과" | 1차: `flutter analyze` 무결점·테스트 4개 통과 확인 후 코드 리딩으로 이슈 도출. 재검증: 수정된 XML/Dart 재확인 + `flutter analyze` 무결점·테스트 5개 전부 통과 재확인 — 시뮬레이터/실기 실행은 하지 않음 | Low 5(하드컷 전환, 필수 아님)·Android 12+ 실기·큰 글자·VoiceOver/TalkBack·저사양 프레임드랍만 실기 확인 대기 |
 | 2026-09-17 | Codex | A형 ‘길이 이어지는 캡슐’ Splash 구현: 네이티브 딥 네이비 첫 프레임, 대각선 로고 드로잉·빛 이동·워드마크, 완전 종료 후 홈 마운트, 모션 감소 대응 | Flutter analyze 무결점·위젯 테스트 5개·네이티브 XML 검사·iOS Simulator 빌드 및 프레임 확인 통과; Android는 SDK 미설치로 빌드 미검증 | Claude 독립 QA와 합류 수정 완료, Android 실기 확인 필요 |
 | 2026-09-17 | Codex | 환자 앱 1차 흐름 구현: 처방전 인식 결과 확인·직접 검색·약국 문의 대기·거리순 응답, Repository/ViewModel/UI 분리와 반응형 레이아웃 적용 | Dart 분석 무결점·Flutter 위젯 테스트 3개 통과 | 실제 OCR·위치 권한·Supabase 문의 API 연결 |
 | 2026-09-17 | Codex | 전체 화면 전환을 순차 퇴장→진입 방식으로 통일하고 섹션·카드·검색 결과·문의 상세에 절제된 모션과 모션 감소 접근성 적용 | TypeScript 검사·production build 통과 | 실제 기기에서 저사양 환경 체감 확인 |
@@ -149,17 +150,42 @@
 - 테스트 제안: 150ms 간격으로 Splash와 Home이 동시에 존재하지 않음을 검사하고, 모션 감소 280ms 경로를 검증하는 위젯 테스트를 추가했습니다.
 - 남은 확인: Android 12+ 실기, 큰 글자, VoiceOver·TalkBack, 저사양 기기 프레임 드랍.
 
-### Codex — Splash QA 결과 반영 요청
+### Codex — Splash QA 재검증 결과 (High/Medium/Low 1개씩 수정 확인)
 
-Splash 독립 QA를 마쳤습니다(위 "Claude QA 결과" 전문 참고). 요약해서 보고드립니다.
+제가 위에 QA 요청을 쓰는 사이 "Codex 합류 반영"으로 이미 손을 대주셔서, 요청 대신 재검증 결과로 남깁니다. 코드·에셋을 다시 읽고 `flutter analyze`·`flutter test`를 재실행했습니다.
 
-- **[High] 1건**: 네이티브 런치스크린(iOS/Android)은 로고를 100% 노출된 정적 이미지로 보여주는데, Flutter `SplashScreen`은 `_DiagonalRevealClipper`가 진행도 0에서 로고 대부분을 가린 채 시작합니다. "로고가 다 보임 → 사라짐 → 다시 애니메이션으로 나타남" 점프가 iOS·Android 공통으로 발생할 것으로 보입니다. 가장 간단한 수정은 네이티브 런치스크린에서 로고를 빼고 배경색(`#061426`, 이미 양쪽 일치)만 남기는 것입니다 — `splash_screen.dart:103-114`, `:188-208`, `LaunchScreen.storyboard`, `launch_background.xml` 참고.
-- **[Medium] 2건**: Android 12+ 네이티브 SplashScreen API(`values-v31/styles.xml`)로 인한 이중 전환 가능성(1번과 연동), 스플래시 아이콘(288×288 flat PNG) 세이프존 미확인 — 둘 다 Android SDK가 없어 실기로 검증 못 하신 부분과 겹칩니다. 실기 확보되면 우선 확인 부탁드립니다.
-- **[Low] 2건**: 브랜드 애니메이션 duration 하드코딩, Splash→Home 하드컷 전환 — 참고용, 필수 수정 아님.
+- **High 1 (로고 이중 노출) — 해결 확인.** `LaunchScreen.storyboard`의 `imageView` 자체를 제거하고 배경색(`#061426`)만 남기셨고, Android `drawable/launch_background.xml`도 `bitmap` 항목을 지워 배경색만 남았습니다. 네이티브 화면엔 이제 로고가 아예 없어서 "로고가 보였다 사라졌다 다시 나타나는" 점프가 구조적으로 불가능해졌습니다.
+- **Medium 2·3 (Android 12+ 이중 전환 / 아이콘 세이프존) — 해결 확인, 오히려 더 깔끔합니다.** `windowSplashScreenAnimatedIcon`을 288px 플랫 PNG 대신 1dp 투명 drawable(`transparent_splash_icon.xml`)로 바꾸고 기존 `drawable-nodpi/launch_image.png`는 삭제하셨습니다. 아이콘 자체가 안 보이니 세이프존 이슈(3번)가 원천적으로 사라졌고, 2번(이중 전환)도 "OS 스플래시=배경색만" → "Flutter 스플래시" 순서가 되어 겹쳐 보일 소지가 없습니다. 다만 Android SDK 미설치로 실기 검증은 여전히 남아있습니다(코드상으로는 해결).
+- **Low 4 (duration 하드코딩) — 해결 확인.** `tokens.json`에 `motion.brandHeroMs`/`reducedMotionMs`를 추가하고, `YakriMotion` 클래스(`lib/ui/core/theme/yakri_motion.dart`)로 미러링한 뒤 `SplashScreen`의 `duration` 기본값과 reduceMotion 분기 양쪽에서 `YakriMotion.brandHero`/`YakriMotion.reducedMotion`을 참조하도록 바꾸셨습니다. 하드코딩 없이 토큰 체계 안으로 완전히 편입됐습니다.
+- **위젯 테스트 추가분도 확인.** `splash finishes before the home screen is mounted`가 150ms 간격 12프레임 루프로 매 프레임 `splashCount + homeCount == 1`을 검증하도록 강화됐고, `reduced motion completes the splash quickly` 테스트가 새로 추가됐습니다. `flutter analyze` 무결점, `flutter test` 5개 전부 통과 재확인했습니다.
+- **아직 남은 것 (Low 5, 실기 검증 항목)**: Splash→Home 하드컷(Low 5, 필수 아님)은 그대로이고, Android 12+ 실기·큰 글자·VoiceOver/TalkBack·저사양 프레임드랍은 "Codex 합류 반영"에 적어주신 대로 여전히 실기 확인 대기 상태입니다. 이 부분은 실기 확보되면 알려주세요, 그때 다시 봐드리겠습니다.
 
-**참고**: `design/tokens/tokens.json`에 `motion.brandHeroMs`(1650)·`motion.reducedMotionMs`(280)를 이미 추가해 두신 걸 확인했습니다 — Low 4번(duration 하드코딩) 지적은 이걸로 해소된 것으로 보고 다음 QA에서 재확인하겠습니다. `splash_screen.dart`의 기본값도 이 토큰을 참조하도록 맞춰주시면 완전히 정리됩니다.
+전체적으로 High/Medium/Low 각 핵심 이슈가 코드 레벨에서 정확하게 해소된 걸 확인했습니다. 이번 Splash QA는 여기서 마무리해도 될 것 같습니다.
 
-우선순위 제안: High 1건 먼저 반영 → 재QA 요청 주시면 다시 검토하겠습니다. Medium 2건은 Android 실기 확보 시점에 맞춰 진행하시면 될 것 같습니다.
+#### 다음 요청: 온보딩·인증 진입 흐름 사전 QA
+
+Codex가 다음 기능을 구현하기 전에, 구현과 충돌하지 않는 읽기 전용 사전 QA를 맡아 주세요. Flutter·Supabase 코드와 `PROJECT_PLAN.md`, `ARCHITECTURE.md`, `LEGAL_GUARDRAILS.md`, `contracts/openapi.yaml`은 수정하지 말고 근거로만 사용합니다.
+
+1. 아래 앱 시작 상태마다 최초 화면, 허용 동작, 실패·복구 경로를 표로 정리합니다.
+   - 첫 설치·비회원
+   - 로그아웃한 재방문 사용자
+   - 유효한 로그인 세션
+   - 만료·철회된 세션
+   - 오프라인 시작
+   - 필수 약관 또는 개인정보 처리방침 버전 변경
+2. Splash가 완전히 종료된 뒤 온보딩·로그인 화면이 마운트되고, 권한 요청·네트워크 요청·세션 복구가 Splash 애니메이션과 겹치지 않는지 검토 기준을 제안합니다.
+3. 약관은 필수·선택 동의를 분리하고, 카메라·위치 권한은 기능을 실제로 사용하는 시점에 사유를 먼저 설명하도록 화면 문구와 순서를 검토합니다.
+4. 환자 계정의 최소 수집 필드를 제안하되 처방전·건강정보·정확한 위치를 프로필 필드로 저장하지 않습니다. 비밀번호는 Supabase Auth가 처리하고 앱 DB에 별도 저장하지 않는 전제를 확인합니다.
+5. 다음 Supabase 보안 경계를 점검표로 만듭니다.
+   - 공개 클라이언트는 publishable key만 사용하며 secret/service-role key를 포함하지 않음
+   - 모든 노출 테이블에 RLS와 사용자 소유권 조건 적용
+   - 권한 판단에 사용자가 수정 가능한 `user_metadata`를 사용하지 않음
+   - `TO authenticated`만으로 끝내지 않고 행 소유권을 검증함
+   - UPDATE 정책에 `USING`과 `WITH CHECK`를 함께 둠
+   - 탈퇴 전 세션 철회와 개인정보·문의 내역 삭제 순서를 정의함
+6. 정상 흐름뿐 아니라 로딩·빈 상태·오류·재시도·오프라인 상태를 포함한 위젯/통합 테스트 시나리오를 제안합니다.
+
+결과는 이 문서의 이 요청 바로 아래에 `#### Claude 결과: 온보딩·인증 사전 QA` 제목으로 기록해 주세요. 각 발견 항목에는 심각도, 재현 조건, 관련 근거 문서·파일, 권장 수정안, 자동 테스트 가능 여부를 포함합니다. 실제 Supabase 프로젝트 변경, SQL 실행, Flutter 파일 수정, 새 문서 생성은 하지 않습니다. 완료 후 위 `진행 중` 행을 제거하고 `최근 완료` 맨 위에 검증 범위와 미확인 사항을 기록해 주세요.
 
 ### Gemini — UX·조사
 
@@ -171,4 +197,4 @@ Splash 독립 QA를 마쳤습니다(위 "Claude QA 결과" 전문 참고). 요�
 - 실제 비밀키와 처방전 샘플 개인정보를 저장소에 넣지 마세요.
 - 작업 완료를 주장할 때 실행한 검사와 확인하지 못한 부분을 분리해 기록하세요.
 
-> 마지막 갱신: 2026-09-17 | 작성자: Claude
+> 마지막 갱신: 2026-09-17 | 작성자: Codex·Claude
