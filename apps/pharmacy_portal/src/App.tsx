@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { IntroPage } from './pages/IntroPage';
 import { PatientWebPage } from './pages/PatientWebPage';
 import { PharmacyPortalPage } from './pages/PharmacyPortalPage';
@@ -19,6 +19,11 @@ const titles: Record<Route, string> = {
 
 export function App() {
   const [route, setRoute] = useState<Route>(routeFromHash);
+  const [displayedRoute, setDisplayedRoute] = useState<Route>(routeFromHash);
+  const [transitionState, setTransitionState] = useState<'idle' | 'leaving' | 'entering'>('idle');
+  const displayedRouteRef = useRef<Route>(routeFromHash());
+  const exitTimer = useRef<number | undefined>(undefined);
+  const enterTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     const handleRoute = () => setRoute(routeFromHash());
@@ -27,16 +32,42 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    document.title = titles[route];
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.title = titles[displayedRoute];
+  }, [displayedRoute]);
+
+  useEffect(() => {
+    if (route === displayedRouteRef.current) return;
+
+    window.clearTimeout(exitTimer.current);
+    window.clearTimeout(enterTimer.current);
+    setTransitionState('leaving');
+
+    exitTimer.current = window.setTimeout(() => {
+      displayedRouteRef.current = route;
+      setDisplayedRoute(route);
+      document.title = titles[route];
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      setTransitionState('entering');
+
+      enterTimer.current = window.setTimeout(() => {
+        setTransitionState('idle');
+      }, 420);
+    }, 170);
+
+    return () => {
+      window.clearTimeout(exitTimer.current);
+      window.clearTimeout(enterTimer.current);
+    };
   }, [route]);
 
   return (
     <div className="siteShell">
-      <Header activeRoute={route} />
-      {route === 'intro' && <IntroPage />}
-      {route === 'web' && <PatientWebPage />}
-      {route === 'pharmacy' && <PharmacyPortalPage />}
+      <Header activeRoute={displayedRoute} />
+      <div className={`routeStage route-${transitionState}`}>
+        {displayedRoute === 'intro' && <IntroPage />}
+        {displayedRoute === 'web' && <PatientWebPage />}
+        {displayedRoute === 'pharmacy' && <PharmacyPortalPage />}
+      </div>
       <Footer />
     </div>
   );
