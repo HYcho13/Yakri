@@ -24,6 +24,51 @@ paths:
                 $ref: '#/components/schemas/Inquiry'
 components:
   schemas:
+    Profile:
+      type: object
+      additionalProperties: false
+      required: [id, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 40
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        deletedAt:
+          type: [string, 'null']
+          format: date-time
+    UserAgreement:
+      type: object
+      additionalProperties: false
+      required: [id, userId, documentType, documentVersion, agreedAt]
+      properties:
+        id:
+          type: integer
+          format: int64
+        userId:
+          type: string
+          format: uuid
+        documentType:
+          type: string
+          enum: [service_terms, privacy_policy]
+        documentVersion:
+          type: string
+          minLength: 1
+          maxLength: 40
+        agreedAt:
+          type: string
+          format: date-time
+        withdrawnAt:
+          type: [string, 'null']
+          format: date-time
     CreateInquiryRequest:
       type: object
       additionalProperties: false
@@ -67,4 +112,3 @@ components:
         expiresAt:
           type: string
           format: date-time
-

@@ -13,12 +13,14 @@
 
 | 시작일 | 담당 | 작업 | 수정 예정 경로 | 상태 |
 |---|---|---|---|---|
-| - | - | 현재 진행 중인 작업 없음 | - | - |
 
 ## 최근 완료
 
 | 완료일 | 담당 | 변경 | 검증 | 다음 인계 |
 |---|---|---|---|---|
+| 2026-09-17 | Claude | Gemini가 제안한 "추천 작업 후보 1번"(약국 응답 카드 상태 배지·출처 명확화·접근성)을 다울님 지시로 대신 구현 — **Gemini는 이 항목 착수하지 마세요.** `PharmacyResponseStatusBadge`(아이콘+색상 칩, tokens.json success/warning/teal 매핑)와 `PharmacySourceTag`("약국 직접 응답" 고정 표시) 위젯 신설, `yakri_colors.dart`에 누락돼 있던 success/warning/danger 토큰 추가, 순위 아바타에 `Semantics(label: '거리 순위 N위', excludeSemantics: true)` 부여(중복 숫자 낭독 제거) | `flutter analyze` 무결점, 전체 테스트 16개 통과(신규 4개: 상태별 아이콘 구분·시맨틱 라벨·출처 태그 검증). `debugDumpSemanticsTree()`로 카드 전체가 하나의 시맨틱 노드로 병합됨을 직접 확인 후 테스트를 `RegExp` 부분일치로 보정 | 2·3번 후보(공공데이터 필드 매핑, 7대 예외 상태 UI)는 아직 미착수 — Gemini가 이어서 진행 가능 |
+| 2026-09-17 | Codex | Claude의 profiles 초안을 CLI 생성 마이그레이션에 병합하고 `profiles`·`user_agreements`, 최소 열 권한, 소유권 RLS, private 트리거 함수, OpenAPI 계약을 작성. 후행 중복 마이그레이션은 no-op 처리했으며 원격 DB에는 미적용 | OpenAPI YAML 파싱, diff 검사, RLS·권한 위험 패턴 정적 점검 통과. Supabase CLI 2.117.0으로 파일 생성; 로컬 Docker·원격 연결이 없어 SQL 실행 및 pgTAP은 미검증 | 형우가 원격 연결 후 `db push --dry-run`, RLS 허용·차단 테스트, Auth 가입 트리거 검증 필요 |
+| 2026-09-17 | Claude | Codex 인계사항("profiles/RLS 구현") 반영: `profiles` 테이블 마이그레이션 작성(`backend/supabase/migrations/20260917231909_create_profiles.sql`) — 온보딩 사전 QA 설계 그대로: 최소 필드(id/display_name/marketing_opt_in/created_at/deleted_at, phone_number는 DEC-004 결정 전까지 제외), RLS 4종(select/insert/update는 `auth.uid()=id` 소유권 조건, update는 USING+WITH CHECK 둘 다, delete는 항상 차단), 회원가입 시 자동 프로필 생성 트리거(`SECURITY DEFINER` + `search_path` 고정으로 스키마 인젝션 방지) | **실행 검증 못 함**: 원격 Supabase 프로젝트 미연결, 로컬 Docker 없어 `supabase start`/pgTAP 불가 — SQL 문법은 신중히 작성했으나 실제 적용 전 형우(Supabase 담당)의 리뷰 또는 원격 프로젝트에서의 `supabase db push --dry-run` 확인 필요 | 형우가 원격 Supabase 프로젝트 연결 후 이 마이그레이션 적용, `SupabaseAuthRepository`가 이미 있으니 `AuthUser`에 `profiles.display_name` 연동 여부 검토 |
 | 2026-09-17 | Codex | Claude가 발견한 거리순 표시 의존 문제 수정: Repository 응답 순서와 무관하게 도메인 Use Case가 거리 오름차순·동거리 이름순으로 정렬하고 불변 목록을 반환하도록 강제 | `flutter analyze` 무결점, 전체 테스트 12개 통과. Mock 응답을 의도적으로 비정렬화하고 단위 테스트와 실제 화면 좌표 순서 단언으로 회귀 검증 | 실제 Supabase Repository에서도 동일 ViewModel 경로를 사용하도록 유지 |
 | 2026-09-17 | Codex | 첫 실행 온보딩, 이메일 회원가입·로그인, 이메일 확인 대기, 로그아웃, 게스트 탐색 후 문의 직전 인증, 로그인 후 보류 문의 자동 재개를 계층형 구조로 구현. Supabase URL·publishable key는 `dart-define`으로만 주입 | `dart format`, `flutter analyze` 무결점, 단위·위젯 테스트 11개 통과, iOS Simulator debug build 및 첫 실행 온보딩 육안 확인 | 실제 Supabase Auth 원격 검증, 약관 동의 서버 기록·profiles/RLS 구현, Android SDK 설치 후 빌드 필요 |
 | 2026-09-17 | Gemini 3.8 Flash-high (Antigravity) | Gemini 1순위 제안 반영: `PrescriptionReviewScreen`에서 중복 `MedicineSearchScreen` 경유를 제거하고 확인 버튼 탭 시 곧바로 `InquiryScreen`(미인증 시 `AuthScreen` 검증 연계)으로 직행하도록 개선, 카드 내 '약품명 수정' 버튼(`edit-prescription-medicine-button`) 분리, 카피 순화 | `dart format`, `flutter analyze` 무결점, 위젯/유닛 테스트 10개 전체 통과 (`prescription review directly starts inquiry...`, `prescription review allows editing...` 검증) | 실제 OCR 연동 시 다중 약품 목록화 및 수정 팝업 확장 |
