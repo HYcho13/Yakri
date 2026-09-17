@@ -46,6 +46,7 @@ View는 Repository를 직접 호출하지 않습니다. ViewModel은 Repository 
 ## 4. 핵심 데이터 초안
 
 - `profiles`: 사용자 최소 프로필과 탈퇴 상태
+- `user_agreements`: 필수 문서의 버전별 동의·철회 기록
 - `pharmacies`: 약국 공공정보와 참여·인증 상태
 - `pharmacy_members`: 약국과 로그인 계정의 권한 연결
 - `medicines`: 제품 코드, 성분 코드, 표시명, 공공데이터 버전
@@ -70,4 +71,3 @@ View는 Repository를 직접 호출하지 않습니다. ViewModel은 Repository 
 - 응답에는 `responded_at`과 `expires_at`이 필요합니다.
 - 만료된 응답은 삭제하지 않고 UI에서 `재확인 필요`로 표시합니다.
 - 네트워크 재연결 시 전체 최신 상태를 다시 읽은 뒤 실시간 구독을 재개합니다.
-
