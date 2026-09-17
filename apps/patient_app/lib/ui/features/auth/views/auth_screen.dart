@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:yakri_patient/data/repositories/agreement_repository.dart';
 import 'package:yakri_patient/data/repositories/auth_repository.dart';
 import 'package:yakri_patient/domain/models/auth_user.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_colors.dart';
@@ -6,9 +7,14 @@ import 'package:yakri_patient/ui/core/widgets/adaptive_body.dart';
 import 'package:yakri_patient/ui/features/auth/view_models/auth_view_model.dart';
 
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({required this.repository, super.key});
+  const AuthScreen({
+    required this.repository,
+    required this.agreementRepository,
+    super.key,
+  });
 
   final AuthRepository repository;
+  final AgreementRepository agreementRepository;
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -26,7 +32,8 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   void initState() {
     super.initState();
-    _viewModel = AuthViewModel(widget.repository)..addListener(_refresh);
+    _viewModel = AuthViewModel(widget.repository, widget.agreementRepository)
+      ..addListener(_refresh);
   }
 
   void _refresh() {
@@ -243,7 +250,13 @@ class _AuthScreenState extends State<AuthScreen> {
                           strokeWidth: 2.5,
                         ),
                       )
-                    : Text(isSignUp ? '계정 만들기' : '로그인'),
+                    : Text(
+                        _viewModel.hasPendingAgreement
+                            ? '약관 동의 저장 다시 시도'
+                            : isSignUp
+                            ? '계정 만들기'
+                            : '로그인',
+                      ),
               ),
               const SizedBox(height: 14),
               TextButton(

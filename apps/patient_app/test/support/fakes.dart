@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:yakri_patient/data/repositories/agreement_repository.dart';
 import 'package:yakri_patient/data/repositories/auth_repository.dart';
 import 'package:yakri_patient/data/repositories/onboarding_repository.dart';
 import 'package:yakri_patient/domain/models/auth_user.dart';
@@ -17,6 +18,7 @@ class FakeAuthRepository implements AuthRepository {
   final bool verificationRequired;
   final _controller = StreamController<AuthUser?>.broadcast();
   AuthUser? _currentUser;
+  int signUpCount = 0;
 
   @override
   Stream<AuthUser?> get authStateChanges => _controller.stream;
@@ -49,6 +51,7 @@ class FakeAuthRepository implements AuthRepository {
     required String email,
     required String password,
   }) async {
+    signUpCount += 1;
     final user = AuthUser(
       id: testUser.id,
       email: email,
@@ -87,4 +90,28 @@ class FakeOnboardingRepository implements OnboardingRepository {
   Future<void> markCompleted() async {
     completed = true;
   }
+}
+
+class FakeAgreementRepository implements AgreementRepository {
+  FakeAgreementRepository({
+    this.accepted = true,
+    this.remainingAcceptanceFailures = 0,
+  });
+
+  bool accepted;
+  int remainingAcceptanceFailures;
+  int acceptanceCount = 0;
+
+  @override
+  Future<void> acceptRequiredAgreements() async {
+    if (remainingAcceptanceFailures > 0) {
+      remainingAcceptanceFailures -= 1;
+      throw const AgreementRepositoryException('동의 기록 저장 실패');
+    }
+    accepted = true;
+    acceptanceCount += 1;
+  }
+
+  @override
+  Future<bool> hasAcceptedRequiredAgreements() async => accepted;
 }

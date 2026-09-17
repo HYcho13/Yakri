@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:yakri_patient/data/repositories/agreement_repository.dart';
 import 'package:yakri_patient/data/repositories/auth_repository.dart';
 import 'package:yakri_patient/domain/models/auth_user.dart';
 
@@ -7,9 +8,10 @@ enum AuthMode { signIn, signUp }
 enum AuthSubmissionState { idle, submitting, authenticated, verificationRequired }
 
 class AuthViewModel extends ChangeNotifier {
-  AuthViewModel(this._repository);
+  AuthViewModel(this._repository, this._agreementRepository);
 
   final AuthRepository _repository;
+  final AgreementRepository _agreementRepository;
 
   AuthMode mode = AuthMode.signIn;
   AuthSubmissionState state = AuthSubmissionState.idle;
@@ -18,12 +20,15 @@ class AuthViewModel extends ChangeNotifier {
   String? passwordError;
   String? passwordConfirmationError;
   String? termsError;
+  AuthResult? _pendingAgreementResult;
 
   bool get isSubmitting => state == AuthSubmissionState.submitting;
+  bool get hasPendingAgreement => _pendingAgreementResult != null;
 
   void changeMode(AuthMode nextMode) {
     if (mode == nextMode || isSubmitting) return;
     mode = nextMode;
+    _pendingAgreementResult = null;
     _clearMessages();
     notifyListeners();
   }
@@ -48,22 +53,34 @@ class AuthViewModel extends ChangeNotifier {
     state = AuthSubmissionState.submitting;
     notifyListeners();
     try {
-      final result = switch (mode) {
-        AuthMode.signIn => await _repository.signIn(
-          email: email.trim(),
-          password: password,
-        ),
-        AuthMode.signUp => await _repository.signUp(
-          email: email.trim(),
-          password: password,
-        ),
-      };
+      final result =
+          _pendingAgreementResult ??
+          switch (mode) {
+            AuthMode.signIn => await _repository.signIn(
+              email: email.trim(),
+              password: password,
+            ),
+            AuthMode.signUp => await _repository.signUp(
+              email: email.trim(),
+              password: password,
+            ),
+          };
+      if (mode == AuthMode.signUp && result.outcome == AuthOutcome.authenticated) {
+        _pendingAgreementResult = result;
+        await _agreementRepository.acceptRequiredAgreements();
+        _pendingAgreementResult = null;
+      }
       state = result.outcome == AuthOutcome.authenticated
           ? AuthSubmissionState.authenticated
           : AuthSubmissionState.verificationRequired;
       notifyListeners();
       return result;
     } on AuthRepositoryException catch (error) {
+      state = AuthSubmissionState.idle;
+      errorMessage = error.message;
+      notifyListeners();
+      return null;
+    } on AgreementRepositoryException catch (error) {
       state = AuthSubmissionState.idle;
       errorMessage = error.message;
       notifyListeners();

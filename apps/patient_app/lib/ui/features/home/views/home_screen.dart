@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:yakri_patient/data/repositories/agreement_repository.dart';
 import 'package:yakri_patient/data/repositories/auth_repository.dart';
 import 'package:yakri_patient/data/repositories/mock_pharmacy_repository.dart';
 import 'package:yakri_patient/domain/models/auth_user.dart';
@@ -12,9 +13,14 @@ import 'package:yakri_patient/ui/features/search/views/medicine_search_screen.da
 import 'package:yakri_patient/ui/features/search/views/prescription_review_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({required this.authRepository, super.key});
+  const HomeScreen({
+    required this.authRepository,
+    required this.agreementRepository,
+    super.key,
+  });
 
   final AuthRepository authRepository;
+  final AgreementRepository agreementRepository;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -42,7 +48,10 @@ class _HomeScreenState extends State<HomeScreen> {
     if (user == null) {
       await Navigator.of(context).push<bool>(
         YakriRoute<bool>(
-          builder: (_) => AuthScreen(repository: widget.authRepository),
+          builder: (_) => AuthScreen(
+            repository: widget.authRepository,
+            agreementRepository: widget.agreementRepository,
+          ),
         ),
       );
       if (mounted) setState(() {});
@@ -147,6 +156,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             builder: (_) => PrescriptionReviewScreen(
                               repository: const MockPharmacyRepository(),
                               authRepository: widget.authRepository,
+                              agreementRepository: widget.agreementRepository,
                             ),
                           ),
                         ),
@@ -165,6 +175,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     builder: (_) => MedicineSearchScreen(
                       repository: const MockPharmacyRepository(),
                       authRepository: widget.authRepository,
+                      agreementRepository: widget.agreementRepository,
                     ),
                   ),
                 ),
