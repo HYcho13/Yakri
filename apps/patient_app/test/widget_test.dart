@@ -32,6 +32,14 @@ void main() {
     expect(find.text('한길약국'), findsOneWidget);
     expect(find.text('늘봄온누리약국'), findsOneWidget);
     expect(find.textContaining('거리순'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('한길약국')).dy,
+      lessThan(tester.getTopLeft(find.text('늘봄온누리약국')).dy),
+    );
+    expect(
+      tester.getTopLeft(find.text('늘봄온누리약국')).dy,
+      lessThan(tester.getTopLeft(find.text('대림메디약국')).dy),
+    );
   });
 
   testWidgets(

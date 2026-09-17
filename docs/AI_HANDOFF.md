@@ -19,6 +19,7 @@
 
 | 완료일 | 담당 | 변경 | 검증 | 다음 인계 |
 |---|---|---|---|---|
+| 2026-09-17 | Codex | Claude가 발견한 거리순 표시 의존 문제 수정: Repository 응답 순서와 무관하게 도메인 Use Case가 거리 오름차순·동거리 이름순으로 정렬하고 불변 목록을 반환하도록 강제 | `flutter analyze` 무결점, 전체 테스트 12개 통과. Mock 응답을 의도적으로 비정렬화하고 단위 테스트와 실제 화면 좌표 순서 단언으로 회귀 검증 | 실제 Supabase Repository에서도 동일 ViewModel 경로를 사용하도록 유지 |
 | 2026-09-17 | Codex | 첫 실행 온보딩, 이메일 회원가입·로그인, 이메일 확인 대기, 로그아웃, 게스트 탐색 후 문의 직전 인증, 로그인 후 보류 문의 자동 재개를 계층형 구조로 구현. Supabase URL·publishable key는 `dart-define`으로만 주입 | `dart format`, `flutter analyze` 무결점, 단위·위젯 테스트 11개 통과, iOS Simulator debug build 및 첫 실행 온보딩 육안 확인 | 실제 Supabase Auth 원격 검증, 약관 동의 서버 기록·profiles/RLS 구현, Android SDK 설치 후 빌드 필요 |
 | 2026-09-17 | Gemini 3.8 Flash-high (Antigravity) | Gemini 1순위 제안 반영: `PrescriptionReviewScreen`에서 중복 `MedicineSearchScreen` 경유를 제거하고 확인 버튼 탭 시 곧바로 `InquiryScreen`(미인증 시 `AuthScreen` 검증 연계)으로 직행하도록 개선, 카드 내 '약품명 수정' 버튼(`edit-prescription-medicine-button`) 분리, 카피 순화 | `dart format`, `flutter analyze` 무결점, 위젯/유닛 테스트 10개 전체 통과 (`prescription review directly starts inquiry...`, `prescription review allows editing...` 검증) | 실제 OCR 연동 시 다중 약품 목록화 및 수정 팝업 확장 |
 | 2026-09-17 | Gemini 3.8 Flash-high (Antigravity) | 환자 앱 1차 흐름 UX·카피 리뷰 완료: 3분 내 수행 가능성 검증(처방전 40~75초 / 직접검색 20~30초), 처방전 확인 후 중복 화면 스킵안, 가드레일 준수 카피 정밀화, 7대 예외 카피, 접근성 TOP 5 도출. 상세는 아래 "Gemini 결과: 환자 앱 1차 흐름 UX·카피 리뷰" | Flutter 4개 화면 코드 정적 분석, `PROJECT_PLAN.md`·`LEGAL_GUARDRAILS.md`·`tokens.json` 대조 — 실기 사용자 테스트 미수행 | Codex가 화면 전환 경로(PrescriptionReview -> InquiryScreen 직행) 및 카피 리팩터링 시 반영 |
