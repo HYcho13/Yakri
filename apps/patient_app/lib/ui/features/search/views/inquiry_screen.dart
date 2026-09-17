@@ -4,6 +4,7 @@ import 'package:yakri_patient/domain/models/pharmacy_response.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_colors.dart';
 import 'package:yakri_patient/ui/core/widgets/adaptive_body.dart';
 import 'package:yakri_patient/ui/features/search/view_models/medicine_search_view_model.dart';
+import 'package:yakri_patient/ui/features/search/widgets/pharmacy_response_status_badge.dart';
 
 class InquiryScreen extends StatefulWidget {
   const InquiryScreen({
@@ -150,16 +151,22 @@ class _Results extends StatelessWidget {
         }
         final response = responses[index - 1];
         return Padding(
+          key: Key('pharmacy-response-$index'),
           padding: const EdgeInsets.only(bottom: 12),
           child: Card(
             child: Padding(
               padding: const EdgeInsets.all(18),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  CircleAvatar(
-                    backgroundColor: YakriColors.inkNavy,
-                    foregroundColor: Colors.white,
-                    child: Text('$index'),
+                  Semantics(
+                    label: '거리 순위 $index위',
+                    excludeSemantics: true,
+                    child: CircleAvatar(
+                      backgroundColor: YakriColors.inkNavy,
+                      foregroundColor: Colors.white,
+                      child: Text('$index'),
+                    ),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -172,17 +179,22 @@ class _Results extends StatelessWidget {
                         ),
                         const SizedBox(height: 5),
                         Text('${response.distanceLabel} · ${response.respondedMinutesAgo}분 전 응답'),
-                        const SizedBox(height: 8),
-                        Text(
-                          response.statusLabel,
-                          style: const TextStyle(
-                            color: YakriColors.inkNavy,
-                            fontWeight: FontWeight.w700,
-                          ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            PharmacyResponseStatusBadge(
+                              status: response.status,
+                              label: response.statusLabel,
+                            ),
+                            const PharmacySourceTag(),
+                          ],
                         ),
                       ],
                     ),
                   ),
+                  const SizedBox(width: 4),
                   const Icon(Icons.chevron_right_rounded),
                 ],
               ),

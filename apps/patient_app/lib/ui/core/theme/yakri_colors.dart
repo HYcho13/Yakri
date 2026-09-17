@@ -12,4 +12,7 @@ abstract final class YakriColors {
   static const surface = Color(0xFFFFFFFF);
   static const textSecondary = Color(0xFF526174);
   static const border = Color(0xFFDCE4EC);
+  static const success = Color(0xFF16875B);
+  static const warning = Color(0xFFC46A09);
+  static const danger = Color(0xFFCC3D4A);
 }

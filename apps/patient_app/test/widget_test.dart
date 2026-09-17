@@ -17,6 +17,7 @@ void main() {
   testWidgets('direct medicine search reaches distance-ordered responses', (
     tester,
   ) async {
+    final semantics = tester.ensureSemantics();
     await tester.pumpWidget(_testApp(signedIn: true));
 
     await tester.tap(find.byKey(const Key('direct-search-button')));
@@ -40,6 +41,14 @@ void main() {
       tester.getTopLeft(find.text('늘봄온누리약국')).dy,
       lessThan(tester.getTopLeft(find.text('대림메디약국')).dy),
     );
+    expect(
+      find.text('약국 직접 응답'),
+      findsNWidgets(3),
+      reason: '응답 3건 모두 자동 판정이 아닌 약국 직접 응답 출처가 표시돼야 함',
+    );
+    expect(find.text('원처방약 있음'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('거리 순위 1위')), findsOneWidget);
+    semantics.dispose();
   });
 
   testWidgets(
