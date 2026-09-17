@@ -18,6 +18,7 @@
 
 | 완료일 | 담당 | 변경 | 검증 | 다음 인계 |
 |---|---|---|---|---|
+| 2026-09-18 | Codex | 약품 카탈로그 후속 작업을 Claude의 독립 QA와 Gemini의 공식 공공데이터 원천 조사로 분리하고, 수정 금지 경로·결과 형식·완료 기준을 아래 담당별 최신 요청에 명시 | 두 작업의 범위가 서로 겹치지 않으며 모두 코드·원격 DB 변경 없이 `AI_HANDOFF.md`의 지정 결과 절만 작성하도록 제한 | Gemini 조사 결과로 DEC-003을 정원·형우가 결정하고, Claude의 Blocker/High·Medium 결과를 Codex가 선별 반영 |
 | 2026-09-18 | Codex | 공공 약품 기준정보용 `medicines` 테이블·활성 품목 RLS·읽기 전용 권한·한글 `pg_trgm` 인덱스·제한형 `search_medicines` 함수를 원격 Yakri DB에 적용. 출처·버전·매핑 신뢰도를 검색 계약에 포함하고, 식약처/심평원 CSV 헤더 정규화·중복 충돌·중단 상태·시간대·길이 검증 ETL과 pgTAP 회귀 테스트 추가 | 원격 트랜잭션 후 ROLLBACK 검증: 활성 1건만 노출/검색, 중단 품목 숨김, 출처 반환, `%` 리터럴 처리, 1글자 검색 0건, anon SELECT 허용·INSERT 차단, 함수 `SECURITY INVOKER`. Python 테스트 6개·OpenAPI YAML 파싱·`git diff --check` 통과, 원격 migration dry-run up-to-date. Advisor: 신규 보안 경고 0; 기존 유출 비밀번호 보호 비활성 경고 1, 빈 테이블 신규 인덱스 미사용 INFO 3건 | 정원·형우가 DEC-003의 실제 원천 파일/필드·이용조건·기준월을 확정한 뒤 `scripts/medicine_catalog/normalize_medicines.py`로 첫 정규화 배치를 생성하고 검수 후 적재. 가짜 약품 데이터는 운영 DB에 넣지 않음 |
 | 2026-09-18 | Codex | Supabase 대시보드 프로젝트 표시 이름을 `Yakri`로 변경하고, 원격 Auth 허용 URL·iOS URL Scheme·Android App Link를 `kr.ac.daelim.yakri://login-callback/`로 통일. 회원가입 후 이메일 확인 콜백 세션이 들어오면 확인 대화상자와 인증 화면을 순서대로 닫아 보류 중인 문의를 재개하도록 연결 | `supabase config diff`에서 선언 항목 미적용 0건 및 기존 원격 설정 16개 유지 확인, plist·Manifest XML 검사 통과, `dart format` 변경 0건, `flutter analyze` 무결점, 전체 테스트 23개 통과, iOS Simulator debug build 성공, `simctl openurl`로 커스텀 Scheme 실행 성공. Android SDK 미설치로 APK 빌드는 대기 | 실제 수신 가능한 이메일 1개로 가입→메일 링크→앱 복귀→약관 기록→문의 재개를 수동 확인. Android SDK 설치 후 APK·실기 딥링크 확인 |
 | 2026-09-18 | Codex | Supabase `user_agreements`를 사용하는 별도 Repository·ViewModel 계층을 연결하고, 회원가입 세션 생성 시 필수 약관 2종을 서버 시각으로 일괄 기록. 로그인·기존 세션은 문의 직전 최신 문서 버전을 확인하며 누락·버전 변경·철회 상태이면 재동의 화면을 완료한 뒤에만 보류 문의를 재개 | `dart format`, `flutter analyze` 무결점, 전체 테스트 22개 통과, iOS Simulator debug build 성공. 원격 DB에서 authenticated 역할로 필수 약관 2행 일괄 INSERT/RLS 검사 후 ROLLBACK 통과(`inserted_required_agreements=2`) | Claude가 이메일 인증 포함 실제 기기 E2E와 네트워크 실패·큰 글자·스크린리더를 독립 QA. 출시 전 전문 약관 확정 시 `RequiredAgreementVersions`를 새 버전으로 올리고 전문 링크 연결 |
@@ -54,6 +55,35 @@
 
 - `AGENTS.md`와 `LEGAL_GUARDRAILS.md`를 기준으로 보안·법적 표현·예외 흐름을 독립 검토해 주세요.
 - 자동 재고 판정, 가격 비교, 자동 약국 추천이 우회적으로 들어오지 않는지 확인해 주세요.
+
+#### 다음 요청 (2026-09-18): 약품 카탈로그 구현 독립 QA
+
+Codex가 구현·원격 적용한 아래 범위를 **읽기 전용으로 독립 검토**해 주세요.
+
+- `backend/supabase/migrations/20260917152847_create_medicine_catalog.sql`
+- `backend/supabase/migrations/20260917153444_add_medicine_search_source.sql`
+- `backend/supabase/tests/database/medicine_catalog_test.sql`
+- `scripts/medicine_catalog/normalize_medicines.py`
+- `scripts/medicine_catalog/tests/test_normalize_medicines.py`
+- `contracts/openapi.yaml`의 `/medicines/search`, `MedicineCatalogItem`
+- `docs/LEGAL_GUARDRAILS.md`
+
+검토 항목:
+
+1. `anon/authenticated`가 조회만 가능하고 INSERT·UPDATE·DELETE를 우회할 수 없는지, RLS·GRANT·함수 실행권을 함께 확인합니다.
+2. `search_medicines`가 SQL 패턴 문자, 빈 문자열, 1글자, 과도한 limit, 중단 품목, NULL 성분명에서 안전하고 예측 가능하게 동작하는지 확인합니다.
+3. 함수가 `SECURITY INVOKER`인지, `search_path` 고정과 공개 함수 권한이 적절한지 확인합니다.
+4. ETL이 인코딩, BOM, 빈 셀, 중복 코드, 긴 값, 시간대, 취소·취하 상태, 한글 헤더 변형을 잘못 해석할 가능성을 찾습니다.
+5. `official`/`unverified`가 대체조제 가능 판정이나 추천으로 오해되지 않는지, API 계약과 법적 가드레일 문구를 대조합니다.
+6. 실제 2만~3만 건 적재 전 필요한 성능·회귀 테스트를 우선순위별로 제안합니다.
+
+결과는 이 요청 바로 아래에 `#### Claude 결과 (2026-09-18): 약품 카탈로그 독립 QA` 제목으로 기록하고, 각 항목을 `심각도 / 근거 파일·줄 / 재현 또는 실패 조건 / 권장 수정 / 자동 테스트 가능 여부` 형식으로 작성해 주세요. 발견 사항이 없더라도 확인한 경계를 명시합니다.
+
+**작업 제한**: Flutter·웹·SQL·Python·OpenAPI 및 원격 Supabase를 수정하지 마세요. 새 문서를 만들지 말고 이 파일의 지정 결과 절만 작성하세요. 시작 직전 최신 `AI_HANDOFF.md`를 다시 읽어 다른 작업자의 변경을 보존하세요.
+
+#### Claude 결과 (2026-09-18): 약품 카탈로그 독립 QA
+
+_Claude 작성 대기_
 
 #### 현재 요청: 약품 기준정보 ETL 사전 설계 (Sprint 3 대비)
 
@@ -362,6 +392,36 @@ Splash QA에서 이미 확인한 원칙("Splash 생명주기 안에 네트워크
 
 - 환자와 약사 각각의 3분 내 수행 가능성을 기준으로 화면 문구와 단계 수를 검토해 주세요.
 - 공공데이터는 실제 필드와 이용조건을 원문 링크와 함께 조사해 주세요.
+
+#### 다음 요청 (2026-09-18): DEC-003 공식 공공데이터 원천 확정 조사
+
+코드는 수정하지 말고 **공식 기관 원문만 사용해** 실제 첫 적재에 필요한 근거를 조사해 주세요. 블로그·카페·홍보 기사만으로 결론 내리지 않습니다.
+
+조사 후보:
+
+- 식품의약품안전처·의약품안전나라의 품목허가/제품 기준정보
+- 건강보험심사평가원의 약제급여목록·주성분코드 자료
+- 공공데이터포털의 전국 약국 기본·운영 정보
+
+각 원천마다 아래를 표로 정리합니다.
+
+1. 공식 데이터셋·API의 정확한 명칭과 원문 URL, 확인 날짜
+2. 제공 기관, 파일/API 형식, 인증키 필요 여부, 신청·승인 여부, 호출 제한
+3. 갱신 주기와 최신 기준월, 전체 예상 건수
+4. 상업적·비상업적 이용, 출처 표시, 재배포·가공, 캐시·DB 적재 관련 이용조건
+5. 실제 제공 필드명과 샘플 값. 특히 품목기준코드·표준코드·보험코드·주성분코드를 서로 구분
+6. Yakri 내부 필드 `product_code`, `display_name`, `ingredient_code`, `ingredient_name`, `dosage_form`, `strength`, `manufacturer`, `category`, `data_source_version`, `discontinued_at` 매핑표
+7. 식약처와 심평원 자료를 연결할 수 있는 공식 공통 키가 있는지와, 없을 때 추정 매칭을 피하는 안전한 대안
+
+마지막에 DEC-003 선택안을 `MVP 필수 / 2차 도입 / 제외`로 나누고, 실제 첫 배치에 사용할 **추천 원천 1~2개와 선택 이유**를 제시해 주세요. 확인하지 못한 값은 추정하지 말고 `미확인`으로 표시합니다. 대용량 파일을 다운로드하거나 저장소에 커밋하지 마세요.
+
+결과는 이 요청 바로 아래에 `#### Gemini 결과 (2026-09-18): DEC-003 공식 공공데이터 조사` 제목으로 기록하세요. 모든 핵심 주장 옆에 원문 링크를 붙이고, 완료 후 `결정 대기`의 DEC-003 행에는 조사 결과 링크만 덧붙이되 결정을 임의로 확정하지 마세요.
+
+**작업 제한**: 앱·웹·Supabase·마이그레이션·ETL 코드를 수정하지 말고 새 문서를 만들지 마세요. 이 파일의 지정 결과 절만 작성하며, 시작 직전 최신 파일을 다시 읽어 다른 작업자의 변경을 보존하세요.
+
+#### Gemini 결과 (2026-09-18): DEC-003 공식 공공데이터 조사
+
+_Gemini 작성 대기_
 
 #### 현재 요청: 환자 앱 1차 흐름 UX·카피 리뷰
 
