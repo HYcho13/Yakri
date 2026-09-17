@@ -22,6 +22,10 @@
 **/.vite/
 **/*.tsbuildinfo
 
+# Python
+**/__pycache__/
+*.pyc
+
 # Supabase local state
 backend/supabase/.temp/
 backend/supabase/.branches/
@@ -30,3 +34,5 @@ backend/supabase/.branches/
 *.log
 coverage/
 tmp/
+scripts/medicine_catalog/data/
+scripts/medicine_catalog/output/

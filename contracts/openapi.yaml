@@ -1,11 +1,40 @@
 openapi: 3.1.0
 info:
   title: Yakri API Contract
-  version: 0.1.0
+  version: 0.2.0
   description: Draft contract. Update this file before changing shared request or response fields.
 servers:
   - url: https://PROJECT_REF.supabase.co/functions/v1
 paths:
+  /medicines/search:
+    get:
+      summary: Search active public medicine reference records
+      description: Returns public reference data only. It does not determine dispensing or substitution eligibility.
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 120
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        '200':
+          description: Active medicine reference records ordered by text relevance
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MedicineCatalogItem'
   /inquiries:
     post:
       summary: Create a pharmacy inquiry after the user confirms OCR text
@@ -96,6 +125,55 @@ components:
           type: string
         ingredientCode:
           type: string
+    MedicineCatalogItem:
+      type: object
+      additionalProperties: false
+      required:
+        - productCode
+        - displayName
+        - category
+        - mappingConfidence
+        - dataSource
+        - dataSourceVersion
+        - syncedAt
+      properties:
+        productCode:
+          type: string
+          minLength: 1
+          maxLength: 40
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        ingredientCode:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 40
+        ingredientName:
+          type: [string, 'null']
+        dosageForm:
+          type: [string, 'null']
+        strength:
+          type: [string, 'null']
+        manufacturer:
+          type: [string, 'null']
+        category:
+          type: string
+          enum: [prescription, non_prescription, unknown]
+        mappingConfidence:
+          type: string
+          enum: [official, unverified]
+        dataSource:
+          type: string
+          minLength: 1
+          maxLength: 80
+        dataSourceVersion:
+          type: string
+          minLength: 1
+          maxLength: 80
+        syncedAt:
+          type: string
+          format: date-time
     Inquiry:
       type: object
       required: [id, status, createdAt, expiresAt]
