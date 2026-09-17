@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_colors.dart';
 
 abstract final class YakriTheme {
@@ -19,6 +20,7 @@ abstract final class YakriTheme {
         backgroundColor: YakriColors.canvas,
         foregroundColor: YakriColors.inkNavy,
         elevation: 0,
+        systemOverlayStyle: SystemUiOverlayStyle.dark,
       ),
       cardTheme: const CardThemeData(
         color: YakriColors.surface,
