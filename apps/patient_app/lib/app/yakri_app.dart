@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:yakri_patient/data/repositories/agreement_repository.dart';
 import 'package:yakri_patient/data/repositories/auth_repository.dart';
 import 'package:yakri_patient/data/repositories/onboarding_repository.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_theme.dart';
@@ -9,6 +10,7 @@ import 'package:yakri_patient/ui/features/splash/views/splash_screen.dart';
 class YakriApp extends StatelessWidget {
   const YakriApp({
     required this.authRepository,
+    required this.agreementRepository,
     required this.onboardingRepository,
     super.key,
     this.showSplash = true,
@@ -16,6 +18,7 @@ class YakriApp extends StatelessWidget {
   });
 
   final AuthRepository authRepository;
+  final AgreementRepository agreementRepository;
   final OnboardingRepository onboardingRepository;
   final bool showSplash;
   final bool? showOnboarding;
@@ -28,6 +31,7 @@ class YakriApp extends StatelessWidget {
       theme: YakriTheme.light,
       home: _LaunchGate(
         authRepository: authRepository,
+        agreementRepository: agreementRepository,
         onboardingRepository: onboardingRepository,
         showSplash: showSplash,
         showOnboarding: showOnboarding,
@@ -39,12 +43,14 @@ class YakriApp extends StatelessWidget {
 class _LaunchGate extends StatefulWidget {
   const _LaunchGate({
     required this.authRepository,
+    required this.agreementRepository,
     required this.onboardingRepository,
     required this.showSplash,
     required this.showOnboarding,
   });
 
   final AuthRepository authRepository;
+  final AgreementRepository agreementRepository;
   final OnboardingRepository onboardingRepository;
   final bool showSplash;
   final bool? showOnboarding;
@@ -95,7 +101,10 @@ class _LaunchGateState extends State<_LaunchGate> {
         repository: widget.onboardingRepository,
         onCompleted: () => setState(() => _stage = _LaunchStage.home),
       ),
-      _LaunchStage.home => HomeScreen(authRepository: widget.authRepository),
+      _LaunchStage.home => HomeScreen(
+        authRepository: widget.authRepository,
+        agreementRepository: widget.agreementRepository,
+      ),
     };
   }
 }

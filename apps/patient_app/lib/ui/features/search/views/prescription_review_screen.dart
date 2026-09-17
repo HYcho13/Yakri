@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:yakri_patient/data/repositories/agreement_repository.dart';
 import 'package:yakri_patient/data/repositories/auth_repository.dart';
 import 'package:yakri_patient/data/repositories/pharmacy_repository.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_colors.dart';
 import 'package:yakri_patient/ui/core/widgets/adaptive_body.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_route.dart';
-import 'package:yakri_patient/ui/features/auth/views/auth_screen.dart';
+import 'package:yakri_patient/ui/features/auth/inquiry_access_gate.dart';
 import 'package:yakri_patient/ui/features/search/views/inquiry_screen.dart';
 import 'package:yakri_patient/ui/features/search/views/medicine_search_screen.dart';
 
@@ -12,12 +13,14 @@ class PrescriptionReviewScreen extends StatelessWidget {
   const PrescriptionReviewScreen({
     required this.repository,
     required this.authRepository,
+    required this.agreementRepository,
     super.key,
     this.medicineName = '타이레놀정 500mg',
   });
 
   final PharmacyRepository repository;
   final AuthRepository authRepository;
+  final AgreementRepository agreementRepository;
   final String medicineName;
 
   void _editMedicine(BuildContext context) {
@@ -26,6 +29,7 @@ class PrescriptionReviewScreen extends StatelessWidget {
         builder: (_) => MedicineSearchScreen(
           repository: repository,
           authRepository: authRepository,
+          agreementRepository: agreementRepository,
           initialMedicine: medicineName,
         ),
       ),
@@ -33,16 +37,13 @@ class PrescriptionReviewScreen extends StatelessWidget {
   }
 
   Future<void> _startInquiry(BuildContext context) async {
-    if (authRepository.currentUser == null) {
-      final authenticated = await Navigator.of(context).push<bool>(
-        YakriRoute<bool>(
-          builder: (_) => AuthScreen(repository: authRepository),
-        ),
-      );
-      if (!context.mounted || authenticated != true) return;
-    }
+    final canContinue = await ensureInquiryAccess(
+      context: context,
+      authRepository: authRepository,
+      agreementRepository: agreementRepository,
+    );
+    if (!context.mounted || !canContinue) return;
 
-    if (!context.mounted) return;
     Navigator.of(context).push(
       YakriRoute<void>(
         builder: (_) => InquiryScreen(

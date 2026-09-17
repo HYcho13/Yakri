@@ -1,22 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:yakri_patient/data/repositories/agreement_repository.dart';
 import 'package:yakri_patient/data/repositories/auth_repository.dart';
 import 'package:yakri_patient/data/repositories/pharmacy_repository.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_colors.dart';
 import 'package:yakri_patient/ui/core/widgets/adaptive_body.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_route.dart';
-import 'package:yakri_patient/ui/features/auth/views/auth_screen.dart';
+import 'package:yakri_patient/ui/features/auth/inquiry_access_gate.dart';
 import 'package:yakri_patient/ui/features/search/views/inquiry_screen.dart';
 
 class MedicineSearchScreen extends StatefulWidget {
   const MedicineSearchScreen({
     required this.repository,
     required this.authRepository,
+    required this.agreementRepository,
     super.key,
     this.initialMedicine,
   });
 
   final PharmacyRepository repository;
   final AuthRepository authRepository;
+  final AgreementRepository agreementRepository;
   final String? initialMedicine;
 
   @override
@@ -42,14 +45,12 @@ class _MedicineSearchScreenState extends State<MedicineSearchScreen> {
     final medicine = _controller.text.trim();
     if (medicine.isEmpty) return;
 
-    if (widget.authRepository.currentUser == null) {
-      final authenticated = await Navigator.of(context).push<bool>(
-        YakriRoute<bool>(
-          builder: (_) => AuthScreen(repository: widget.authRepository),
-        ),
-      );
-      if (!mounted || authenticated != true) return;
-    }
+    final canContinue = await ensureInquiryAccess(
+      context: context,
+      authRepository: widget.authRepository,
+      agreementRepository: widget.agreementRepository,
+    );
+    if (!mounted || !canContinue) return;
 
     Navigator.of(context).push(
       YakriRoute<void>(
