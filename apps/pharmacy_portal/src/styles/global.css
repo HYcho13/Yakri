@@ -1,0 +1,32 @@
+:root {
+  font-family: "Noto Sans KR", system-ui, sans-serif;
+  color: #061426;
+  background: #f6f8fb;
+  font-synthesis: none;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+button { font: inherit; }
+
+.shell { width: min(1080px, 100%); margin: 0 auto; padding: 32px 20px 80px; }
+.header { display: flex; align-items: end; justify-content: space-between; gap: 16px; }
+.header h1 { margin: 4px 0 0; font-size: clamp(28px, 4vw, 44px); }
+.eyebrow { margin: 0; color: #20a685; font-size: 12px; font-weight: 800; letter-spacing: .14em; }
+.status { border-radius: 999px; background: #dff8ef; color: #126b4d; padding: 8px 12px; font-weight: 700; }
+.notice { margin: 24px 0; border: 1px solid #dce4ec; border-radius: 14px; background: #fff; padding: 16px; color: #526174; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.card { border: 1px solid #dce4ec; border-radius: 20px; background: #fff; padding: 20px; box-shadow: 0 10px 28px rgb(6 20 38 / 7%); }
+.cardTop, .actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.card time { color: #c46a09; font-variant-numeric: tabular-nums; }
+.card p { color: #526174; }
+.actions button { min-height: 46px; flex: 1; border-radius: 12px; padding: 10px 14px; font-weight: 800; cursor: pointer; }
+.primary { border: 1px solid #061426; background: #061426; color: #fff; }
+.secondary { border: 1px solid #dce4ec; background: #fff; color: #061426; }
+
+@media (max-width: 520px) {
+  .shell { padding: 24px 16px 64px; }
+  .actions { flex-direction: column; }
+  .actions button { width: 100%; }
+}
+

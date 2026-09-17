@@ -1,0 +1,32 @@
+# secrets
+.env
+.env.*
+!.env.example
+**/google-services.json
+**/GoogleService-Info.plist
+
+# editors and OS
+.DS_Store
+.idea/
+.vscode/
+*.iml
+
+# Flutter
+**/.dart_tool/
+**/.flutter-plugins*
+**/build/
+
+# Node
+**/node_modules/
+**/dist/
+**/.vite/
+**/*.tsbuildinfo
+
+# Supabase local state
+backend/supabase/.temp/
+backend/supabase/.branches/
+
+# logs and local data
+*.log
+coverage/
+tmp/
