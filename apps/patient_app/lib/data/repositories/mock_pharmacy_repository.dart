@@ -11,6 +11,12 @@ class MockPharmacyRepository implements PharmacyRepository {
     await Future<void>.delayed(delay);
     return const [
       PharmacyResponse(
+        name: '대림메디약국',
+        distanceMeters: 1100,
+        respondedMinutesAgo: 6,
+        status: PharmacyResponseStatus.checkNeeded,
+      ),
+      PharmacyResponse(
         name: '한길약국',
         distanceMeters: 420,
         respondedMinutesAgo: 2,
@@ -21,12 +27,6 @@ class MockPharmacyRepository implements PharmacyRepository {
         distanceMeters: 760,
         respondedMinutesAgo: 4,
         status: PharmacyResponseStatus.consultationAvailable,
-      ),
-      PharmacyResponse(
-        name: '대림메디약국',
-        distanceMeters: 1100,
-        respondedMinutesAgo: 6,
-        status: PharmacyResponseStatus.checkNeeded,
       ),
     ];
   }
