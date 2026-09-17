@@ -1,0 +1,70 @@
+openapi: 3.1.0
+info:
+  title: Yakri API Contract
+  version: 0.1.0
+  description: Draft contract. Update this file before changing shared request or response fields.
+servers:
+  - url: https://PROJECT_REF.supabase.co/functions/v1
+paths:
+  /inquiries:
+    post:
+      summary: Create a pharmacy inquiry after the user confirms OCR text
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateInquiryRequest'
+      responses:
+        '202':
+          description: Inquiry accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Inquiry'
+components:
+  schemas:
+    CreateInquiryRequest:
+      type: object
+      additionalProperties: false
+      required: [medicineItems, radiusMeters]
+      properties:
+        medicineItems:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/MedicineItem'
+        radiusMeters:
+          type: integer
+          minimum: 500
+          maximum: 5000
+    MedicineItem:
+      type: object
+      additionalProperties: false
+      required: [displayName]
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        productCode:
+          type: string
+        ingredientCode:
+          type: string
+    Inquiry:
+      type: object
+      required: [id, status, createdAt, expiresAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [open, completed, cancelled, expired]
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+
