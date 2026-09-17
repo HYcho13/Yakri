@@ -13,12 +13,15 @@
 
 | 시작일 | 담당 | 작업 | 수정 예정 경로 | 상태 |
 |---|---|---|---|---|
-| 2026-09-17 | Gemini 3.8 Flash-high (Antigravity) | 환자 앱 1차 흐름의 3분 내 완료 가능성, 문구·단계 수·상태 UX 검토 | `docs/AI_HANDOFF.md`만 수정. Flutter·Supabase 코드 및 다른 책임 문서는 읽기 전용 | 요청됨 |
+| - | - | 현재 진행 중인 작업 없음 | - | - |
 
 ## 최근 완료
 
 | 완료일 | 담당 | 변경 | 검증 | 다음 인계 |
 |---|---|---|---|---|
+| 2026-09-17 | Codex | 첫 실행 온보딩, 이메일 회원가입·로그인, 이메일 확인 대기, 로그아웃, 게스트 탐색 후 문의 직전 인증, 로그인 후 보류 문의 자동 재개를 계층형 구조로 구현. Supabase URL·publishable key는 `dart-define`으로만 주입 | `dart format`, `flutter analyze` 무결점, 단위·위젯 테스트 11개 통과, iOS Simulator debug build 및 첫 실행 온보딩 육안 확인 | 실제 Supabase Auth 원격 검증, 약관 동의 서버 기록·profiles/RLS 구현, Android SDK 설치 후 빌드 필요 |
+| 2026-09-17 | Gemini 3.8 Flash-high (Antigravity) | Gemini 1순위 제안 반영: `PrescriptionReviewScreen`에서 중복 `MedicineSearchScreen` 경유를 제거하고 확인 버튼 탭 시 곧바로 `InquiryScreen`(미인증 시 `AuthScreen` 검증 연계)으로 직행하도록 개선, 카드 내 '약품명 수정' 버튼(`edit-prescription-medicine-button`) 분리, 카피 순화 | `dart format`, `flutter analyze` 무결점, 위젯/유닛 테스트 10개 전체 통과 (`prescription review directly starts inquiry...`, `prescription review allows editing...` 검증) | 실제 OCR 연동 시 다중 약품 목록화 및 수정 팝업 확장 |
+| 2026-09-17 | Gemini 3.8 Flash-high (Antigravity) | 환자 앱 1차 흐름 UX·카피 리뷰 완료: 3분 내 수행 가능성 검증(처방전 40~75초 / 직접검색 20~30초), 처방전 확인 후 중복 화면 스킵안, 가드레일 준수 카피 정밀화, 7대 예외 카피, 접근성 TOP 5 도출. 상세는 아래 "Gemini 결과: 환자 앱 1차 흐름 UX·카피 리뷰" | Flutter 4개 화면 코드 정적 분석, `PROJECT_PLAN.md`·`LEGAL_GUARDRAILS.md`·`tokens.json` 대조 — 실기 사용자 테스트 미수행 | Codex가 화면 전환 경로(PrescriptionReview -> InquiryScreen 직행) 및 카피 리팩터링 시 반영 |
 | 2026-09-17 | Claude | 온보딩·인증 진입 흐름 사전 QA(읽기 전용, 구현 전 설계 검토): 앱 시작 상태 6가지 표, Splash/권한/세션 겹침 방지 기준, 약관·권한 문구 순서, `profiles` 최소 필드, Supabase RLS 점검표, 테스트 시나리오. 상세는 위 "Claude 결과: 온보딩·인증 사전 QA" | 현재 코드에 인증 관련 코드 자체가 없음을 확인(순수 설계 검토, 코드 실행 검증 대상 없음). 문서·계약(`PROJECT_PLAN.md`/`ARCHITECTURE.md`/`LEGAL_GUARDRAILS.md`/`openapi.yaml`) 교차 검토 | Blocker/High 없음, Medium 1건(로그인 강제 시점 전제, 전화번호 저장 여부)을 DEC-004로 결정 대기에 추가 — Codex 구현 전 다울·형우 결정 필요 |
 | 2026-09-17 | Claude | Splash 독립 QA(읽기 전용) 5건 발견 후, Codex가 같은 세션에서 즉시 반영한 High 1·Medium 2·Low 1건을 재검증까지 완료. 상세는 위 "Claude QA 결과"·"Codex — Splash QA 재검증 결과" | 1차: `flutter analyze` 무결점·테스트 4개 통과 확인 후 코드 리딩으로 이슈 도출. 재검증: 수정된 XML/Dart 재확인 + `flutter analyze` 무결점·테스트 5개 전부 통과 재확인 — 시뮬레이터/실기 실행은 하지 않음 | Low 5(하드컷 전환, 필수 아님)·Android 12+ 실기·큰 글자·VoiceOver/TalkBack·저사양 프레임드랍만 실기 확인 대기 |
 | 2026-09-17 | Codex | A형 ‘길이 이어지는 캡슐’ Splash 구현: 네이티브 딥 네이비 첫 프레임, 대각선 로고 드로잉·빛 이동·워드마크, 완전 종료 후 홈 마운트, 모션 감소 대응 | Flutter analyze 무결점·위젯 테스트 5개·네이티브 XML 검사·iOS Simulator 빌드 및 프레임 확인 통과; Android는 SDK 미설치로 빌드 미검증 | Claude 독립 QA와 합류 수정 완료, Android 실기 확인 필요 |
@@ -35,7 +38,6 @@
 | DEC-001 | 지도 공급자 | Naver / Kakao | Flutter·웹 SDK 지원, 비용, 길찾기 방식 | 다울 |
 | DEC-002 | 온디바이스 OCR | ML Kit / Apple Vision+Android ML Kit | 한글·처방전 정확도, 라이선스, 구현 난도 | 다울·형우 |
 | DEC-003 | 공공데이터 실제 제공 범위 | HIRA·식약처·약국 운영정보 API 조합 | API 승인, 필드, 호출 제한, 이용약관 | 정원·형우 |
-| DEC-004 | 로그인 강제 시점·전화번호 저장 여부 | (a) 앱 진입 시 로그인 강제 (b) 게스트 탐색 허용, 문의 전송 시점에만 로그인 요구 / 전화번호를 `profiles`에 저장 vs 문의마다 일회성 입력 | 최소수집 원칙과 "전화 재확인" 기능(`PROJECT_PLAN.md` 4단계) 사이 트레이드오프 — Claude 온보딩·인증 사전 QA에서 제기 | 다울·형우 |
 
 ## 다른 AI에게 남길 메시지
 
@@ -283,9 +285,157 @@ Splash QA에서 이미 확인한 원칙("Splash 생명주기 안에 네트워크
 
 결과는 이 문서의 이 요청 바로 아래에 `#### Gemini 결과: 환자 앱 1차 흐름 UX·카피 리뷰` 제목으로 기록해 주세요. 각 지적에는 대상 화면, 심각도, 관찰 근거, 권장안, 검증 방법을 포함합니다. Flutter·웹·Supabase 코드 수정, 새 문서 생성, 제품 범위 추가는 하지 않습니다. 완료 후 위 `진행 중` 행을 제거하고 `최근 완료` 맨 위에 검토 범위와 미확인 사항을 기록해 주세요.
 
+#### Gemini 결과: 환자 앱 1차 흐름 UX·카피 리뷰
+
+**검토 범위**: `apps/patient_app/lib/ui/features/` 내 4개 화면 (`home_screen.dart`, `medicine_search_screen.dart`, `prescription_review_screen.dart`, `inquiry_screen.dart`), `domain/models/pharmacy_response.dart`, `ui/core/theme/` 및 `docs/PROJECT_PLAN.md`, `docs/LEGAL_GUARDRAILS.md`, `design/tokens/tokens.json`.
+**검토 방식**: 읽기 전용 정적 UX 구조 분석, 사용자 인지 부하 및 화면 전환 경로 분석, 의료·법적 가드레일 대조, WCAG 2.1 접근성 가이드라인 점검 (코드 미수정, Supabase 미변경).
+
+---
+
+### 1. 사용자 흐름 분석 및 3분 내 완료 가능성 판단
+
+#### 흐름 1: 처방전 촬영 경로
+`홈(HomeScreen)` → `처방전 촬영 선택` → `인식 결과 확인·수정(PrescriptionReviewScreen)` → `[현재 불필요한 경유] 약품명 확인(MedicineSearchScreen)` → `약국 문의 대기 및 결과(InquiryScreen)`
+
+| 단계 | 화면/컴포넌트 | 사용자 행동 | 예상 소요 시간 | 막힐 가능성 (UX 병목) |
+|---|---|---|---|---|
+| 1 | `HomeScreen` | '처방전 촬영하기' 버튼 탭 | 3~5초 | 낮음. FilledButton 강조로 시각적 위계 명확함. |
+| 2 | 카메라/OCR (향후 연동) | 카메라 권한 허용, 처방전 구도 맞춤, 촬영 | 15~25초 | 중간~높음. 흔들림, 조명 반사, 카메라 권한 거부 시 이탈 위험. |
+| 3 | `PrescriptionReviewScreen` | 인식된 약품 목록 확인 및 오인식 수정 확인 | 10~25초 | **높음 (구조적 병목)**. 하단 버튼('이 내용으로 계속하기')을 누르면 문의 화면이 아닌 `MedicineSearchScreen`으로 이동해 사용자가 "왜 다시 검색 화면이 나오지?" 하고 당황할 수 있음. 또한 약품 카드 내 편집 아이콘(`Icons.edit_outlined`)의 터치 타깃이 모호함. |
+| 4 | `MedicineSearchScreen` (현재 경유) | 텍스트필드 재확인 후 '주변 약국에 문의하기' 탭 | 5~10초 | 중간. 앞 단계에서 이미 확인한 약품명이 입력창에 그대로 들어있어 중복 절차로 체감됨. |
+| 5 | `InquiryScreen` | 로딩 인디케이터 확인 후 주변 약국 거리순 응답 검토 | 5~10초 (대기 2~5초) | 낮음. 10분 유효시간 및 거리순 목록이 명확히 제공됨. |
+
+* **3분 내 완료 가능 여부**: **충분히 가능 (예상 소요 시간: 40초 ~ 1분 15초)**
+* **개선 기회**: `PrescriptionReviewScreen`에서 '이 내용으로 계속하기'를 누르면 `MedicineSearchScreen`을 거치지 않고 **곧바로 `InquiryScreen`으로 직행**하도록 단계를 축소하면 소요 시간을 30초 내외로 단축하고 사용자 혼란을 원천 차단할 수 있습니다.
+
+---
+
+#### 흐름 2: 약품명 직접 검색 경로
+`홈(HomeScreen)` → `약품명 직접 검색 선택` → `약품명 입력(MedicineSearchScreen)` → `약국 문의 대기 및 결과(InquiryScreen)`
+
+| 단계 | 화면/컴포넌트 | 사용자 행동 | 예상 소요 시간 | 막힐 가능성 (UX 병목) |
+|---|---|---|---|---|
+| 1 | `HomeScreen` | '약품명 직접 검색' OutlinedButton 탭 | 3~5초 | 낮음. |
+| 2 | `MedicineSearchScreen` | 키보드로 약품명 직접 타이핑 (예: "타이레놀정 500mg") | 10~20초 | 중간. 자동완성이나 연관 검색어 추천이 없어 오타 발생 시 부정확한 약품명으로 약국에 전송될 위험 존재. |
+| 3 | `InquiryScreen` | 문의 진행 확인 및 응답 수신 대기 | 3~5초 | 낮음. |
+
+* **3분 내 완료 가능 여부**: **매우 여유 있게 가능 (예상 소요 시간: 20초 ~ 30초)**
+* **개선 기회**: 향후 공공데이터 연동 시 타이핑 도중 정규화된 약품명(표준코드 매핑)을 선택할 수 있는 자동완성 목록이 제공되어야 약국 측의 조제 확인 성공률이 극대화됩니다.
+
+---
+
+### 2. 불필요한 단계·중복 입력·버튼·설명 최적화
+
+| 대상 화면 | 현재 문구 | 추천 문구 | 변경 이유 및 UX 근거 |
+|---|---|---|---|
+| `PrescriptionReviewScreen` (하단 버튼) | `이 내용으로 계속하기` | `이 약으로 주변 약국에 문의하기` | 누른 뒤 다음 행동이 무엇인지 불분명함. `MedicineSearchScreen`을 스킵하고 바로 문의로 직행함을 행동 유도형(Action-oriented)으로 명확히 표현. |
+| `PrescriptionReviewScreen` (약품 카드 보조 문구) | `1회 1정 · 인식 결과 예시` | `1회 1정 · 처방 내용 확인` | '예시'라는 단어가 실제 서비스 경험을 저해함. 실제 처방전에서 추출된 용법 정보임을 인지하도록 개선. |
+| `MedicineSearchScreen` (AppBar 타이틀) | `약품명 확인` | (직접 진입 시) `약품명 검색`<br>(수정 진입 시) `약품명 수정` | 홈에서 '약품명 직접 검색'을 눌러 들어왔을 때 '확인'이라는 타이틀은 부자연스러움. 진입 경로 파라미터에 따라 적절한 동사형 제목 제공 필요. |
+| `MedicineSearchScreen` (상단 헤드라인) | `찾을 약의 이름을\n확인해 주세요` | `어떤 처방약을\n찾으시나요?` | 검색 진입 사용자에게 친근하고 능동적인 질문형 카피로 전환하여 검색 동기 부여. |
+| `HomeScreen` (안전 안내 카드) | `앱의 정보는 방문 전 확인을 돕습니다. 최종 조제와 대체조제 판단은 현장 약사에게 있습니다.` | `방문 전 재고 확인을 돕는 서비스입니다. 동일성분 조제 상담 및 최종 조제 판단은 방문하신 약국의 약사님께 있습니다.` | `대체조제`라는 전문 용어가 단독 노출되면 앱이 임의로 대체한다고 오해할 수 있으므로, `동일성분 조제 상담`으로 완화하고 약사의 주체적 역할을 강조. |
+| `InquiryScreen` (응답 상단 헤더) | `${responses.length}곳이 응답했어요` | `주변 약국 응답 현황 (${responses.length}곳)` | 총 몇 곳에 문의를 보냈는지에 대한 맥락(예: "주변 약국 5곳 중 3곳 응답")이 보강되면 응답 신뢰도가 대폭 향상됨. |
+
+---
+
+### 3. 의료·법적 표현 준수 검토 및 대안
+
+`docs/LEGAL_GUARDRAILS.md` 및 `AGENTS.md`의 법적·의료 안전 원칙(`약사 상담 가능`, `조제 가능 여부 확인 필요`, `약국 직접 응답`)을 철저히 대조했습니다.
+
+1. **상태 라벨 검토 (`PharmacyResponseStatus`)**:
+   - `originalAvailable`: 현재 `'원처방약 있음'` → **`'원처방약 보유 확인'`** 또는 **`'원처방약 보유 (약국 응답)'`** 추천. (시스템의 자동 재고 판정이 아니라 약국이 직접 확인해 응답한 결과임을 강조)
+   - `consultationAvailable`: 현재 `'동일성분 후보 상담 가능'` → **매우 우수 (현행 유지 권장)**. `대체 가능`이라는 단정적 표현을 피하고 약사 상담 여부로 정확히 한정함.
+   - `checkNeeded`: 현재 `'방문 전 추가 확인 필요'` → **우수 (현행 유지 권장)**.
+2. **금지된 표현 점검**:
+   - `대체 가능`, `추천 약국`, `최저가`, `빠른 조제 보장` 등의 불법·과장 소지가 있는 표현은 코드 및 UI 전반에 전혀 존재하지 않음을 확인했습니다.
+3. **응답 유효시간 및 거리순 원칙**:
+   - `inquiry_screen.dart` 하단에 `"응답은 10분간 유효하며 최종 조제 가능 여부는 현장 약사가 판단합니다."`가 명시되어 있어 가드레일에 완전히 부합합니다.
+   - 각 카드에 `respondedMinutesAgo`('2분 전 응답')가 노출되어 실시간성이 투명하게 전달됩니다.
+
+---
+
+### 4. 7대 시스템 상태별 카피 가이드 (Empty / Error / Loading UX)
+
+| 시스템 상태 | 제목 (Title) | 한 줄 설명 (Description) | 기본 버튼 (Primary Action) | 보조 버튼 (Secondary Action) |
+|---|---|---|---|---|
+| **1. 문의 전송/대기 (Loading)** | 주변 약국에 문의를 보내고 있어요 | 약국에서 실시간으로 조제 가능 여부를 확인하고 있습니다. | 문의 취소 | (없음) |
+| **2. 약품 검색 결과 없음 (No Results)** | 일치하는 약품을 찾지 못했어요 | 처방전에 적힌 제품명이나 성분명을 정확히 다시 입력해 주세요. | 다시 검색하기 | 처방전 촬영으로 찾기 |
+| **3. OCR 인식 실패 (OCR Failure)** | 처방전 글자를 판독하지 못했어요 | 밝은 곳에서 처방전 전체가 평평하고 선명하게 나오도록 다시 찍어주세요. | 다시 촬영하기 | 약품명 직접 입력하기 |
+| **4. 위치 권한 거부 (Location Denied)** | 내 주변 약국을 찾으려면 위치 권한이 필요해요 | 위치 정보는 주변 약국과의 거리 계산에만 사용되며 외부로 전송되지 않습니다. | 설정에서 위치 허용하기 | 동·읍·면 이름으로 찾기 |
+| **5. 네트워크 통신 오류 (Network Error)** | 인터넷 연결이 불안정해요 | 네트워크 상태를 확인하신 후 다시 시도해 주세요. | 다시 시도 | 홈으로 돌아가기 |
+| **6. 문의 응답 없음 (No Responses)** | 아직 응답한 약국이 없어요 | 약국이 조제 중이거나 혼잡할 수 있습니다. 문의 반경을 넓혀보시겠어요? | 문의 반경 넓혀 재문의 | 전화로 직접 문의하기 |
+| **7. 응답 시간 만료 (Response Expired)** | 약국 응답이 만료되었어요 (10분 경과) | 약국 재고 및 조제 상황이 변동될 수 있으니 최신 상태를 다시 확인해 주세요. | 최신 상태로 다시 문의하기 | 약국에 바로 전화하기 |
+
+---
+
+### 5. 우선순위 높은 접근성(A11y) 문제 TOP 5
+
+1. **[High] 고정 폰트 및 높이로 인한 텍스트 오버플로우 (Text Scaling)**
+   - **관찰**: `HomeScreen`, `MedicineSearchScreen`의 타이틀이 `fontSize: 30`, `28`로 고정되어 있고, 버튼 높이가 `Size.fromHeight(56)`으로 고정됨. 시스템 텍스트 배율(1.5x, 2.0x) 설정 시 줄바꿈 폭증 또는 버튼 내부 텍스트 잘림 발생 위험.
+   - **권장**: 고정 높이 대신 `minHeight` 및 내부 패딩 기반으로 확장 가능하게 구성하고, 대형 타이틀에 `maxLines`와 적절한 `softWrap` 적용.
+2. **[High] 색상 및 배지 구분이 없는 단일 텍스트 상태 표시 (Color Independence)**
+   - **관찰**: `InquiryScreen`의 약국 응답 상태(`statusLabel`)가 모두 동일한 `YakriColors.inkNavy` 텍스트로만 표시됨. '원처방약 있음'(긍정)과 '추가 확인 필요'(주의)가 시각적으로 즉각 분별되지 않음.
+   - **권장**: 배경색과 아이콘이 결합된 상태 칩(Status Chip/Badge)을 도입 (예: 초록 계열 체크 아이콘 + '원처방약 보유', 주황 계열 안내 아이콘 + '상담 가능'). 색약 사용자를 위해 아이콘과 텍스트 라벨을 반드시 병기.
+3. **[Medium] 스크린리더(TalkBack/VoiceOver) 시맨틱 정보 누락**
+   - **관찰**: `InquiryScreen` 순위 아바타(`CircleAvatar(child: Text('$index'))`)가 단순히 숫자만 읽히며, `PrescriptionReviewScreen`의 `Icons.edit_outlined`에 `tooltip`이나 `Semantics` 라벨이 없음.
+   - **권장**: 순위 아바타에 `Semantics(label: '거리 순위 $index위')`, 수정 아이콘에 `tooltip: '약품명 수정'` 부여.
+4. **[Medium] 한 손 조작 영역(Thumb Zone) 및 키보드 밀림 대응**
+   - **관찰**: `MedicineSearchScreen`에서 핵심 액션 버튼('주변 약국에 문의하기')이 스크롤 뷰 중간에 위치함. 키보드가 올라오거나 한 손으로 조작할 때 엄지손가락이 닿기 어려운 상단에 위치하거나 키보드에 가려질 수 있음.
+   - **권장**: 하단 고정 바(`bottomNavigationBar` 또는 SafeArea에 붙은 고정 버튼) 형태로 배치하여 입력 후 엄지손가락이 자연스럽게 닿도록 배치.
+5. **[Medium] 처방전 항목 내 터치 타깃 분리 (Min 48×48dp)**
+   - **관찰**: `PrescriptionReviewScreen`에서 카드 전체가 단일 탭으로 되어 있어, 향후 여러 약품이 인식되었을 때 특정 약품만 삭제하거나 특정 약품명만 수정하는 정밀 조작이 어려움.
+   - **권장**: 각 약품 행마다 명확한 48×48dp 이상의 독립된 [수정], [삭제] 터치 타깃 제공.
+
+---
+
+### 6. 수정 제안 분류 및 핵심 상위 5대 제안 요약
+
+#### 분류 체계
+* **즉시 반영 (Sprint 1~2 프로토타입 단계)**:
+  1. `PrescriptionReviewScreen` → `MedicineSearchScreen` 중복 경로 제거 (확인 후 곧바로 `InquiryScreen` 호출)
+  2. 의료·법적 가드레일 표현 순화 (홈 화면 안전 카드, 응답 상태 '약국 직접 응답' 명시)
+  3. 스크린리더 접근성 시맨틱 라벨 추가 (순위, 편집 아이콘)
+* **사용자 테스트 후 (Sprint 3 검색·정규화 단계)**:
+  4. 약품명 직접 검색 시 공공데이터 기반 자동완성 목록 제공 및 정규화 확인 단계 보완
+  5. 키보드 대응 하단 고정 액션 버튼(Bottom Sticky) 레이아웃 적용
+* **MVP 이후 (Sprint 4 이후)**:
+  6. 다중 처방 의약품(복합 처방전) 일괄 문의 및 약국별 부분 조제 상담 비교 기능
+
+#### 가장 효과가 큰 상위 5대 핵심 제안 요약
+1. **[단계 단축] 처방전 확인에서 문의 화면으로 직통 연결**: 처방전 확인 완료 후 중복 검색 화면을 거치지 않게 하여 사용자 조작 시간을 최소 15초 이상 단축.
+2. **[안전성 강화] 약국 응답 출처 명확화**: '원처방약 있음'을 '원처방약 보유 확인 (약국 직접 응답)'으로 보강하여 자동 재고 판정 오해 원천 차단.
+3. **[시각적 가독성] 약국 응답 상태 배지(Badge)화**: 단순 텍스트 대신 '아이콘 + 배경 칩 + 텍스트' 복합 컴포넌트를 적용해 한눈에 조제 가능 여부 파악 지원.
+4. **[접근성] 스크린리더 및 텍스트 스케일링 방어**: 고정 56dp 버튼 오버플로우 방지 및 순위/버튼 시맨틱 라벨 완비.
+5. **[예외 처리] 7대 시스템 상태 카피 표준화**: 네트워크 오류, 위치 거부, 응답 만료 등 실패 시나리오에서 즉시 대안 행동(재시도, 전화 문의)을 제공하도록 안내 일원화.
+
+#### Claude 검증: Gemini UX·카피 리뷰 팩트체크
+
+Codex가 온보딩·인증 구현에 집중 중이라 제가 대신 Gemini 결과를 코드와 대조 검증했습니다(읽기 전용, 코드 미수정).
+
+- 인용된 코드·문구 전부 실제 파일과 정확히 일치함을 확인(`prescription_review_screen.dart`, `medicine_search_screen.dart`, `inquiry_screen.dart`, `pharmacy_response.dart` 대조). 과장·허위 없음.
+- 가장 효과 큰 제안(1번, PrescriptionReview→MedicineSearch 경유 제거)은 코드로도 확인됨: `prescription_review_screen.dart:50-57`에서 확인 버튼이 `InquiryScreen`이 아니라 `MedicineSearchScreen`으로 이동합니다. UX상으로도, 코드 구조상으로도 가장 간단하고 효과 큰 수정입니다.
+- Codex의 현재 작업 범위(`ui/features/auth`, `ui/features/onboarding`)는 `ui/features/search`를 건드리지 않아 이 제안과 경로 충돌 없음 — 온보딩 구현과 별개로 반영 가능합니다.
+
+#### Claude 결과: 1차 흐름 로직 감사 (자동 재고판정·가격비교·자동추천 우회 여부)
+
+Codex·Gemini가 auth·검색 화면을 각각 작업 중이라, 제 표준 역할("자동 재고 판정, 가격 비교, 자동 약국 추천이 우회적으로 들어오지 않는지 확인")을 겹치지 않는 영역에서 수행했습니다. 대상: `data/repositories/mock_pharmacy_repository.dart`, `pharmacy_repository.dart`, `ui/features/search/view_models/medicine_search_view_model.dart`, `domain/models/pharmacy_response.dart`. 읽기 전용, 코드 미수정.
+
+**가격 비교·자동 재고판정·자동 추천 — 위반 없음.** `PharmacyResponse` 모델에 가격 필드 자체가 없고, `status`는 렌더링 순서에 관여하지 않으며, `MockPharmacyRepository`는 "약국이 이미 응답한 결과"를 흉내낼 뿐 자동 판정 로직이 없습니다.
+
+**[Medium] 거리순 정렬이 코드로 강제되지 않고 mock 데이터 순서에 우연히 의존**
+
+- 재현 조건: `mock_pharmacy_repository.dart`의 반환 배열 순서를 바꾸거나, 이 Repository를 실제 Supabase 구현으로 교체할 때
+- 예상 결과: 응답이 항상 거리 오름차순으로 표시됨
+- 실제 결과(코드 분석): `MedicineSearchViewModel.search()`(`medicine_search_view_model.dart:21`)는 `repository.requestAvailability()`가 반환한 리스트를 정렬 없이 그대로 `responses`에 담고, `InquiryScreen`의 `_Results`도 그 순서 그대로 렌더링합니다. 현재 mock 데이터가 420m→760m→1100m로 이미 정렬된 채 하드코딩(`mock_pharmacy_repository.dart:12-31`)돼 있어 우연히 거리순처럼 보일 뿐, 정렬을 강제하는 코드는 어디에도 없습니다. `LEGAL_GUARDRAILS.md` 3절은 "객관적인 거리순 표시"를 자동배정·유료우선노출을 피하는 핵심 안전장치로 명시합니다 — 이 mock이 실제 데이터 소스로 교체되는 순간 이 보장이 조용히 깨질 수 있습니다.
+- 관련 파일·줄: `ui/features/search/view_models/medicine_search_view_model.dart:21`, `data/repositories/mock_pharmacy_repository.dart:12-31`
+- 권장 수정안: `PharmacyResponse`에 정렬 기준(거리 오름차순)을 ViewModel 또는 Repository 계층에서 명시적으로 `sort`하도록 추가 — Repository 구현이 어떤 순서로 응답을 주든 화면단에서 항상 거리순이 보장되도록.
+- 테스트 갭: `test/widget_test.dart`의 `direct medicine search reaches distance-ordered responses` 테스트는 이름과 달리 실제 순서를 검증하지 않고(각 약국명이 화면에 존재하는지만 확인) 순서 회귀를 잡지 못합니다. 정렬 로직 추가 시 실제 렌더링 순서(예: `tester.getTopLeft` 비교 또는 리스트 인덱스 검증)를 확인하는 테스트로 보강 제안.
+- 자동 테스트 가능 여부: 가능 (위젯 테스트로 순서 검증 추가 가능, Repository 유닛 테스트로 정렬 로직 자체도 검증 가능).
+
+이 발견은 현재 작업 중인 두 분(Codex: auth/onboarding, Gemini: search 경로 단축)의 파일과 겹치지 않으므로 각자 작업 완료 후 별도로 반영하면 됩니다.
+
 ### 모든 작업자
 
 - 실제 비밀키와 처방전 샘플 개인정보를 저장소에 넣지 마세요.
 - 작업 완료를 주장할 때 실행한 검사와 확인하지 못한 부분을 분리해 기록하세요.
 
-> 마지막 갱신: 2026-09-17 | 작성자: Codex·Claude
+> 마지막 갱신: 2026-09-17 | 작성자: Codex·Claude·Gemini

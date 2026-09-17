@@ -3,9 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yakri_patient/app/yakri_app.dart';
 import 'package:yakri_patient/ui/features/splash/views/splash_screen.dart';
 
+import 'support/fakes.dart';
+
 void main() {
   testWidgets('Yakri home exposes the primary search actions', (tester) async {
-    await tester.pumpWidget(const YakriApp(showSplash: false));
+    await tester.pumpWidget(_testApp());
 
     expect(find.text('처방전 촬영하기'), findsOneWidget);
     expect(find.text('약품명 직접 검색'), findsOneWidget);
@@ -15,7 +17,7 @@ void main() {
   testWidgets('direct medicine search reaches distance-ordered responses', (
     tester,
   ) async {
-    await tester.pumpWidget(const YakriApp(showSplash: false));
+    await tester.pumpWidget(_testApp(signedIn: true));
 
     await tester.tap(find.byKey(const Key('direct-search-button')));
     await tester.pumpAndSettle();
@@ -32,23 +34,43 @@ void main() {
     expect(find.textContaining('거리순'), findsOneWidget);
   });
 
-  testWidgets('prescription review requires user confirmation', (tester) async {
-    await tester.pumpWidget(const YakriApp(showSplash: false));
+  testWidgets(
+    'prescription review directly starts inquiry and reaches responses',
+    (tester) async {
+      await tester.pumpWidget(_testApp(signedIn: true));
+
+      await tester.tap(find.byKey(const Key('prescription-search-button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('타이레놀정 500mg'), findsOneWidget);
+      expect(find.textContaining('OCR 연결 전'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('confirm-prescription-button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('3곳이 응답했어요'), findsOneWidget);
+      expect(find.text('한길약국'), findsOneWidget);
+      expect(find.text('늘봄온누리약국'), findsOneWidget);
+      expect(find.textContaining('거리순'), findsOneWidget);
+    },
+  );
+
+  testWidgets('prescription review allows editing medicine name', (tester) async {
+    await tester.pumpWidget(_testApp(signedIn: true));
 
     await tester.tap(find.byKey(const Key('prescription-search-button')));
     await tester.pumpAndSettle();
 
-    expect(find.text('타이레놀정 500mg'), findsOneWidget);
-    expect(find.textContaining('OCR 연결 전'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('confirm-prescription-button')));
+    await tester.tap(find.byKey(const Key('edit-prescription-medicine-button')));
     await tester.pumpAndSettle();
 
     expect(find.widgetWithText(TextField, '타이레놀정 500mg'), findsOneWidget);
   });
 
   testWidgets('splash finishes before the home screen is mounted', (tester) async {
-    await tester.pumpWidget(const YakriApp());
+    await tester.pumpWidget(
+      _testApp(signedIn: true, showSplash: true),
+    );
 
     expect(find.byKey(const Key('yakri-splash')), findsOneWidget);
     expect(find.byKey(const Key('splash-wordmark')), findsOneWidget);
@@ -80,4 +102,94 @@ void main() {
 
     expect(finished, isTrue);
   });
+
+  testWidgets('first launch onboarding completes before home is mounted', (
+    tester,
+  ) async {
+    final onboardingRepository = FakeOnboardingRepository(completed: false);
+    final authRepository = FakeAuthRepository();
+    addTearDown(authRepository.dispose);
+
+    await tester.pumpWidget(
+      YakriApp(
+        authRepository: authRepository,
+        onboardingRepository: onboardingRepository,
+        showSplash: false,
+        showOnboarding: true,
+      ),
+    );
+
+    expect(find.byKey(const Key('yakri-onboarding')), findsOneWidget);
+    expect(find.text('처방전 촬영하기'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('onboarding-next-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('onboarding-next-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('onboarding-next-button')));
+    await tester.pumpAndSettle();
+
+    expect(onboardingRepository.completed, isTrue);
+    expect(find.text('처방전 촬영하기'), findsOneWidget);
+  });
+
+  testWidgets('guest is asked to sign in only when sending an inquiry', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_testApp());
+
+    await tester.tap(find.byKey(const Key('direct-search-button')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('medicine-name-field')),
+      '타이레놀정 500mg',
+    );
+    await tester.tap(find.byKey(const Key('start-inquiry-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('auth-screen')), findsOneWidget);
+    expect(find.textContaining('문의 내용을 안전하게'), findsOneWidget);
+
+    await tester.tap(find.text('지금은 둘러보기'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('medicine-name-field')), findsOneWidget);
+    expect(find.text('타이레놀정 500mg'), findsOneWidget);
+  });
+
+  testWidgets('successful login continues the pending inquiry', (tester) async {
+    await tester.pumpWidget(_testApp());
+
+    await tester.tap(find.byKey(const Key('direct-search-button')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('medicine-name-field')),
+      '타이레놀정 500mg',
+    );
+    await tester.tap(find.byKey(const Key('start-inquiry-button')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('auth-email-field')),
+      'daoul@example.com',
+    );
+    await tester.enterText(
+      find.byKey(const Key('auth-password-field')),
+      'safe-password',
+    );
+    await tester.tap(find.byKey(const Key('auth-submit-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('3곳이 응답했어요'), findsOneWidget);
+    expect(find.text('한길약국'), findsOneWidget);
+  });
+}
+
+YakriApp _testApp({bool signedIn = false, bool showSplash = false}) {
+  return YakriApp(
+    authRepository: FakeAuthRepository(signedIn: signedIn),
+    onboardingRepository: FakeOnboardingRepository(),
+    showSplash: showSplash,
+    showOnboarding: false,
+  );
 }

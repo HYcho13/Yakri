@@ -1,13 +1,81 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:yakri_patient/data/repositories/auth_repository.dart';
 import 'package:yakri_patient/data/repositories/mock_pharmacy_repository.dart';
+import 'package:yakri_patient/domain/models/auth_user.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_colors.dart';
 import 'package:yakri_patient/ui/core/widgets/adaptive_body.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_route.dart';
+import 'package:yakri_patient/ui/features/auth/views/auth_screen.dart';
 import 'package:yakri_patient/ui/features/search/views/medicine_search_screen.dart';
 import 'package:yakri_patient/ui/features/search/views/prescription_review_screen.dart';
 
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({required this.authRepository, super.key});
+
+  final AuthRepository authRepository;
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  StreamSubscription<AuthUser?>? _authSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _authSubscription = widget.authRepository.authStateChanges.listen((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _authSubscription?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _openAccount() async {
+    final user = widget.authRepository.currentUser;
+    if (user == null) {
+      await Navigator.of(context).push<bool>(
+        YakriRoute<bool>(
+          builder: (_) => AuthScreen(repository: widget.authRepository),
+        ),
+      );
+      if (mounted) setState(() {});
+      return;
+    }
+
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('로그인 계정', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 8),
+              Text(user.email),
+              const SizedBox(height: 20),
+              OutlinedButton(
+                onPressed: () async {
+                  await widget.authRepository.signOut();
+                  if (sheetContext.mounted) Navigator.of(sheetContext).pop();
+                },
+                child: const Text('로그아웃'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -19,9 +87,14 @@ class HomeScreen extends StatelessWidget {
         ),
         actions: [
           IconButton(
-            onPressed: () {},
-            tooltip: '알림',
-            icon: const Icon(Icons.notifications_none_rounded),
+            key: const Key('account-button'),
+            onPressed: _openAccount,
+            tooltip: widget.authRepository.currentUser == null ? '로그인' : '내 계정',
+            icon: Icon(
+              widget.authRepository.currentUser == null
+                  ? Icons.person_outline_rounded
+                  : Icons.account_circle_rounded,
+            ),
           ),
         ],
       ),
@@ -73,6 +146,7 @@ class HomeScreen extends StatelessWidget {
                           YakriRoute<void>(
                             builder: (_) => PrescriptionReviewScreen(
                               repository: const MockPharmacyRepository(),
+                              authRepository: widget.authRepository,
                             ),
                           ),
                         ),
@@ -90,6 +164,7 @@ class HomeScreen extends StatelessWidget {
                   YakriRoute<void>(
                     builder: (_) => MedicineSearchScreen(
                       repository: const MockPharmacyRepository(),
+                      authRepository: widget.authRepository,
                     ),
                   ),
                 ),
