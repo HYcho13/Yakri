@@ -75,6 +75,15 @@ class FakeAuthRepository implements AuthRepository {
     _controller.add(null);
   }
 
+  void confirmEmail({String email = 'daoul@example.com'}) {
+    _currentUser = AuthUser(
+      id: testUser.id,
+      email: email,
+      emailConfirmed: true,
+    );
+    _controller.add(_currentUser);
+  }
+
   Future<void> dispose() => _controller.close();
 }
 
