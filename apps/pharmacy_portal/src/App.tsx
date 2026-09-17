@@ -60,12 +60,13 @@ function Header({ activeRoute }: { activeRoute: Route }) {
 
 function BrandMark() {
   return (
-    <svg className="brandMark" viewBox="0 0 48 48" role="img" aria-label="Yakri">
-      <rect width="48" height="48" rx="14" fill="#061426" />
-      <path d="M11 30.5c0-4.6 3.8-8.4 8.4-8.4h9.2a5.4 5.4 0 0 0 0-10.8h-3.2" fill="none" stroke="url(#brandGradient)" strokeLinecap="round" strokeWidth="7" />
-      <path d="M37 17.5c0 4.6-3.8 8.4-8.4 8.4h-9.2a5.4 5.4 0 0 0 0 10.8h3.2" fill="none" stroke="url(#brandGradient)" strokeLinecap="round" strokeWidth="7" />
-      <defs><linearGradient id="brandGradient" x1="9" y1="36" x2="39" y2="12"><stop stopColor="#32E3B1" /><stop offset="1" stopColor="#62D3FF" /></linearGradient></defs>
-    </svg>
+    <img
+      className="brandMark"
+      src="/yakri-brandmark.png"
+      width="48"
+      height="48"
+      alt="Yakri 캡슐 도로 로고"
+    />
   );
 }
 
@@ -77,4 +78,3 @@ function Footer() {
     </footer>
   );
 }
-
