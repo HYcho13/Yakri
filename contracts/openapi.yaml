@@ -1,11 +1,40 @@
 openapi: 3.1.0
 info:
   title: Yakri API Contract
-  version: 0.2.0
+  version: 0.4.0
   description: Draft contract. Update this file before changing shared request or response fields.
 servers:
   - url: https://PROJECT_REF.supabase.co/functions/v1
 paths:
+  /delete-account:
+    post:
+      summary: Permanently delete the authenticated user's account and associated data
+      description: Re-verifies the current email account password, cancels open inquiries, revokes refresh sessions, and hard-deletes the Auth user. Cascading foreign keys delete owned application data.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeleteAccountRequest'
+      responses:
+        '200':
+          description: Account and associated data deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [deleted]
+                properties:
+                  deleted:
+                    type: boolean
+                    const: true
+        '401':
+          description: Missing, expired, or invalid user session
+        '403':
+          description: Password verification failed
   /medicines/search:
     get:
       summary: Search active public medicine reference records
@@ -37,7 +66,8 @@ paths:
                   $ref: '#/components/schemas/MedicineCatalogItem'
   /inquiries:
     post:
-      summary: Create a pharmacy inquiry after the user confirms OCR text
+      summary: Create and deliver a pharmacy inquiry after the user confirms the medicines and radius
+      description: The location is used only to calculate eligible pharmacies and distance. Exact patient coordinates are not persisted or returned.
       requestBody:
         required: true
         content:
@@ -51,8 +81,141 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Inquiry'
+        '409':
+          description: No participating pharmacy is available in the requested radius
+  /inquiries/nearby-count:
+    post:
+      summary: Count participating pharmacies within a radius without persisting the location
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NearbyPharmacyCountRequest'
+      responses:
+        '200':
+          description: Matching pharmacy count
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NearbyPharmacyCount'
+  /inquiries/{inquiryId}/responses:
+    get:
+      summary: Read valid and expired manual pharmacy responses for an inquiry owned by the current user
+      parameters:
+        - name: inquiryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Responses ordered by objective distance
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PharmacyResponse'
+    post:
+      summary: Submit or replace one manual response from a targeted pharmacy
+      parameters:
+        - name: inquiryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitPharmacyResponseRequest'
+      responses:
+        '200':
+          description: Manual response saved and its ten-minute validity restarted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PharmacyResponse'
+  /responses/{responseId}/feedback:
+    put:
+      summary: Submit or correct feedback for a pharmacy response on the current user's inquiry
+      parameters:
+        - name: responseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResponseFeedbackRequest'
+      responses:
+        '200':
+          description: Feedback saved
+  /responses/{responseId}/visit-plan:
+    put:
+      summary: Create or replace the current user's private visit plan
+      description: Synchronizes only timing and status. Patient phone numbers and exact location are never stored or shared with the pharmacy.
+      parameters:
+        - name: responseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VisitPlanRequest'
+      responses:
+        '200':
+          description: Visit plan saved
+    patch:
+      summary: Complete or cancel the current user's active visit plan
+      parameters:
+        - name: responseId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VisitStatusRequest'
+      responses:
+        '200':
+          description: Visit plan status updated
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
   schemas:
+    DeleteAccountRequest:
+      type: object
+      additionalProperties: false
+      required: [password, confirmation]
+      properties:
+        password:
+          type: string
+          minLength: 1
+          writeOnly: true
+        confirmation:
+          type: string
+          const: DELETE
     Profile:
       type: object
       additionalProperties: false
@@ -101,7 +264,7 @@ components:
     CreateInquiryRequest:
       type: object
       additionalProperties: false
-      required: [medicineItems, radiusMeters]
+      required: [medicineItems, radiusMeters, userLocation]
       properties:
         medicineItems:
           type: array
@@ -112,6 +275,43 @@ components:
           type: integer
           minimum: 500
           maximum: 5000
+        userLocation:
+          $ref: '#/components/schemas/EphemeralLocation'
+    NearbyPharmacyCountRequest:
+      type: object
+      additionalProperties: false
+      required: [radiusMeters, userLocation]
+      properties:
+        radiusMeters:
+          type: integer
+          minimum: 500
+          maximum: 5000
+        userLocation:
+          $ref: '#/components/schemas/EphemeralLocation'
+    NearbyPharmacyCount:
+      type: object
+      additionalProperties: false
+      required: [radiusMeters, pharmacyCount]
+      properties:
+        radiusMeters:
+          type: integer
+        pharmacyCount:
+          type: integer
+          minimum: 0
+    EphemeralLocation:
+      type: object
+      description: Used for the current distance calculation only and never stored on the inquiry.
+      additionalProperties: false
+      required: [latitude, longitude]
+      properties:
+        latitude:
+          type: number
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          minimum: -180
+          maximum: 180
     MedicineItem:
       type: object
       additionalProperties: false
@@ -120,7 +320,7 @@ components:
         displayName:
           type: string
           minLength: 1
-          maxLength: 120
+          maxLength: 500
         productCode:
           type: string
         ingredientCode:
@@ -144,7 +344,7 @@ components:
         displayName:
           type: string
           minLength: 1
-          maxLength: 200
+          maxLength: 500
         ingredientCode:
           type: [string, 'null']
           minLength: 1
@@ -176,7 +376,8 @@ components:
           format: date-time
     Inquiry:
       type: object
-      required: [id, status, createdAt, expiresAt]
+      additionalProperties: false
+      required: [id, status, radiusMeters, targetCount, medicineItems, createdAt, expiresAt]
       properties:
         id:
           type: string
@@ -184,9 +385,139 @@ components:
         status:
           type: string
           enum: [open, completed, cancelled, expired]
+        radiusMeters:
+          type: integer
+        targetCount:
+          type: integer
+          minimum: 1
+        medicineItems:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/MedicineItem'
         createdAt:
           type: string
           format: date-time
         expiresAt:
           type: string
           format: date-time
+    PharmacyResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - inquiryId
+        - pharmacy
+        - status
+        - sourceLabel
+        - respondedAt
+        - expiresAt
+        - items
+      properties:
+        id:
+          type: string
+          format: uuid
+        inquiryId:
+          type: string
+          format: uuid
+        pharmacy:
+          $ref: '#/components/schemas/PharmacySummary'
+        status:
+          type: string
+          enum: [all_available, partial, consultation_possible, unavailable, checking]
+        sourceLabel:
+          type: string
+          const: 약국 직접 응답
+        respondedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PharmacyResponseItem'
+    SubmitPharmacyResponseRequest:
+      type: object
+      additionalProperties: false
+      required: [pharmacyId, status, items]
+      properties:
+        pharmacyId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [all_available, partial, consultation_possible, unavailable, checking]
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/PharmacyResponseItem'
+    ResponseFeedbackRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          enum: [unavailable, closed, other]
+        memo:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 500
+    VisitPlanRequest:
+      type: object
+      additionalProperties: false
+      required: [visitAfterMinutes]
+      properties:
+        visitAfterMinutes:
+          type: integer
+          enum: [10, 20, 30, 60]
+    VisitStatusRequest:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [completed, cancelled]
+    PharmacyResponseItem:
+      type: object
+      additionalProperties: false
+      required: [inquiryItemId, status]
+      properties:
+        inquiryItemId:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum: [available, consultation_possible, unavailable, checking]
+        consultationCandidateProductCode:
+          type: [string, 'null']
+          maxLength: 40
+        consultationCandidateDisplayName:
+          type: [string, 'null']
+          maxLength: 500
+    PharmacySummary:
+      type: object
+      additionalProperties: false
+      required: [id, displayName, address, distanceMeters]
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        address:
+          type: string
+          minLength: 1
+          maxLength: 300
+        phoneNumber:
+          type: [string, 'null']
+          maxLength: 30
+        distanceMeters:
+          type: integer
+          minimum: 0

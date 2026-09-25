@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 
+/// 밝기와 무관한 브랜드 색조.
+///
+/// 라이트/다크에서 값이 달라져야 하는 배경·텍스트·테두리 같은 **역할** 색상은
+/// 여기 두지 않고 [YakriPalette]에 둔다. 새 색을 추가하기 전에
+/// "브랜드 색조인가, 역할인가"를 먼저 판단한다. (`design/tokens/tokens.json`의 `patientApp.brand` 참고)
 abstract final class YakriColors {
-  static const inkNavy = Color(0xFF061426);
-  static const midnightNavy = Color(0xFF0A1C35);
-  static const mint = Color(0xFF32E3B1);
-  static const teal = Color(0xFF20CFA6);
-  static const cyan = Color(0xFF62D3FF);
-  static const strongCyan = Color(0xFF49C6F5);
-  static const roadIvory = Color(0xFFFFF8E8);
-  static const canvas = Color(0xFFF6F8FB);
-  static const surface = Color(0xFFFFFFFF);
-  static const textSecondary = Color(0xFF526174);
-  static const border = Color(0xFFDCE4EC);
-  static const success = Color(0xFF16875B);
-  static const warning = Color(0xFFC46A09);
-  static const danger = Color(0xFFCC3D4A);
+  static const inkNavy = Color(0xFF14253D);
+  static const midnightNavy = Color(0xFF0B1C35);
+  static const headerNavy = Color(0xFF18345D);
+  static const headerMid = Color(0xFF2457A8);
+  static const headerTeal = Color(0xFF3477E7);
+  static const mint = Color(0xFF9AC4FF);
+  static const teal = Color(0xFF246CF6);
+  static const cyan = Color(0xFF82D2FF);
+  static const strongCyan = Color(0xFF58B8FF);
 }

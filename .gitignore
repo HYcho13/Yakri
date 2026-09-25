@@ -4,6 +4,9 @@
 !.env.example
 **/google-services.json
 **/GoogleService-Info.plist
+/scratch_test_jwt.txt
+/apps/patient_app/ios/ExportOptions.plist
+/apps/patient_app/android/key.properties
 
 # editors and OS
 .DS_Store
@@ -27,7 +30,7 @@
 *.pyc
 
 # Supabase local state
-backend/supabase/.temp/
+**/supabase/.temp/
 backend/supabase/.branches/
 
 # logs and local data
@@ -36,3 +39,6 @@ coverage/
 tmp/
 scripts/medicine_catalog/data/
 scripts/medicine_catalog/output/
+
+# Claude 개인 세션 메모 (임시, 공유 문서 아님)
+/CLAUDE_SESSION_NOTES.md

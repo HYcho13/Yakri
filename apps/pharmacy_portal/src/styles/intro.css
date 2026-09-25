@@ -1,0 +1,331 @@
+/* The editorial palette and navigation belong to every public YakRi route. */
+.siteShell {
+  --intro-bg: var(--canvas);
+  --intro-ink: #10212b;
+  --intro-line: #c7d3d0;
+  --intro-soft: #e4f2ec;
+  --intro-green: #087b65;
+  --intro-dark: #102b36;
+  background: var(--intro-bg);
+  color: var(--intro-ink);
+}
+
+.siteShell .siteHeader {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  margin: 0;
+  padding: 16px max(40px, calc((100vw - 1360px) / 2));
+  border: 0;
+  border-bottom: 1px solid var(--intro-line);
+  border-radius: 0;
+  background: var(--intro-bg);
+  color: var(--intro-ink);
+  box-shadow: none;
+}
+.siteShell .brand { font-size: 24px; letter-spacing: -.07em; }
+.siteShell .brandMark { width: 30px; height: 30px; border-radius: 7px; box-shadow: none; }
+.siteShell .siteHeader nav { gap: clamp(12px, 2.4vw, 34px); }
+.siteShell .siteHeader nav a {
+  padding: 8px 0;
+  border-radius: 0;
+  color: var(--intro-ink);
+  font-size: 13px;
+  font-weight: 750;
+}
+.siteShell .siteHeader nav a:hover,
+.siteShell .siteHeader nav a.active { color: var(--intro-green); }
+.siteShell .siteHeader nav a::after { right: 0; bottom: 1px; left: 0; background: var(--intro-green); }
+.siteShell .footer { background: var(--intro-bg); border-color: var(--intro-line); }
+
+.introExperience { overflow: clip; background: var(--intro-bg); color: var(--intro-ink); }
+.introExperience h1, .introExperience h2, .introExperience p { margin: 0; }
+.introExperience em { color: var(--intro-green); font-style: normal; }
+.introHero,
+.introProblem,
+.introProcess,
+.introPrinciples,
+.introFinal {
+  padding-inline: max(40px, calc((100vw - 1360px) / 2));
+}
+.introHero {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100svh - 71px);
+  padding-top: 25px;
+}
+.introHeroTop,
+.introSectionMeta {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: .12em;
+}
+.introHeroTop { padding-bottom: 16px; border-bottom: 1px solid var(--intro-line); }
+.introHeroStage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 580px;
+  padding-block: 96px 74px;
+}
+.introHeroLabel {
+  position: absolute;
+  top: 11%;
+  left: 1px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.introHeroMark {
+  position: absolute;
+  top: 8%;
+  right: 3%;
+  display: flex;
+  width: 104px;
+  height: 104px;
+  gap: 4px;
+  transform: translate3d(0, var(--intro-mark-shift, 0px), 0) rotate(var(--intro-mark-angle, -38deg));
+  animation: introMarkFade 1.1s cubic-bezier(.16, 1, .3, 1) both;
+}
+.introHeroMark span { flex: 1; border: 2px solid var(--intro-ink); }
+.introHeroMark span:first-child { border-radius: 52px 0 0 52px; background: var(--intro-green); }
+.introHeroMark span:last-child { border-radius: 0 52px 52px 0; background: var(--intro-soft); }
+.introHero h1 {
+  position: relative;
+  z-index: 1;
+  margin-top: 86px;
+  font-size: clamp(70px, 9.4vw, 150px);
+  font-weight: 850;
+  line-height: 1.03;
+  letter-spacing: -.092em;
+  word-break: keep-all;
+  transform: translate3d(0, var(--intro-title-shift, 0px), 0);
+}
+.introTitleLine { display: block; width: max-content; max-width: 100%; }
+.introTitleWord { display: inline-block; white-space: pre; }
+.introTitleChar { display: inline-block; animation: introCharReveal 880ms cubic-bezier(.16, 1, .3, 1) var(--char-delay) both; }
+.introTitleOffset { margin-left: clamp(40px, 14vw, 220px); }
+.introHeroLabel, .introHeroLead, .introHeroCta { transform: translate3d(0, var(--intro-detail-shift, 0px), 0); }
+.introHeroLead {
+  align-self: flex-end;
+  margin-top: 38px !important;
+  width: min(380px, 100%);
+  font-size: clamp(17px, 1.45vw, 21px);
+  font-weight: 650;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+.introHeroCta { display: flex; align-self: flex-end; justify-content: space-between; gap: 36px; width: min(380px, 100%); margin-top: 26px; padding-bottom: 12px; border-bottom: 2px solid var(--intro-ink); font-size: 17px; font-weight: 850; }
+.introHeroCta span { font-size: 24px; font-weight: 400; transition: transform 250ms ease; }
+.introHeroCta:hover span { transform: translate(3px, -3px); }
+.introHeroBottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 88px;
+  border-top: 1px solid var(--intro-line);
+  font-size: 12px;
+  font-weight: 700;
+}
+.introHeroDemo { display: flex; align-items: baseline; gap: 10px; line-height: 1.5; }
+.introStatusDot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--intro-green); }
+.introScrollLink { display: inline-flex; align-items: center; gap: 32px; white-space: nowrap; }
+.introScrollLink span { font-size: 24px; font-weight: 400; transition: transform 250ms ease; }
+.introScrollLink:hover span { transform: translateY(5px); }
+
+.introProblem { min-height: 730px; padding-block: 70px 110px; background: var(--intro-dark); color: #f5fbf8; }
+.introProblem .introSectionMeta { padding-bottom: 24px; border-bottom: 1px solid rgba(245, 251, 248, .32); }
+.introProblemGrid { display: grid; grid-template-columns: 1.1fr .9fr; gap: clamp(48px, 8vw, 140px); align-items: end; margin-top: clamp(94px, 15vw, 220px); }
+.introProblem h2, .introProcess h2, .introPrinciples h2, .introFinal h2 {
+  font-size: clamp(58px, 7vw, 112px);
+  font-weight: 850;
+  line-height: 1.12;
+  letter-spacing: -.075em;
+  word-break: keep-all;
+}
+.introProblem h2 em { color: #91e4c5; }
+.introProblemList { border-top: 1px solid rgba(245, 251, 248, .45); }
+.introProblemItem { display: grid; grid-template-columns: 42px 1fr; gap: 18px; padding: 25px 0; border-bottom: 1px solid rgba(245, 251, 248, .45); }
+.introProblemItem > span { color: #91e4c5; font-size: 14px; font-weight: 800; }
+.introProblemItem strong { font-size: 22px; font-weight: 750; letter-spacing: -.045em; }
+.introProblemItem p { margin-top: 6px; color: #c2d3d0; font-size: 14px; line-height: 1.55; }
+
+.introProcess { padding-block: 70px 135px; }
+.introProcess .introSectionMeta, .introPrinciples .introSectionMeta, .introFinal .introSectionMeta { padding-bottom: 24px; border-bottom: 1px solid var(--intro-line); }
+.introProcessHeading { display: flex; align-items: end; justify-content: space-between; gap: 36px; margin: 145px 0 100px; }
+.introProcessHeading p { width: min(320px, 30%); padding-bottom: 12px; font-size: 17px; line-height: 1.65; font-weight: 600; }
+.introProcessList { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--intro-ink); }
+.introProcessList li {
+  display: grid;
+  grid-template-columns: 100px minmax(230px, 1fr) minmax(260px, .9fr) 36px;
+  gap: 24px;
+  align-items: center;
+  min-height: 144px;
+  border-bottom: 1px solid var(--intro-line);
+  transition: padding 350ms cubic-bezier(.16, 1, .3, 1), background-color 350ms ease;
+}
+.introProcessList li:hover { padding-inline: 20px; background: var(--intro-soft); }
+.introProcessNumber { align-self: start; padding-top: 32px; color: var(--intro-green); font-size: 14px; font-weight: 850; }
+.introProcessList strong { font-size: clamp(27px, 3.15vw, 44px); line-height: 1.2; letter-spacing: -.065em; }
+.introProcessList p { max-width: 340px; font-size: 15px; line-height: 1.55; }
+.introProcessArrow { justify-self: end; font-size: 30px; font-weight: 400; }
+.introProcessAction { display: flex; justify-content: flex-end; margin-top: 48px; }
+.introProcessAction a { display: inline-flex; justify-content: space-between; gap: 90px; min-width: 320px; padding-bottom: 14px; border-bottom: 2px solid var(--intro-ink); font-size: 18px; font-weight: 800; }
+.introProcessAction a span { font-size: 27px; font-weight: 400; }
+
+.introPrinciples { padding-block: 70px 155px; background: var(--intro-soft); }
+.introPrinciplesGrid { display: grid; grid-template-columns: 1.15fr .85fr; gap: clamp(48px, 9vw, 150px); margin-top: 155px; }
+.introPrinciples h2 { font-size: clamp(55px, 6.5vw, 100px); }
+.introPrinciplesGrid > div > p { max-width: 430px; margin-top: 48px; font-size: 18px; line-height: 1.65; font-weight: 600; }
+.introPrinciples dl { margin: 0; border-top: 1px solid var(--intro-ink); }
+.introPrinciples dl > div { display: grid; grid-template-columns: 130px 1fr; gap: 18px; padding: 27px 0; border-bottom: 1px solid var(--intro-line); }
+.introPrinciples dt { font-size: 16px; font-weight: 850; }
+.introPrinciples dd { margin: 0; font-size: 15px; line-height: 1.55; }
+
+.introFinal { padding-block: 70px 115px; background: var(--intro-dark); color: #f5fbf8; }
+.introFinal .introSectionMeta { border-color: rgba(245, 251, 248, .32); }
+.introFinal h2 { margin: 135px 0 105px; font-size: clamp(70px, 9vw, 145px); }
+.introFinal h2 em { color: #91e4c5; }
+.introFinalLinks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid rgba(245, 251, 248, .55); }
+.introFinalLinks a { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 110px; border-bottom: 1px solid rgba(245, 251, 248, .55); font-size: clamp(24px, 3vw, 42px); font-weight: 750; letter-spacing: -.05em; transition: color 250ms ease, padding 250ms ease; }
+.introFinalLinks a:first-child { padding-right: 36px; }
+.introFinalLinks a:last-child { padding-left: 36px; border-left: 1px solid rgba(245, 251, 248, .55); }
+.introFinalLinks a:hover { padding-inline: 18px; color: #91e4c5; }
+.introFinalLinks a span { font-size: 30px; font-weight: 400; }
+.introFinal > p { max-width: 540px; margin-top: 45px; color: #c2d3d0; font-size: 13px; line-height: 1.6; }
+
+@keyframes introCharReveal {
+  from { opacity: 0; transform: translate3d(0, .8em, 0) rotate(5deg); clip-path: inset(0 0 100% 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) rotate(0); clip-path: inset(0 0 0 0); }
+}
+@keyframes introMarkFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.introExperience .scrollReveal[data-reveal="pending"] { opacity: 1; transform: none; }
+.introExperience .scrollReveal .introSectionMeta,
+.introExperience .introProblem h2,
+.introExperience .introProcessHeading,
+.introExperience .introPrinciplesGrid > div,
+.introExperience .introFinal h2,
+.introExperience .introFinal > p {
+  transition: opacity 850ms cubic-bezier(.16, 1, .3, 1), transform 850ms cubic-bezier(.16, 1, .3, 1), clip-path 850ms cubic-bezier(.16, 1, .3, 1);
+}
+.introExperience .scrollReveal[data-reveal="pending"] .introSectionMeta,
+.introExperience .introProblem[data-reveal="pending"] h2,
+.introExperience .introProcess[data-reveal="pending"] .introProcessHeading,
+.introExperience .introPrinciples[data-reveal="pending"] .introPrinciplesGrid > div,
+.introExperience .introFinal[data-reveal="pending"] h2,
+.introExperience .introFinal[data-reveal="pending"] > p {
+  opacity: 0;
+  transform: translate3d(0, 44px, 0);
+  clip-path: inset(0 0 100% 0);
+}
+.introExperience .scrollReveal[data-reveal="visible"] .introSectionMeta,
+.introExperience .introProblem[data-reveal="visible"] h2,
+.introExperience .introProcess[data-reveal="visible"] .introProcessHeading,
+.introExperience .introPrinciples[data-reveal="visible"] .introPrinciplesGrid > div,
+.introExperience .introFinal[data-reveal="visible"] h2,
+.introExperience .introFinal[data-reveal="visible"] > p {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  clip-path: inset(0 0 0 0);
+}
+.introExperience .scrollReveal h2 { transition-delay: 100ms; }
+.introExperience .introRevealItem {
+  transition: opacity 700ms cubic-bezier(.16, 1, .3, 1), transform 700ms cubic-bezier(.16, 1, .3, 1), padding 350ms cubic-bezier(.16, 1, .3, 1), background-color 350ms ease, color 250ms ease;
+}
+.introExperience .introRevealItem[data-reveal="pending"] { opacity: 0; transform: translate3d(0, 36px, 0); }
+.introExperience .introRevealItem[data-reveal="visible"] { opacity: 1; transform: translate3d(0, 0, 0); }
+
+@media (max-width: 900px) {
+  .introHero, .introProblem, .introProcess, .introPrinciples, .introFinal { padding-inline: 28px; }
+  .siteShell .siteHeader { padding-inline: 28px; }
+  .introHero h1 { font-size: clamp(68px, 9.2vw, 105px); }
+  .introTitleOffset { margin-left: 7vw; }
+  .introProblemGrid, .introPrinciplesGrid { grid-template-columns: 1fr; gap: 72px; margin-top: 115px; }
+  .introProblem { min-height: 0; }
+  .introProcessHeading { align-items: start; flex-direction: column; margin-block: 110px 75px; }
+  .introProcessHeading p { width: min(430px, 100%); }
+  .introProcessList li { grid-template-columns: 50px 1fr 1fr 28px; gap: 16px; }
+}
+
+@media (max-width: 660px) {
+  .siteShell .siteHeader { align-items: center; padding: 12px 16px; }
+  .siteShell .brand { gap: 6px; font-size: 19px; }
+  .siteShell .brand > span { display: inline; }
+  .siteShell .brandMark { width: 26px; height: 26px; }
+  .siteShell .siteHeader nav { width: auto; gap: 10px; }
+  .siteShell .siteHeader nav a { font-size: 10px; white-space: nowrap; }
+  .introHero, .introProblem, .introProcess, .introPrinciples, .introFinal { padding-inline: 18px; }
+  .introHero { min-height: min(820px, calc(100svh - 52px)); padding-top: 20px; }
+  .introHeroTop, .introSectionMeta { font-size: 9px; }
+  .introHeroStage { min-height: 470px; padding-block: 90px 45px; }
+  .introHeroLabel { top: 9%; font-size: 10px; }
+  .introHeroMark { top: 5%; right: 3%; width: 67px; height: 67px; }
+  .introHero h1 { margin-top: 60px; font-size: clamp(35px, 9.3vw, 61px); line-height: 1.08; letter-spacing: -.09em; }
+  .introTitleOffset { margin-left: 0; }
+  .introHeroLead { align-self: flex-start; margin-top: 38px !important; font-size: 16px; }
+  .introHeroCta { align-self: flex-start; width: min(250px, 100%); margin-top: 24px; font-size: 15px; }
+  .introHeroBottom { align-items: start; flex-direction: column; justify-content: center; gap: 8px; padding-block: 17px; font-size: 10px; }
+  .introScrollLink { align-self: flex-end; gap: 12px; }
+  .introProblem, .introProcess, .introPrinciples, .introFinal { padding-block: 43px 88px; }
+  .introProblemGrid, .introPrinciplesGrid { gap: 55px; margin-top: 92px; }
+  .introProblem h2, .introProcess h2, .introPrinciples h2, .introFinal h2 { font-size: clamp(39px, 10.5vw, 65px); }
+  .introProblemItem { grid-template-columns: 30px 1fr; padding-block: 20px; }
+  .introProblemItem strong { font-size: 18px; }
+  .introProcessHeading { gap: 28px; margin-block: 90px 70px; }
+  .introProcessHeading p { font-size: 15px; }
+  .introProcessList li { grid-template-columns: 34px 1fr 22px; gap: 10px; min-height: 125px; padding-block: 18px; }
+  .introProcessNumber { padding-top: 4px; font-size: 12px; }
+  .introProcessList strong { font-size: 25px; }
+  .introProcessList p { grid-column: 2; font-size: 13px; }
+  .introProcessArrow { grid-column: 3; grid-row: 1; font-size: 22px; }
+  .introProcessAction a { min-width: 0; width: 100%; font-size: 16px; }
+  .introPrinciplesGrid > div > p { margin-top: 28px; font-size: 16px; }
+  .introPrinciples dl > div { grid-template-columns: 95px 1fr; gap: 12px; }
+  .introPrinciples dt, .introPrinciples dd { font-size: 13px; }
+  .introFinal h2 { margin-block: 100px 75px; }
+  .introFinalLinks { grid-template-columns: 1fr; }
+  .introFinalLinks a { min-height: 90px; font-size: 27px; }
+  .introFinalLinks a:first-child, .introFinalLinks a:last-child { padding-inline: 0; border-left: 0; }
+}
+
+@media (max-width: 370px) {
+  .siteShell .brand > span { display: none; }
+  .siteShell .siteHeader nav a { font-size: 10px; }
+  .introHero h1 { font-size: 9vw; }
+}
+
+@media (prefers-color-scheme: dark) {
+  .siteShell {
+    --intro-ink: #eef7f2;
+    --intro-line: #34504e;
+    --intro-soft: #17382f;
+    --intro-green: #91e4c5;
+    --intro-dark: #0e2931;
+  }
+  .introHeroMark span:last-child { background: #31564a; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .introTitleChar, .introHeroMark { animation: none; }
+  .introHero h1, .introHeroMark, .introHeroLabel, .introHeroLead, .introHeroCta { transform: none; }
+  .introExperience .scrollReveal .introSectionMeta, .introExperience .scrollReveal h2,
+  .introExperience .introProcessHeading, .introExperience .introPrinciplesGrid > div,
+  .introExperience .introFinal > p, .introExperience .introRevealItem { transition: none; }
+  .introExperience [data-reveal="pending"] .introSectionMeta,
+  .introExperience [data-reveal="pending"] h2,
+  .introExperience [data-reveal="pending"] .introProcessHeading,
+  .introExperience [data-reveal="pending"] .introPrinciplesGrid > div,
+  .introExperience [data-reveal="pending"] > p,
+  .introExperience .introRevealItem[data-reveal="pending"] { opacity: 1; transform: none; clip-path: none; }
+  .introScrollLink span, .introHeroCta span, .introProcessList li, .introFinalLinks a { transition: none; }
+}

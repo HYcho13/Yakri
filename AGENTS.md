@@ -6,8 +6,9 @@
 
 - 제품 범위와 일정: `docs/PROJECT_PLAN.md`
 - 기술 구조와 데이터 경계: `docs/ARCHITECTURE.md`
-- 법적·의료 안전 제한: `docs/LEGAL_GUARDRAILS.md`
+- 법 준수와 의료 안전 제한: `docs/LEGAL_COMPLIANCE.md`
 - 진행 상황과 인계: `docs/AI_HANDOFF.md`
+- 문제 원인·해결·재발 방지 기록: `docs/TROUBLESHOOTING.md`
 - API 계약: `contracts/openapi.yaml`
 - 디자인 값: `design/tokens/tokens.json`
 
@@ -31,6 +32,8 @@
 
 ## 4. 보안과 개인정보
 
+아래는 `docs/LEGAL_COMPLIANCE.md`의 개발용 요약입니다. 충돌하거나 해석이 필요한 경우 해당 문서가 우선합니다.
+
 - 비밀번호, DB 비밀번호, secret/service-role 키, OAuth secret을 코드·문서·로그에 남기지 않습니다.
 - 공개 클라이언트에는 publishable key만 사용합니다.
 - 노출 스키마의 모든 테이블은 RLS를 켜고 소유권 조건을 포함합니다.
@@ -40,6 +43,8 @@
 - 운영 로그에 처방전 내용, 약품명과 사용자 식별자를 한 줄에 함께 기록하지 않습니다.
 
 ## 5. 의료·법적 표현
+
+아래는 `docs/LEGAL_COMPLIANCE.md`의 개발용 요약입니다. 기능 범위 변경 전에는 해당 문서를 먼저 갱신합니다.
 
 - 서비스는 약을 추천하거나 대체조제를 확정하지 않습니다.
 - `대체 가능` 대신 `약사 상담 가능`, `조제 가능 여부 확인 필요`를 사용합니다.
@@ -62,4 +67,3 @@
 - 브랜치 예시: `feature/prescription-ocr`, `fix/inquiry-expiry`.
 - 커밋에는 목적이 드러나는 짧은 한국어 또는 영어 제목을 사용합니다.
 - 큰 파일 전체 재작성보다 작은 패치를 우선합니다.
-

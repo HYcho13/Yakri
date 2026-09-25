@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:yakri_patient/ui/core/widgets/yakri_app_bar.dart';
 import 'package:yakri_patient/data/repositories/agreement_repository.dart';
 import 'package:yakri_patient/domain/models/required_agreements.dart';
-import 'package:yakri_patient/ui/core/theme/yakri_colors.dart';
 import 'package:yakri_patient/ui/core/widgets/adaptive_body.dart';
 import 'package:yakri_patient/ui/features/auth/view_models/agreement_view_model.dart';
+import 'package:yakri_patient/ui/core/theme/yakri_palette.dart';
 
 class AgreementScreen extends StatefulWidget {
   const AgreementScreen({required this.repository, super.key});
@@ -73,26 +74,26 @@ class _AgreementScreenState extends State<AgreementScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       key: const Key('agreement-screen'),
-      appBar: AppBar(title: const Text('필수 약관 확인')),
+      appBar: YakriAppBar(context: context, title: const Text('필수 약관 확인')),
       body: SafeArea(
         child: AdaptiveBody(
           maxWidth: 520,
           child: ListView(
             padding: const EdgeInsets.only(top: 20, bottom: 32),
             children: [
-              const Text(
+              Text(
                 '문의 전에 최신 약관을\n확인해 주세요',
                 style: TextStyle(
-                  color: YakriColors.inkNavy,
+                  color: context.palette.textPrimary,
                   fontSize: 28,
                   height: 1.25,
                   fontWeight: FontWeight.w900,
                 ),
               ),
               const SizedBox(height: 10),
-              const Text(
+              Text(
                 '약관 버전이 변경되면 다시 안내해 드려요. 동의 기록은 계정과 문서 버전만 저장합니다.',
-                style: TextStyle(color: YakriColors.textSecondary, height: 1.5),
+                style: TextStyle(color: context.palette.textSecondary, height: 1.5),
               ),
               const SizedBox(height: 22),
               _AgreementTile(
@@ -182,7 +183,7 @@ class _AgreementTile extends StatelessWidget {
                   Text(
                     '버전 $version',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: YakriColors.textSecondary,
+                      color: context.palette.textSecondary,
                     ),
                   ),
                 ],

@@ -1,0 +1,213 @@
+/* The search and partner routes use the service introduction's editorial language. */
+.appPage,
+.portalPage {
+  width: min(1360px, calc(100% - 80px));
+  padding-block: 0 100px;
+}
+
+.productMeta,
+.productHeroFoot {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: .12em;
+}
+.productMeta { padding: 24px 0 16px; border-bottom: 1px solid var(--intro-line); }
+.productHeroFoot { padding: 16px 0; border-top: 1px solid var(--intro-line); color: var(--intro-green); }
+.productHeroFoot span:first-child { color: var(--intro-ink); }
+
+.webIntro,
+.portalTop {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 0;
+  min-height: 480px;
+  margin: 0 0 30px;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--intro-ink);
+  box-shadow: none;
+}
+.webIntro::before { content: none; }
+.productHeroBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(260px, .55fr);
+  align-items: end;
+  gap: 48px;
+  flex: 1;
+  padding-block: 70px;
+}
+.webIntro h1,
+.portalTop h1 {
+  max-width: 930px;
+  margin: 0;
+  color: var(--intro-ink);
+  font-size: clamp(56px, 7.3vw, 112px);
+  font-weight: 850;
+  line-height: 1.03;
+  letter-spacing: -.085em;
+  word-break: keep-all;
+}
+.webIntro h1 em { color: var(--intro-green); font-style: normal; }
+.webIntro .productHeroBody p,
+.portalTop .productHeroBody p {
+  max-width: 380px;
+  margin: 0 0 7px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.75;
+}
+.portalTop { min-height: 380px; }
+.portalTop .productHeroBody { padding-block: 58px 36px; }
+.portalTop .storeStatus {
+  align-self: flex-end;
+  margin-bottom: 24px;
+  border-color: var(--intro-line);
+  border-radius: 0;
+  background: var(--intro-soft);
+  color: var(--intro-ink);
+}
+
+.appPage > .privacyNote {
+  margin: 0 0 24px;
+  padding: 15px 18px;
+  border: 1px solid var(--intro-line);
+  border-left: 3px solid var(--intro-green);
+  border-radius: 0;
+  background: var(--intro-soft);
+  color: var(--intro-ink);
+}
+.webLayout,
+.portalLayout { gap: 0; border-block: 1px solid var(--intro-line); }
+.searchPanel,
+.resultPanel,
+.inquiryListPanel,
+.inquiryDetail {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.searchPanel,
+.inquiryListPanel { border-right: 1px solid var(--intro-line); }
+.searchPanel,
+.resultPanel { padding: 36px; }
+.panelTitle { align-items: flex-start; }
+.panelTitle h2,
+.resultHeader h2,
+.listHeading h2 { letter-spacing: -.05em; }
+.iconTile,
+.emptyRoute {
+  border: 1px solid var(--intro-line);
+  border-radius: 0;
+  background: var(--intro-soft);
+  color: var(--intro-green);
+}
+.searchRow input,
+.authForm input { border-radius: 0; background: var(--surface); color: var(--intro-ink); }
+.searchRow input:focus,
+.authForm input:focus { box-shadow: 0 0 0 3px var(--intro-soft); }
+.appPage .primaryButton,
+.portalPage .primaryButton { border-radius: 0; background: var(--intro-dark); box-shadow: none; }
+.scanOption,
+.searchPanel .privacyNote { border-radius: 0; }
+.scanOption { background: transparent; }
+.searchPanel .privacyNote { border: 1px solid var(--intro-line); background: var(--intro-soft); }
+.portalStats { gap: 0; margin-bottom: 24px; border-block: 1px solid var(--intro-line); }
+.portalStats article {
+  border: 0;
+  border-right: 1px solid var(--intro-line);
+  border-radius: 0;
+  background: transparent;
+}
+.portalStats article:last-child { border-right: 0; }
+.portalStats strong { color: var(--intro-green); }
+.inquiryListPanel,
+.inquiryDetail { padding: 30px; }
+.inquiryItem,
+.medicineResponseCard,
+.privacyBanner { border-radius: 0; }
+.inquiryItem.selected { box-shadow: inset 3px 0 var(--intro-green); }
+
+.portalState {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(320px, .75fr);
+  grid-template-rows: auto 1fr auto;
+  align-items: center;
+  justify-items: stretch;
+  gap: 0 7%;
+  min-height: min(730px, calc(100svh - 85px));
+  text-align: left;
+}
+.portalState .productMeta,
+.portalState .productHeroFoot { grid-column: 1 / -1; }
+.portalState .productMeta { align-self: start; }
+.portalState .productHeroFoot { align-self: end; }
+.portalStateCopy { align-self: center; padding-block: 70px; }
+.portalState h1 {
+  max-width: 780px;
+  margin: 0 0 24px;
+  font-size: clamp(52px, 6.5vw, 96px);
+  font-weight: 850;
+  line-height: 1.08;
+  letter-spacing: -.075em;
+  word-break: keep-all;
+}
+.portalState p { max-width: 460px; font-size: 16px; line-height: 1.75; }
+.portalState .authForm {
+  width: 100%;
+  max-width: 460px;
+  margin: 0;
+  padding: 30px;
+  border: 1px solid var(--intro-line);
+  background: var(--intro-soft);
+}
+.portalState .authForm input { background: var(--intro-bg); }
+.portalState .authForm .button { width: 100%; }
+.portalState[aria-busy="true"] .portalStateCopy { grid-column: 1 / -1; }
+
+@media (max-width: 900px) {
+  .appPage,
+  .portalPage { width: calc(100% - 56px); }
+  .productHeroBody { grid-template-columns: 1fr; gap: 22px; padding-block: 70px; }
+  .webIntro h1,
+  .portalTop h1 { font-size: clamp(54px, 8.5vw, 80px); }
+  .portalState { grid-template-columns: 1fr 1fr; gap: 0 28px; }
+  .portalState h1 { font-size: clamp(46px, 6vw, 70px); }
+}
+@media (max-width: 660px) {
+  .appPage,
+  .portalPage { width: calc(100% - 36px); padding-bottom: 70px; }
+  .productMeta,
+  .productHeroFoot { font-size: 9px; letter-spacing: .08em; }
+  .webIntro,
+  .portalTop { min-height: 430px; margin-bottom: 22px; }
+  .productHeroBody { padding-block: 56px; }
+  .webIntro h1,
+  .portalTop h1 { font-size: clamp(46px, 11vw, 70px); }
+  .webIntro .productHeroBody p,
+  .portalTop .productHeroBody p { font-size: 14px; }
+  .portalTop .productHeroBody { padding-block: 48px 22px; }
+  .portalTop .storeStatus { align-self: stretch; }
+  .webLayout,
+  .portalLayout { grid-template-columns: 1fr; }
+  .searchPanel,
+  .inquiryListPanel { border-right: 0; border-bottom: 1px solid var(--intro-line); }
+  .searchPanel,
+  .resultPanel,
+  .inquiryListPanel,
+  .inquiryDetail { padding: 24px 0; }
+  .portalStats article { padding: 14px 8px; }
+  .portalStats strong { font-size: 26px; }
+  .portalState { grid-template-columns: 1fr; min-height: calc(100svh - 62px); }
+  .portalStateCopy { padding: 62px 0 34px; }
+  .portalState h1 { font-size: clamp(45px, 11vw, 66px); }
+  .portalState .authForm { max-width: none; margin-bottom: 50px; padding: 22px; }
+}

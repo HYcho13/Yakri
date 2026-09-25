@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Yakri Patient</string>
+	<string>YakRi Patient</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -37,6 +37,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>처방전을 기기 안에서 인식하기 위해 카메라를 사용합니다. 촬영 원본은 서버로 전송하지 않습니다.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>주변 참여 약국 수와 거리를 계산할 때만 현재 위치를 사용하며 문의에는 저장하지 않습니다.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

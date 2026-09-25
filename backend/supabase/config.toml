@@ -1,2 +1,8 @@
 [auth]
 additional_redirect_urls = ["kr.ac.daelim.yakri://login-callback/"]
+
+[functions.delete-account]
+verify_jwt = false
+
+[functions.legal]
+verify_jwt = false

@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yakri_patient/app/yakri_app.dart';
+import 'package:yakri_patient/domain/models/medicine_catalog_item.dart';
+import 'package:yakri_patient/ui/core/theme/yakri_theme.dart';
+import 'package:yakri_patient/ui/features/auth/views/auth_screen.dart';
+import 'package:yakri_patient/ui/features/search/views/inquiry_screen.dart';
 import 'package:yakri_patient/ui/features/splash/views/splash_screen.dart';
 
 import 'support/fakes.dart';
@@ -9,9 +14,23 @@ void main() {
   testWidgets('Yakri home exposes the primary search actions', (tester) async {
     await tester.pumpWidget(_testApp());
 
-    expect(find.text('처방전 촬영하기'), findsOneWidget);
-    expect(find.text('약품명 직접 검색'), findsOneWidget);
-    expect(find.textContaining('최종 조제'), findsOneWidget);
+    expect(find.text('처방전 사진으로 찾기'), findsOneWidget);
+    expect(find.text('약품명으로 찾기'), findsOneWidget);
+    // 서비스 경계 고지는 홈 상시 노출에서 진입 시 확인 팝업으로 옮겼다.
+    // 문의 결과 화면(`live_inquiry_screen.dart`)의 상시 고지는 그대로 유지한다.
+    expect(find.textContaining('최종 조제'), findsNothing);
+  });
+
+  testWidgets('light app screens force readable dark system status icons', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_testApp());
+
+    final appOverlay = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+      find.byType(AnnotatedRegion<SystemUiOverlayStyle>).first,
+    );
+    expect(appOverlay.value.statusBarIconBrightness, Brightness.dark);
+    expect(appOverlay.value.statusBarBrightness, Brightness.light);
   });
 
   testWidgets('direct medicine search reaches distance-ordered responses', (
@@ -28,11 +47,12 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('start-inquiry-button')));
     await tester.pumpAndSettle();
+    await _advanceInquirySetup(tester);
 
     expect(find.text('3곳이 응답했어요'), findsOneWidget);
     expect(find.text('한길약국'), findsOneWidget);
     expect(find.text('늘봄온누리약국'), findsOneWidget);
-    expect(find.textContaining('거리순'), findsOneWidget);
+    expect(find.textContaining('가까운 순서'), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('한길약국')).dy,
       lessThan(tester.getTopLeft(find.text('늘봄온누리약국')).dy),
@@ -51,6 +71,50 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('medicine catalog suggestion replaces the typed product name', (
+    tester,
+  ) async {
+    final catalogRepository = FakeMedicineCatalogRepository(
+      results: [
+        MedicineCatalogItem(
+          productCode: 'TEST-001',
+          displayName: '테스트정 500mg',
+          ingredientName: '테스트성분',
+          manufacturer: '테스트제약',
+          category: 'prescription',
+          mappingConfidence: 'official',
+          dataSource: 'test',
+          dataSourceVersion: '2026-09',
+          syncedAt: _catalogSyncedAt,
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      _testApp(medicineCatalogRepository: catalogRepository),
+    );
+
+    await tester.tap(find.byKey(const Key('direct-search-button')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('medicine-name-field')),
+      '테스트',
+    );
+    await tester.pump(const Duration(milliseconds: 320));
+    await tester.pump();
+
+    expect(find.text('테스트정 500mg'), findsOneWidget);
+    expect(find.textContaining('재고·조제 가능 여부를 뜻하지 않아요'), findsOneWidget);
+
+    final suggestion = find.byKey(const Key('medicine-catalog-TEST-001'));
+    await tester.ensureVisible(suggestion);
+    await tester.pumpAndSettle();
+    await tester.tap(suggestion);
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(TextField, '테스트정 500mg'), findsOneWidget);
+    expect(catalogRepository.searchCount, 1);
+  });
+
   testWidgets(
     'prescription review directly starts inquiry and reaches responses',
     (tester) async {
@@ -64,11 +128,52 @@ void main() {
 
       await tester.tap(find.byKey(const Key('confirm-prescription-button')));
       await tester.pumpAndSettle();
+      await _advanceInquirySetup(tester);
 
       expect(find.text('3곳이 응답했어요'), findsOneWidget);
       expect(find.text('한길약국'), findsOneWidget);
       expect(find.text('늘봄온누리약국'), findsOneWidget);
-      expect(find.textContaining('거리순'), findsOneWidget);
+      expect(find.textContaining('가까운 순서'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'double-tapping the confirm button does not open two inquiry screens',
+    (tester) async {
+      // 약관 확인처럼 실제로는 프레임 여러 개에 걸쳐 끝나는 비동기 작업을
+      // 흉내 내야, 두 번째 탭이 첫 번째 탭의 응답 대기 중에 끼어드는
+      // 경쟁 상태를 재현할 수 있다.
+      await tester.pumpWidget(
+        _testApp(
+          signedIn: true,
+          agreementRepository: FakeAgreementRepository(
+            accepted: true,
+            checkDelay: const Duration(milliseconds: 300),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('prescription-search-button')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('confirm-prescription-button')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('confirm-inquiry-medicine-button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('allow-inquiry-location-button')));
+      await tester.pumpAndSettle();
+      final sendButton = find.byKey(const Key('send-inquiry-button'));
+      await tester.ensureVisible(sendButton);
+      await tester.tap(sendButton);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(sendButton, warnIfMissed: false);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(InquiryScreen), findsOneWidget);
     },
   );
 
@@ -91,17 +196,20 @@ void main() {
 
     expect(find.byKey(const Key('yakri-splash')), findsOneWidget);
     expect(find.byKey(const Key('splash-wordmark')), findsOneWidget);
-    expect(find.text('처방전 촬영하기'), findsNothing);
+    expect(find.byKey(const Key('prescription-search-button')), findsNothing);
 
-    for (var frame = 0; frame < 12; frame += 1) {
+    for (var frame = 0; frame < 21; frame += 1) {
       await tester.pump(const Duration(milliseconds: 150));
       final splashCount = find.byKey(const Key('yakri-splash')).evaluate().length;
-      final homeCount = find.text('처방전 촬영하기').evaluate().length;
+      final homeCount = find.byKey(const Key('prescription-search-button')).evaluate().length;
       expect(splashCount + homeCount, 1);
     }
 
+    expect(find.byKey(const Key('yakri-splash')), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 200));
+
     expect(find.byKey(const Key('yakri-splash')), findsNothing);
-    expect(find.text('처방전 촬영하기'), findsOneWidget);
+    expect(find.byKey(const Key('prescription-search-button')), findsOneWidget);
   });
 
   testWidgets('reduced motion completes the splash quickly', (tester) async {
@@ -120,7 +228,7 @@ void main() {
     expect(finished, isTrue);
   });
 
-  testWidgets('first launch onboarding completes before home is mounted', (
+  testWidgets('first launch onboarding leads to authentication before home', (
     tester,
   ) async {
     final onboardingRepository = FakeOnboardingRepository(completed: false);
@@ -131,6 +239,7 @@ void main() {
       YakriApp(
         authRepository: authRepository,
         agreementRepository: FakeAgreementRepository(),
+        medicineCatalogRepository: FakeMedicineCatalogRepository(),
         onboardingRepository: onboardingRepository,
         showSplash: false,
         showOnboarding: true,
@@ -138,7 +247,7 @@ void main() {
     );
 
     expect(find.byKey(const Key('yakri-onboarding')), findsOneWidget);
-    expect(find.text('처방전 촬영하기'), findsNothing);
+    expect(find.byKey(const Key('prescription-search-button')), findsNothing);
 
     await tester.tap(find.byKey(const Key('onboarding-next-button')));
     await tester.pumpAndSettle();
@@ -148,44 +257,98 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(onboardingRepository.completed, isTrue);
-    expect(find.text('처방전 촬영하기'), findsOneWidget);
+    expect(find.byKey(const Key('auth-screen')), findsOneWidget);
+    expect(find.byKey(const Key('prescription-search-button')), findsNothing);
   });
 
-  testWidgets('guest is asked to sign in only when sending an inquiry', (
+  testWidgets('signed-out patient cannot open home or bypass authentication', (
     tester,
   ) async {
-    await tester.pumpWidget(_testApp());
-
-    await tester.tap(find.byKey(const Key('direct-search-button')));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const Key('medicine-name-field')),
-      '타이레놀정 500mg',
-    );
-    await tester.tap(find.byKey(const Key('start-inquiry-button')));
-    await tester.pumpAndSettle();
+    await tester.pumpWidget(_testApp(signedIn: false));
 
     expect(find.byKey(const Key('auth-screen')), findsOneWidget);
-    expect(find.textContaining('문의 내용을 안전하게'), findsOneWidget);
-
-    await tester.tap(find.text('지금은 둘러보기'));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('medicine-name-field')), findsOneWidget);
-    expect(find.text('타이레놀정 500mg'), findsOneWidget);
+    expect(find.byKey(const Key('direct-search-button')), findsNothing);
+    expect(find.text('지금은 둘러보기'), findsNothing);
   });
 
-  testWidgets('successful login continues the pending inquiry', (tester) async {
-    await tester.pumpWidget(_testApp());
+  testWidgets('logging out closes account routes and returns to authentication', (tester) async {
+    final authRepository = FakeAuthRepository(signedIn: true);
+    addTearDown(authRepository.dispose);
+    await tester.pumpWidget(_testApp(authRepository: authRepository));
 
-    await tester.tap(find.byKey(const Key('direct-search-button')));
+    await tester.tap(find.byKey(const Key('home-settings-button')));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const Key('medicine-name-field')),
-      '타이레놀정 500mg',
+    await tester.tap(find.byKey(const Key('settings-account-entry')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('account-auth-action')));
+    await tester.pumpAndSettle();
+
+    expect(authRepository.currentUser, isNull);
+    expect(find.byKey(const Key('auth-screen')), findsOneWidget);
+    expect(find.byKey(const Key('direct-search-button')), findsNothing);
+  });
+
+  testWidgets('sign-up form replaces login and returns to it', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(_testApp(signedIn: false));
+
+    expect(find.byKey(const Key('sign-in-form')), findsOneWidget);
+    expect(find.byKey(const Key('sign-up-extra-fields')), findsNothing);
+    await tester.tap(find.text('회원가입'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('sign-in-form')), findsNothing);
+    expect(find.byKey(const Key('sign-up-form')), findsOneWidget);
+    expect(find.byKey(const Key('sign-up-extra-fields')), findsOneWidget);
+    await tester.tap(find.byTooltip('로그인으로 돌아가기'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('sign-in-form')), findsOneWidget);
+    expect(find.byKey(const Key('sign-up-extra-fields')), findsNothing);
+  });
+
+  testWidgets('authentication supports 320px width with 2x text scaling', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 720));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final authRepository = FakeAuthRepository();
+    addTearDown(authRepository.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: YakriTheme.light,
+        home: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: AuthScreen(
+            repository: authRepository,
+            agreementRepository: FakeAgreementRepository(),
+          ),
+        ),
+      ),
     );
-    await tester.tap(find.byKey(const Key('start-inquiry-button')));
     await tester.pumpAndSettle();
+
+    expect(find.text('YakRi'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('auth-email-field')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.ensureVisible(find.byKey(const Key('auth-mode-link')));
+    await tester.tap(find.byKey(const Key('auth-mode-link')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('sign-up-extra-fields')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('sign-up-extra-fields')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('successful login opens home from the required auth screen', (tester) async {
+    await tester.pumpWidget(_testApp(signedIn: false));
+    expect(find.byKey(const Key('direct-search-button')), findsNothing);
 
     await tester.enterText(
       find.byKey(const Key('auth-email-field')),
@@ -197,29 +360,20 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('auth-submit-button')));
     await tester.pumpAndSettle();
-
-    expect(find.text('3곳이 응답했어요'), findsOneWidget);
-    expect(find.text('한길약국'), findsOneWidget);
+    expect(find.byKey(const Key('auth-screen')), findsNothing);
+    expect(find.byKey(const Key('direct-search-button')), findsOneWidget);
   });
 
-  testWidgets('sign-up stores required agreements before continuing inquiry', (
+  testWidgets('sign-up stores required agreements before opening home', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(800, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final agreementRepository = FakeAgreementRepository(accepted: false);
     await tester.pumpWidget(
-      _testApp(agreementRepository: agreementRepository),
+      _testApp(signedIn: false, agreementRepository: agreementRepository),
     );
 
-    await tester.tap(find.byKey(const Key('direct-search-button')));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const Key('medicine-name-field')),
-      '타이레놀정 500mg',
-    );
-    await tester.tap(find.byKey(const Key('start-inquiry-button')));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('회원가입'));
     await tester.pumpAndSettle();
 
@@ -249,9 +403,9 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('auth-submit-button')));
     await tester.pumpAndSettle();
-
     expect(agreementRepository.acceptanceCount, 1);
-    expect(find.text('3곳이 응답했어요'), findsOneWidget);
+    expect(find.byKey(const Key('auth-screen')), findsNothing);
+    expect(find.byKey(const Key('direct-search-button')), findsOneWidget);
   });
 
   testWidgets('signed-in user accepts current agreements before inquiry', (
@@ -273,6 +427,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('start-inquiry-button')));
     await tester.pumpAndSettle();
+    await _advanceInquirySetup(tester);
 
     expect(find.byKey(const Key('agreement-screen')), findsOneWidget);
     expect(find.text('3곳이 응답했어요'), findsNothing);
@@ -291,13 +446,15 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('agreement-submit-button')));
     await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
 
     expect(agreementRepository.accepted, isTrue);
     expect(agreementRepository.acceptanceCount, 1);
     expect(find.text('3곳이 응답했어요'), findsOneWidget);
   });
 
-  testWidgets('email confirmation deep link resumes the pending inquiry', (
+  testWidgets('email confirmation opens home after sign-up', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(800, 1400));
@@ -312,14 +469,6 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byKey(const Key('direct-search-button')));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const Key('medicine-name-field')),
-      '타이레놀정 500mg',
-    );
-    await tester.tap(find.byKey(const Key('start-inquiry-button')));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('회원가입'));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -355,21 +504,45 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('auth-screen')), findsNothing);
-    expect(find.byKey(const Key('agreement-screen')), findsOneWidget);
+    expect(find.byKey(const Key('direct-search-button')), findsOneWidget);
   });
 }
 
+Future<void> _advanceInquirySetup(WidgetTester tester) async {
+  expect(find.byKey(const Key('confirm-inquiry-medicine-button')), findsOneWidget);
+  await tester.tap(find.byKey(const Key('confirm-inquiry-medicine-button')));
+  await tester.pumpAndSettle();
+
+  expect(find.byKey(const Key('allow-inquiry-location-button')), findsOneWidget);
+  await tester.tap(find.byKey(const Key('allow-inquiry-location-button')));
+  await tester.pumpAndSettle();
+
+  final sendButton = find.byKey(const Key('send-inquiry-button'));
+  expect(sendButton, findsOneWidget);
+  await tester.ensureVisible(sendButton);
+  await tester.tap(sendButton);
+  await tester.pumpAndSettle();
+  if (find.byType(InquiryScreen).evaluate().isNotEmpty) {
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+  }
+}
+
 YakriApp _testApp({
-  bool signedIn = false,
+  bool signedIn = true,
   bool showSplash = false,
   FakeAuthRepository? authRepository,
   FakeAgreementRepository? agreementRepository,
+  FakeMedicineCatalogRepository? medicineCatalogRepository,
 }) {
   return YakriApp(
     authRepository: authRepository ?? FakeAuthRepository(signedIn: signedIn),
     agreementRepository: agreementRepository ?? FakeAgreementRepository(),
+    medicineCatalogRepository: medicineCatalogRepository ?? FakeMedicineCatalogRepository(),
     onboardingRepository: FakeOnboardingRepository(),
     showSplash: showSplash,
     showOnboarding: false,
   );
 }
+
+final _catalogSyncedAt = DateTime.utc(2026, 9, 18);

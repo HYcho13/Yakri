@@ -1,0 +1,19 @@
+{
+  "name": "YakRi 약국포털",
+  "short_name": "YakRi 약국",
+  "description": "약국이 환자의 문의에 품목별로 직접 응답하는 YakRi 파트너 포털",
+  "start_url": "/#/pharmacy",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6f8fb",
+  "theme_color": "#061426",
+  "lang": "ko-KR",
+  "icons": [
+    {
+      "src": "/yakri-brandmark.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

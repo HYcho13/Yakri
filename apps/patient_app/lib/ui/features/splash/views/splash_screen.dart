@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_colors.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_motion.dart';
+import 'package:yakri_patient/ui/core/theme/yakri_palette.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({
@@ -58,7 +59,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
             final exit = _interval(0.82, 1, Curves.easeInOutCubic);
             final background = Color.lerp(
               YakriColors.inkNavy,
-              YakriColors.canvas,
+              context.palette.canvas,
               exit,
             )!;
 
@@ -123,7 +124,7 @@ class _BrandReveal extends StatelessWidget {
           children: [
             Semantics(
               image: true,
-              label: 'Yakri 캡슐 도로 로고',
+              label: 'YakRi 캡슐 도로 로고',
               child: SizedBox.square(
                 dimension: logoSize,
                 child: Stack(
@@ -155,7 +156,7 @@ class _BrandReveal extends StatelessWidget {
               child: Transform.translate(
                 offset: Offset(0, 12 * (1 - wordProgress)),
                 child: const Text(
-                  'Yakri',
+                  'YakRi',
                   key: Key('splash-wordmark'),
                   style: TextStyle(
                     color: Colors.white,
@@ -247,11 +248,14 @@ class _AmbientGlow extends StatelessWidget {
     return Opacity(
       opacity: progress,
       child: DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: RadialGradient(
             center: Alignment(0.2, -0.1),
             radius: 0.78,
-            colors: [Color(0x3320CFA6), Color(0x00061426)],
+            colors: [
+              YakriColors.teal.withValues(alpha: 0.2),
+              YakriColors.inkNavy.withValues(alpha: 0),
+            ],
           ),
         ),
       ),

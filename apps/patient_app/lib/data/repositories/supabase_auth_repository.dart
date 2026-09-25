@@ -1,9 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
+import 'package:yakri_patient/data/repositories/account_deletion_repository.dart';
 import 'package:yakri_patient/data/repositories/auth_repository.dart';
 import 'package:yakri_patient/domain/models/auth_user.dart';
 
-class SupabaseAuthRepository implements AuthRepository {
+class SupabaseAuthRepository implements AuthRepository, AccountDeletionRepository {
   SupabaseAuthRepository(
     this._client, {
     this.emailRedirectTo = defaultEmailRedirectTo,
@@ -77,6 +78,29 @@ class SupabaseAuthRepository implements AuthRepository {
       await _client.auth.signOut();
     } on supabase.AuthException catch (error) {
       throw AuthRepositoryException(_messageFor(error));
+    }
+  }
+
+  @override
+  Future<void> deleteCurrentAccount({required String password}) async {
+    if (_client.auth.currentSession == null) {
+      throw const AccountDeletionException('세션이 만료됐어요. 다시 로그인해 주세요.');
+    }
+    try {
+      await _client.functions.invoke(
+        'delete-account',
+        body: <String, Object>{'password': password, 'confirmation': 'DELETE'},
+      );
+      await _client.auth.signOut(scope: supabase.SignOutScope.local);
+    } on supabase.FunctionException catch (error) {
+      final details = error.details;
+      final message = details is Map<String, dynamic> ? details['message'] : null;
+      throw AccountDeletionException(
+        message is String && message.isNotEmpty ? message : '계정 삭제를 완료하지 못했어요. 잠시 후 다시 시도해 주세요.',
+      );
+    } on supabase.AuthException {
+      // 서버 삭제가 성공했다면 로컬 세션은 다음 앱 시작 때도 유효하지 않다.
+      return;
     }
   }
 
