@@ -1,0 +1,324 @@
+{
+  "info": {
+    "_postman_id": "5fb03750-9cb8-47ba-88a1-32d35c2ddf8c",
+    "name": "Yakri Supabase API",
+    "description": "Yakri 공개 검색·문의·약국 수동 응답 smoke collection. service_role 키를 사용하지 않습니다. 인증 서버 요청은 Claude 구현 확정 후 별도 폴더로 추가합니다.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "search_query", "value": "아세트" },
+    { "key": "radius_meters", "value": "1000" },
+    { "key": "latitude", "value": "37.5665" },
+    { "key": "longitude", "value": "126.9780" }
+  ],
+  "item": [
+    {
+      "name": "Public reference",
+      "item": [
+        {
+          "name": "Search medicines",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "apikey", "value": "{{publishable_key}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"search_query\": \"{{search_query}}\",\n  \"result_limit\": 20\n}" },
+            "url": "{{supabase_url}}/rest/v1/rpc/search_medicines",
+            "description": "활성 공공 의약품 기준정보 검색. 추천·대체조제 판정이 아닙니다."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('JSON array', () => pm.expect(pm.response.json()).to.be.an('array'));",
+              "pm.test('result limit respected', () => pm.expect(pm.response.json().length).to.be.at.most(20));"
+            ]}
+          }]
+        },
+        {
+          "name": "Count nearby participating pharmacies",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "apikey", "value": "{{publishable_key}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"requested_latitude\": {{latitude}},\n  \"requested_longitude\": {{longitude}},\n  \"requested_radius_meters\": {{radius_meters}}\n}" },
+            "url": "{{supabase_url}}/rest/v1/rpc/count_nearby_participating_pharmacies",
+            "description": "좌표를 저장하지 않고 대상 약국 수만 계산합니다. 실제 개인 위치가 아닌 QA 좌표만 사용하세요."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('non-negative count', () => pm.expect(Number(pm.response.json())).to.be.at.least(0));",
+              "pm.test('coordinates not echoed', () => { const body = pm.response.text(); pm.expect(body).not.to.include('requested_latitude'); pm.expect(body).not.to.include('requested_longitude'); });"
+            ]}
+          }]
+        }
+      ]
+    },
+    {
+      "name": "Authenticated RLS",
+      "item": [
+        {
+          "name": "Validate patient JWT",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "apikey", "value": "{{publishable_key}}", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{patient_access_token}}", "type": "text" }
+            ],
+            "url": "{{supabase_url}}/auth/v1/user",
+            "description": "환자 access token의 서명·만료·사용자 식별자를 먼저 확인합니다."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('JWT accepted', () => pm.response.to.have.status(200));",
+              "pm.test('expected patient identity', () => pm.expect(pm.response.json().id).to.eql(pm.environment.get('patient_user_id')));"
+            ]}
+          }]
+        },
+        {
+          "name": "Read only own profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "apikey", "value": "{{publishable_key}}", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{patient_access_token}}", "type": "text" }
+            ],
+            "url": "{{supabase_url}}/rest/v1/profiles?select=id,display_name,created_at,updated_at,deleted_at",
+            "description": "필터 없이 조회해도 profiles RLS가 현재 사용자 행 하나만 노출하는지 검증합니다."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const rows = pm.response.json();",
+              "pm.test('one owned profile only', () => { pm.expect(rows).to.be.an('array').with.lengthOf(1); pm.expect(rows[0].id).to.eql(pm.environment.get('patient_user_id')); });"
+            ]}
+          }]
+        },
+        {
+          "name": "Read only own agreements",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "apikey", "value": "{{publishable_key}}", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{patient_access_token}}", "type": "text" }
+            ],
+            "url": "{{supabase_url}}/rest/v1/user_agreements?select=id,user_id,document_type,document_version,agreed_at,withdrawn_at&order=agreed_at.asc",
+            "description": "필터 없이 조회해도 user_agreements RLS가 현재 사용자의 동의 기록만 노출하는지 검증합니다."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "const rows = pm.response.json(); const expected = pm.environment.get('patient_user_id');",
+              "pm.test('agreements belong to patient', () => { pm.expect(rows).to.be.an('array'); pm.expect(rows.every((row) => row.user_id === expected)).to.eql(true); });"
+            ]}
+          }]
+        }
+      ]
+    },
+    {
+      "name": "Patient inquiry",
+      "item": [
+        {
+          "name": "Create inquiry",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "apikey", "value": "{{publishable_key}}", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{patient_access_token}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"medicine_items\": [\n    {\n      \"displayName\": \"포크랄시럽(포수클로랄)_(9.5g/95mL)\",\n      \"productCode\": \"645302132\",\n      \"ingredientCode\": \"130830ASY\",\n      \"dosageForm\": \"mL/병\",\n      \"strength\": \"95(1)\"\n    }\n  ],\n  \"requested_radius_meters\": {{radius_meters}},\n  \"requested_latitude\": {{latitude}},\n  \"requested_longitude\": {{longitude}}\n}" },
+            "url": "{{supabase_url}}/rest/v1/rpc/create_pharmacy_inquiry",
+            "description": "테스트 데이터를 실제로 생성합니다. 환자 테스트 계정과 QA 좌표만 사용하세요."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('created', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+              "const payload = pm.response.json();",
+              "const inquiry = Array.isArray(payload) ? payload[0] : payload;",
+              "if (inquiry && inquiry.id) pm.environment.set('test_inquiry_id', inquiry.id);",
+              "pm.test('exact coordinates not returned', () => { const body = pm.response.text(); pm.expect(body).not.to.include('requested_latitude'); pm.expect(body).not.to.include('requested_longitude'); });"
+            ]}
+          }]
+        },
+        {
+          "name": "Read own inquiry",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "apikey", "value": "{{publishable_key}}", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{patient_access_token}}", "type": "text" },
+              { "key": "Accept", "value": "application/vnd.pgrst.object+json", "type": "text" }
+            ],
+            "url": "{{supabase_url}}/rest/v1/inquiries?id=eq.{{test_inquiry_id}}&select=id,status,radius_meters,created_at,expires_at",
+            "description": "RLS가 현재 환자 소유 문의만 노출하는지 확인합니다."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('requested inquiry returned', () => pm.expect(pm.response.json().id).to.eql(pm.environment.get('test_inquiry_id')));"
+            ]}
+          }]
+        },
+        {
+          "name": "Read pharmacy responses",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "apikey", "value": "{{publishable_key}}", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{patient_access_token}}", "type": "text" }
+            ],
+            "url": "{{supabase_url}}/rest/v1/pharmacy_responses?inquiry_id=eq.{{test_inquiry_id}}&select=id,inquiry_id,pharmacy_id,status,responded_at,expires_at,pharmacy_response_items(inquiry_item_id,status,consultation_candidate_product_code,consultation_candidate_display_name)&order=responded_at.desc",
+            "description": "환자 소유 문의 응답과 약품별 수동 상태를 조회합니다."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('JSON array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+            ]}
+          }]
+        },
+        {
+          "name": "Cancel own inquiry",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "apikey", "value": "{{publishable_key}}", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{patient_access_token}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"target_inquiry_id\": \"{{test_inquiry_id}}\"\n}" },
+            "url": "{{supabase_url}}/rest/v1/rpc/cancel_own_inquiry",
+            "description": "현재 테스트 문의를 취소합니다. 컬렉션 러너에서는 마지막에 실행하세요."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('cancelled', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+              "const payload = pm.response.json(); const inquiry = Array.isArray(payload) ? payload[0] : payload;",
+              "pm.test('status is cancelled', () => pm.expect(inquiry.status).to.eql('cancelled'));"
+            ]}
+          }]
+        }
+      ]
+    },
+    {
+      "name": "Pharmacy response",
+      "item": [
+        {
+          "name": "Submit manual response",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "apikey", "value": "{{publishable_key}}", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{pharmacy_access_token}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"target_inquiry_id\": \"{{test_inquiry_id}}\",\n  \"target_pharmacy_id\": \"{{test_pharmacy_id}}\",\n  \"response_status\": \"all_available\",\n  \"response_items\": [\n    {\n      \"inquiryItemId\": {{test_inquiry_item_id}},\n      \"status\": \"available\"\n    }\n  ]\n}" },
+            "url": "{{supabase_url}}/rest/v1/rpc/submit_pharmacy_response",
+            "description": "활성 약국 구성원이 모든 문의 약품을 포함해 수동 응답합니다. 응답 유효시간은 서버 기준 10분입니다."
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('saved', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+              "const payload = pm.response.json(); const response = Array.isArray(payload) ? payload[0] : payload;",
+              "pm.test('server timestamps present', () => { pm.expect(response.responded_at).to.be.a('string'); pm.expect(response.expires_at).to.be.a('string'); });"
+            ]}
+          }]
+        }
+      ]
+    },
+    {
+      "name": "Negative security checks",
+      "item": [
+        {
+          "name": "Create inquiry without user JWT",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "apikey", "value": "{{publishable_key}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"medicine_items\": [{\"displayName\": \"권한 검증\"}],\n  \"requested_radius_meters\": 1000,\n  \"requested_latitude\": 37.5665,\n  \"requested_longitude\": 126.9780\n}" },
+            "url": "{{supabase_url}}/rest/v1/rpc/create_pharmacy_inquiry"
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('anonymous create denied', () => pm.expect(pm.response.code).to.be.oneOf([401, 403, 404]));"
+            ]}
+          }]
+        },
+        {
+          "name": "Reject invalid radius",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "apikey", "value": "{{publishable_key}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"requested_latitude\": 37.5665,\n  \"requested_longitude\": 126.9780,\n  \"requested_radius_meters\": 499\n}" },
+            "url": "{{supabase_url}}/rest/v1/rpc/count_nearby_participating_pharmacies"
+          },
+          "event": [{
+            "listen": "test",
+            "script": { "type": "text/javascript", "exec": [
+              "pm.test('invalid radius rejected', () => pm.expect(pm.response.code).to.be.oneOf([400, 422]));",
+              "pm.test('error is explicit', () => pm.expect(pm.response.text()).to.include('invalid_radius'));"
+            ]}
+          }]
+        }
+      ]
+    },
+    {
+      "name": "Account deletion (DESTRUCTIVE)",
+      "item": [
+        {
+          "name": "Delete current QA account",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": { "type": "text/javascript", "exec": [
+                "if (pm.environment.get('allow_destructive_account_delete') !== 'DELETE QA ACCOUNT') { throw new Error('Set allow_destructive_account_delete to DELETE QA ACCOUNT for a disposable QA account only.'); }",
+                "if (!pm.environment.get('delete_account_password')) { throw new Error('Set delete_account_password without saving or exporting the environment.'); }"
+              ]}
+            },
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": [
+                "pm.test('account deleted', () => pm.response.to.have.status(200));",
+                "pm.test('deletion confirmed', () => pm.expect(pm.response.json().deleted).to.eql(true));",
+                "pm.environment.unset('patient_access_token');",
+                "pm.environment.unset('delete_account_password');",
+                "pm.environment.unset('allow_destructive_account_delete');"
+              ]}
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "apikey", "value": "{{publishable_key}}", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{patient_access_token}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"password\": \"{{delete_account_password}}\",\n  \"confirmation\": \"DELETE\"\n}" },
+            "url": "{{supabase_url}}/functions/v1/delete-account",
+            "description": "복구할 수 없습니다. 폐기 가능한 QA 계정에서만 실행하고 실제 사용자 계정에는 사용하지 마세요. 성공 후 토큰·비밀번호·실행 확인 변수를 자동 삭제합니다."
+          }
+        }
+      ]
+    }
+  ]
+}

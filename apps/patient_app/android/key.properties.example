@@ -1,0 +1,6 @@
+# Copy to key.properties (ignored by Git) after creating and securely backing up
+# the upload keystore. Never commit the real values or the .jks file.
+storePassword=<secure-password>
+keyPassword=<secure-password>
+keyAlias=yakri-upload
+storeFile=<absolute-path-to-yakri-upload-key.jks>

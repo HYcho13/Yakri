@@ -1,52 +1,130 @@
-const steps = [
-  ['01', '처방전 확인', '처방전을 기기에서 읽고 사용자가 약품명을 직접 확인합니다.'],
-  ['02', '주변 약국 문의', '선택한 반경의 참여 약국에 같은 문의를 동시에 전달합니다.'],
-  ['03', '약국 직접 응답', '약사가 재고와 상담 가능 여부를 직접 확인해 응답합니다.'],
-  ['04', '사용자가 선택', '유효한 응답 전체를 거리순으로 보고 직접 약국을 선택합니다.'],
+const problems = [
+  ['01', '여러 번의 전화', '약국마다 처방 내용을 다시 설명해야 합니다.'],
+  ['02', '방문 후에야 확인', '조제 상담 가능 여부를 모른 채 이동합니다.'],
+  ['03', '낯선 약품명', '상품명과 성분명 사이에서 찾는 약이 헷갈립니다.'],
 ];
 
-const safeguards = [
-  '처방전 원본은 기본적으로 서버에 저장하지 않아요.',
-  '특정 약국을 자동 추천하거나 유료로 우선 노출하지 않아요.',
-  '약국 응답 시각과 유효시간을 함께 보여줘요.',
-  '가격 비교·결제·배송은 MVP에서 제공하지 않아요.',
+const steps = [
+  ['01', '약품 확인', '처방전을 기기에서 읽고 약품명을 직접 확인합니다.'],
+  ['02', '주변 약국 문의', '선택한 범위의 실제 참여 약국에 같은 내용을 전달합니다.'],
+  ['03', '약국 직접 응답', '약사가 조제 상담 가능 여부를 확인해 응답합니다.'],
+  ['04', '사용자가 선택', '응답 시각과 거리를 보고 방문할 약국을 직접 선택합니다.'],
+];
+
+const principles = [
+  ['처방전 원본', '기기에서 인식하고 기본적으로 서버에 저장하지 않습니다.'],
+  ['위치 정보', '문의 반경을 계산할 때 사용하며 정확한 좌표를 약국에 제공하지 않습니다.'],
+  ['약국 응답', '약국이 직접 답한 내용과 응답 시각·유효시간을 함께 표시합니다.'],
+  ['선택의 기준', '유료 우선 노출 없이 사용자가 직접 방문할 곳을 고릅니다.'],
 ];
 
 export function IntroPage() {
+  const heroRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const hero = heroRef.current;
+    if (!hero) return;
+
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const progress = Math.min(1, Math.max(0, -hero.getBoundingClientRect().top / (hero.offsetHeight * .8)));
+      hero.style.setProperty('--intro-title-shift', `${Math.round(progress * -64)}px`);
+      hero.style.setProperty('--intro-mark-shift', `${Math.round(progress * 90)}px`);
+      hero.style.setProperty('--intro-mark-angle', `${-38 + Math.round(progress * 92)}deg`);
+      hero.style.setProperty('--intro-detail-shift', `${Math.round(progress * -32)}px`);
+    };
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+
+    schedule();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    return () => {
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
   return (
-    <main>
-      <section className="hero contentWidth revealSection">
-        <div className="heroCopy">
-          <span className="sectionLabel">PHARMACY CONNECTION</span>
-          <h1>약을 찾아 헤매는 대신,<br /><em>확인하고 방문하세요.</em></h1>
-          <p>Yakri는 처방약 조제 상담 가능 여부를 주변 참여 약국에 한 번에 문의하고, 사용자가 직접 방문할 약국을 선택하도록 돕습니다.</p>
-          <div className="heroActions"><a className="button primaryButton" href="#/web">웹으로 체험하기</a><a className="button ghostButton" href="#/pharmacy">약국포털 보기</a></div>
-          <div className="trustRow"><span>온디바이스 OCR</span><span>약국 직접 응답</span><span>거리순 정보 제공</span></div>
+    <main className="introExperience">
+      <section ref={heroRef} className="introHero" aria-labelledby="intro-title">
+        <div className="introHeroTop"><span>YAKRI / PHARMACY CONNECTION</span><span>01 — 04</span></div>
+        <div className="introHeroStage">
+          <div className="introHeroMark" aria-hidden="true"><span /><span /></div>
+          <div className="introHeroLabel">약을 찾는 길을 잇다<br />A clearer way to the pharmacy</div>
+          <h1 id="intro-title" aria-label="약을 찾는 길, 이제 확인부터.">
+            <AnimatedTitleLine text="약을 찾는 길," />
+            <span className="introTitleLine introTitleOffset" aria-hidden="true">
+              <AnimatedTitleWord text="이제" start={8} />{' '}
+              <em><AnimatedTitleWord text="확인" start={10} /></em>
+              <AnimatedTitleWord text="부터." start={12} />
+            </span>
+          </h1>
+          <p className="introHeroLead">처방약 상담 가능 여부를 약국에 묻고,<br />방문할 곳은 사용자가 직접 선택합니다.</p>
+          <a className="introHeroCta" href="#/web">웹에서 체험하기 <span aria-hidden="true">↗</span></a>
         </div>
-        <div className="heroVisual" aria-label="Yakri 서비스 흐름 미리보기">
-          <div className="visualGlow" />
-          <div className="phoneMock">
-            <div className="phoneTop"><span>9:41</span><span>● ●</span></div>
-            <p className="mockEyebrow">주변 참여 약국</p><h2>3곳이 응답했어요</h2>
-            <div className="miniMap"><span className="mapRoute" /><span className="mapPin pinA">1</span><span className="mapPin pinB">2</span><span className="mapPin pinC">3</span></div>
-            <article className="resultMiniCard"><div><strong>한길약국</strong><small>420m · 응답 2분 전</small></div><span className="safeBadge">상담 가능</span></article>
+        <div className="introHeroBottom">
+          <div className="introHeroDemo"><span className="introStatusDot" />현재 주변 약국 목록은 해커톤 시연용입니다. 실제 참여·응답을 보증하지 않습니다.</div>
+          <a href="#intro-problem" className="introScrollLink">아래로 살펴보기 <span aria-hidden="true">↓</span></a>
+        </div>
+      </section>
+
+      <section id="intro-problem" className="introProblem scrollReveal" aria-labelledby="intro-problem-title">
+        <div className="introSectionMeta"><span>THE PROBLEM</span><span>01 / 03</span></div>
+        <div className="introProblemGrid">
+          <h2 id="intro-problem-title">약을 찾는 일이<br /><em>헛걸음이 되지 않도록.</em></h2>
+          <div className="introProblemList">
+            {problems.map(([number, title, description]) => (
+              <div className="introProblemItem introRevealItem" key={number}>
+                <span>{number}</span><div><strong>{title}</strong><p>{description}</p></div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      <section className="problemBand revealSection"><div className="contentWidth metricGrid"><div><strong>여러 번의 전화</strong><span>약국마다 다시 설명해야 하는 불편</span></div><div><strong>반복되는 헛걸음</strong><span>방문 후에야 알게 되는 품절</span></div><div><strong>어려운 의약품 정보</strong><span>상품명과 성분명의 차이</span></div></div></section>
-
-      <section className="section contentWidth revealSection">
-        <div className="sectionHeading"><span className="sectionLabel">HOW IT WORKS</span><h2>확인은 간단하게, 판단은 약사에게</h2><p>Yakri는 의료 판단을 대신하지 않고 환자와 약국 사이의 확인 과정을 단축합니다.</p></div>
-        <div className="stepGrid">{steps.map(([number, title, description]) => <article className="stepCard staggerItem" key={number}><span>{number}</span><h3>{title}</h3><p>{description}</p></article>)}</div>
+      <section className="introProcess scrollReveal" aria-labelledby="intro-process-title">
+        <div className="introSectionMeta"><span>HOW IT WORKS</span><span>02 / 03</span></div>
+        <div className="introProcessHeading"><h2 id="intro-process-title">확인은 간단하게.<br /><em>판단은 약사에게.</em></h2><p>YakRi는 의료 판단을 대신하지 않습니다. 환자와 약국 사이에서 방문 전 확인 과정을 잇습니다.</p></div>
+        <ol className="introProcessList">
+          {steps.map(([number, title, description]) => (
+            <li className="introRevealItem" key={number}><span className="introProcessNumber">{number}</span><strong>{title}</strong><p>{description}</p><span className="introProcessArrow" aria-hidden="true">↗</span></li>
+          ))}
+        </ol>
+        <div className="introProcessAction"><a href="#/web">웹에서 흐름 체험하기 <span aria-hidden="true">↗</span></a></div>
       </section>
 
-      <section className="section contentWidth splitSection revealSection">
-        <div><span className="sectionLabel">SAFE BY DESIGN</span><h2>처방전과 위치정보를 필요한 만큼만</h2><p className="sectionDescription">처방전은 기기에서 인식하고 사용자가 확인한 약품 정보만 문의에 사용합니다. 약국에는 사용자의 정확한 위치나 처방전 원본이 전달되지 않습니다.</p></div>
-        <ul className="checkList">{safeguards.map((item) => <li key={item}>{item}</li>)}</ul>
+      <section className="introPrinciples scrollReveal" aria-labelledby="intro-principles-title">
+        <div className="introSectionMeta"><span>SAFE BY DESIGN</span><span>03 / 03</span></div>
+        <div className="introPrinciplesGrid">
+          <div><h2 id="intro-principles-title">필요한 정보만.<br /><em>분명한 책임으로.</em></h2><p>처방전과 위치는 필요한 만큼만 다루고, 최종 조제 판단은 현장 약사에게 둡니다.</p></div>
+          <dl>{principles.map(([title, description]) => <div className="introRevealItem" key={title}><dt>{title}</dt><dd>{description}</dd></div>)}</dl>
+        </div>
       </section>
 
-      <section className="cta contentWidth revealSection"><div><span className="sectionLabel lightLabel">YAKRI PROTOTYPE</span><h2>환자 화면과 약국 화면을 모두 체험해 보세요.</h2></div><div className="heroActions"><a className="button lightButton" href="#/web">환자용 웹</a><a className="button outlineLightButton" href="#/pharmacy">약국포털</a></div></section>
+      <section className="introFinal scrollReveal" aria-labelledby="intro-final-title">
+        <div className="introSectionMeta"><span>EXPLORE YAKRI</span><span>2026 / PROTOTYPE</span></div>
+        <h2 id="intro-final-title">방문 전 확인을<br /><em>시작해 보세요.</em></h2>
+        <div className="introFinalLinks"><a className="introRevealItem" href="#/web">환자용 웹 <span aria-hidden="true">↗</span></a><a className="introRevealItem" href="#/pharmacy">약국포털 <span aria-hidden="true">↗</span></a></div>
+        <p>웹의 약국 목록은 시연용입니다. 약국에 방문하기 전 영업 여부와 조제 상담 가능 여부를 직접 확인해 주세요.</p>
+      </section>
     </main>
   );
 }
+
+function AnimatedTitleLine({ text }: { text: string }) {
+  let index = 0;
+  return <span className="introTitleLine" aria-hidden="true">{text.split(' ').map((word, wordIndex) => {
+    const start = index;
+    index += word.length;
+    return <span className="introTitleWord" key={wordIndex}>{wordIndex > 0 && ' '}<AnimatedTitleWord text={word} start={start} /></span>;
+  })}</span>;
+}
+
+function AnimatedTitleWord({ text, start }: { text: string; start: number }) {
+  return <>{Array.from(text).map((character, index) => <span className="introTitleChar" key={index} style={{ '--char-delay': `${120 + (start + index) * 44}ms` } as CSSProperties}>{character}</span>)}</>;
+}
+import { useEffect, useRef, type CSSProperties } from 'react';

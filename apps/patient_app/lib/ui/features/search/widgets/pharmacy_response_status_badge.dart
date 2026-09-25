@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/domain/models/pharmacy_response.dart';
-import 'package:yakri_patient/ui/core/theme/yakri_colors.dart';
+import 'package:yakri_patient/ui/core/theme/yakri_palette.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:yakri_patient/ui/core/theme/yakri_radius.dart';
 
 /// 약국 응답 상태를 아이콘+배경칩+텍스트로 시각화한다.
 ///
@@ -18,7 +20,7 @@ class PharmacyResponseStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final spec = _specFor(status);
+    final spec = _specFor(status, context.palette);
     return Semantics(
       label: '조제 상태: $label',
       excludeSemantics: true,
@@ -26,7 +28,7 @@ class PharmacyResponseStatusBadge extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
           color: spec.background,
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(YakriRadius.pill),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -47,21 +49,24 @@ class PharmacyResponseStatusBadge extends StatelessWidget {
     );
   }
 
-  _StatusBadgeSpec _specFor(PharmacyResponseStatus status) => switch (status) {
+  _StatusBadgeSpec _specFor(
+    PharmacyResponseStatus status,
+    YakriPalette palette,
+  ) => switch (status) {
     PharmacyResponseStatus.originalAvailable => _StatusBadgeSpec(
-      icon: Icons.check_circle_rounded,
-      foreground: YakriColors.success,
-      background: YakriColors.success.withValues(alpha: 0.12),
+      icon: LucideIcons.circleCheck,
+      foreground: palette.success,
+      background: palette.success.withValues(alpha: 0.12),
     ),
     PharmacyResponseStatus.consultationAvailable => _StatusBadgeSpec(
-      icon: Icons.forum_rounded,
-      foreground: YakriColors.teal,
-      background: YakriColors.teal.withValues(alpha: 0.14),
+      icon: LucideIcons.messagesSquare,
+      foreground: palette.accent,
+      background: palette.accent.withValues(alpha: 0.14),
     ),
     PharmacyResponseStatus.checkNeeded => _StatusBadgeSpec(
-      icon: Icons.info_rounded,
-      foreground: YakriColors.warning,
-      background: YakriColors.warning.withValues(alpha: 0.12),
+      icon: LucideIcons.info,
+      foreground: palette.warning,
+      background: palette.warning.withValues(alpha: 0.12),
     ),
   };
 }
@@ -89,19 +94,19 @@ class PharmacySourceTag extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: YakriColors.roadIvory,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: YakriColors.border),
+        color: context.palette.roadIvory,
+        borderRadius: BorderRadius.circular(YakriRadius.pill),
+        border: Border.all(color: context.palette.border),
       ),
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.storefront_rounded, size: 13, color: YakriColors.textSecondary),
+          Icon(LucideIcons.store, size: 13, color: context.palette.textSecondary),
           SizedBox(width: 4),
           Text(
             '약국 직접 응답',
             style: TextStyle(
-              color: YakriColors.textSecondary,
+              color: context.palette.textSecondary,
               fontSize: 11,
               fontWeight: FontWeight.w700,
             ),
