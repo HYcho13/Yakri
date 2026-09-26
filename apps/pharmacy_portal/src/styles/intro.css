@@ -105,6 +105,8 @@
   letter-spacing: -.092em;
   word-break: keep-all;
   transform: translate3d(0, var(--intro-title-shift, 0px), 0);
+  padding-right: 0.12em; /* 음수 자간으로 마지막 글자(마침표)가 잘리지 않도록 여유 */
+  overflow: visible;
 }
 .introTitleLine { display: block; width: max-content; max-width: 100%; }
 .introTitleWord { display: inline-block; white-space: pre; }
