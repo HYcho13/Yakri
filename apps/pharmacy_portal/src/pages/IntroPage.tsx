@@ -75,7 +75,7 @@ export function IntroPage() {
       <section id="intro-problem" className="introProblem scrollReveal" aria-labelledby="intro-problem-title">
         <div className="introSectionMeta"><span>THE PROBLEM</span><span>01 / 03</span></div>
         <div className="introProblemGrid">
-          <h2 id="intro-problem-title">약을 찾는 일이<br /><em>헛걸음이 되지 않도록.</em></h2>
+          <h2 id="intro-problem-title">약을 찾는 일이<br /><em>헛걸음이 되지 않도록<span className="introStop">.</span></em></h2>
           <div className="introProblemList">
             {problems.map(([number, title, description]) => (
               <div className="introProblemItem introRevealItem" key={number}>
@@ -88,7 +88,7 @@ export function IntroPage() {
 
       <section className="introProcess scrollReveal" aria-labelledby="intro-process-title">
         <div className="introSectionMeta"><span>HOW IT WORKS</span><span>02 / 03</span></div>
-        <div className="introProcessHeading"><h2 id="intro-process-title">확인은 간단하게.<br /><em>판단은 약사에게.</em></h2><p>YakRi는 의료 판단을 대신하지 않습니다. 환자와 약국 사이에서 방문 전 확인 과정을 잇습니다.</p></div>
+        <div className="introProcessHeading"><h2 id="intro-process-title">확인은 간단하게<span className="introStop">.</span><br /><em>판단은 약사에게<span className="introStop">.</span></em></h2><p>YakRi는 의료 판단을 대신하지 않습니다. 환자와 약국 사이에서 방문 전 확인 과정을 잇습니다.</p></div>
         <ol className="introProcessList">
           {steps.map(([number, title, description]) => (
             <li className="introRevealItem" key={number}><span className="introProcessNumber">{number}</span><strong>{title}</strong><p>{description}</p><span className="introProcessArrow" aria-hidden="true">↗</span></li>
@@ -100,14 +100,14 @@ export function IntroPage() {
       <section className="introPrinciples scrollReveal" aria-labelledby="intro-principles-title">
         <div className="introSectionMeta"><span>SAFE BY DESIGN</span><span>03 / 03</span></div>
         <div className="introPrinciplesGrid">
-          <div><h2 id="intro-principles-title">필요한 정보만.<br /><em>분명한 책임으로.</em></h2><p>처방전과 위치는 필요한 만큼만 다루고, 최종 조제 판단은 현장 약사에게 둡니다.</p></div>
+          <div><h2 id="intro-principles-title">필요한 정보만<span className="introStop">.</span><br /><em>분명한 책임으로<span className="introStop">.</span></em></h2><p>처방전과 위치는 필요한 만큼만 다루고, 최종 조제 판단은 현장 약사에게 둡니다.</p></div>
           <dl>{principles.map(([title, description]) => <div className="introRevealItem" key={title}><dt>{title}</dt><dd>{description}</dd></div>)}</dl>
         </div>
       </section>
 
       <section className="introFinal scrollReveal" aria-labelledby="intro-final-title">
         <div className="introSectionMeta"><span>EXPLORE YAKRI</span><span>2026 / PROTOTYPE</span></div>
-        <h2 id="intro-final-title">방문 전 확인을<br /><em>시작해 보세요.</em></h2>
+        <h2 id="intro-final-title">방문 전 확인을<br /><em>시작해 보세요<span className="introStop">.</span></em></h2>
         <div className="introFinalLinks"><a className="introRevealItem" href="#/web">환자용 웹 <span aria-hidden="true">↗</span></a><a className="introRevealItem" href="#/pharmacy">약국포털 <span aria-hidden="true">↗</span></a></div>
         <p>웹의 약국 목록은 시연용입니다. 약국에 방문하기 전 영업 여부와 조제 상담 가능 여부를 직접 확인해 주세요.</p>
       </section>
@@ -125,6 +125,6 @@ function AnimatedTitleLine({ text }: { text: string }) {
 }
 
 function AnimatedTitleWord({ text, start }: { text: string; start: number }) {
-  return <>{Array.from(text).map((character, index) => <span className="introTitleChar" key={index} style={{ '--char-delay': `${120 + (start + index) * 44}ms` } as CSSProperties}>{character}</span>)}</>;
+  return <>{Array.from(text).map((character, index) => <span className={`introTitleChar${character === '.' ? ' introTitlePunctuation' : ''}`} key={index} style={{ '--char-delay': `${120 + (start + index) * 44}ms` } as CSSProperties}>{character}</span>)}</>;
 }
 import { useEffect, useRef, type CSSProperties } from 'react';
