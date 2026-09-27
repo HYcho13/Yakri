@@ -41,6 +41,8 @@
 .introExperience { overflow: clip; background: var(--intro-bg); color: var(--intro-ink); }
 .introExperience h1, .introExperience h2, .introExperience p { margin: 0; }
 .introExperience em { color: var(--intro-green); font-style: normal; }
+/* 하단 제목 마침표를 앞 글자에서 살짝 띄운다(음수 자간 -0.075em 상쇄). */
+.introStop { margin-left: 0.1em; }
 .introHero,
 .introProblem,
 .introProcess,
@@ -105,12 +107,12 @@
   letter-spacing: -.092em;
   word-break: keep-all;
   transform: translate3d(0, var(--intro-title-shift, 0px), 0);
-  padding-right: 0.12em; /* 음수 자간으로 마지막 글자(마침표)가 잘리지 않도록 여유 */
-  overflow: visible;
 }
 .introTitleLine { display: block; width: max-content; max-width: 100%; }
 .introTitleWord { display: inline-block; white-space: pre; }
-.introTitleChar { display: inline-block; animation: introCharReveal 880ms cubic-bezier(.16, 1, .3, 1) var(--char-delay) both; }
+.introTitleChar { display: inline-block; overflow: visible; padding-right: 0.04em; animation: introCharReveal 880ms cubic-bezier(.16, 1, .3, 1) var(--char-delay) both; }
+/* A stop needs its full glyph advance even when surrounding Korean text is tightly tracked. */
+.introTitlePunctuation { letter-spacing: 0; padding-right: 0.08em; }
 .introTitleOffset { margin-left: clamp(40px, 14vw, 220px); }
 .introHeroLabel, .introHeroLead, .introHeroCta { transform: translate3d(0, var(--intro-detail-shift, 0px), 0); }
 .introHeroLead {
@@ -204,7 +206,7 @@
 
 @keyframes introCharReveal {
   from { opacity: 0; transform: translate3d(0, .8em, 0) rotate(5deg); clip-path: inset(0 0 100% 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0) rotate(0); clip-path: inset(0 0 0 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) rotate(0); clip-path: inset(-0.05em -0.35em -0.1em -0.05em); }
 }
 @keyframes introMarkFade {
   from { opacity: 0; }
