@@ -1,0 +1,130 @@
+/* Patient search uses open space and neutral surfaces; mint marks actions only. */
+.patientSearchPage {
+  --search-surface: #ffffff;
+  --search-rule: #dce1e2;
+  --search-secondary: #526168;
+  --search-hover: #f2f4f4;
+}
+.patientSearchPage .patientSearchHeading { padding-block: 64px 56px; }
+.patientSearchPage .patientSearchHeading .sectionLabel { margin-bottom: 24px; font-size: 11px; letter-spacing: .12em; }
+.patientSearchPage .patientSearchHeading h1 { font-size: clamp(40px, 5.2vw, 76px); line-height: 1.12; letter-spacing: -.055em; }
+.patientSearchPage .patientSearchHeading p { margin-top: 24px; color: var(--search-secondary); }
+.patientSearchPage .productHeroDescription { max-width: 48ch; margin-top: 24px; }
+.patientSearchPage .productHeroDescription p { margin: 0; line-height: 1.85; word-break: keep-all; overflow-wrap: normal; }
+.patientSearchPage .productHeroDescription p + p { margin-top: 14px; }
+.patientSearchPage .patientAccountDisclosure > summary { border: 1px solid var(--search-rule); border-radius: 14px; padding: 16px 22px; background: transparent; }
+.patientSearchPage .patientAccountDisclosure > summary span { margin-top: 5px; }
+.patientSearchPage .patientAccount { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.patientSearchPage > .privacyNote,
+.patientSearchPage .searchPanel .privacyNote,
+.patientSearchPage .iconTile,
+.patientSearchPage .emptyRoute { border: 0; background: transparent; box-shadow: none; }
+.patientSearchPage > .privacyNote { padding-inline: 0; }
+.patientSearchPage .patientAccountDisclosure[open] { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; }
+.patientSearchPage .patientAccountDisclosure[open] > summary { width: fit-content; margin-left: auto; }
+.patientSearchPage .patientAccountDisclosure[open] .patientAccount { position: static; width: 100%; margin: 20px 0 0; padding: 32px 0; border: 0; border-top: 1px solid var(--search-rule); border-radius: 0; background: transparent; box-shadow: none; }
+.patientSearchPage .patientAccount input:not([type="checkbox"]) { min-height: 50px; background: var(--intro-bg); border-color: var(--search-rule); }
+.patientSearchPage .patientAccount p { color: var(--search-secondary); }
+.patientSearchPage .patientAccountIntro small { color: var(--search-secondary); }
+.patientSearchPage .searchPanel { padding-block: 40px; gap: 64px; border-color: var(--search-rule); }
+.patientSearchPage .panelTitle h2 { font-size: 30px; }
+.patientSearchPage .panelTitle small { color: var(--search-secondary); font-size: 13px; }
+.patientSearchPage .searchForm { margin-top: 28px; }
+.patientSearchPage .searchRow { gap: 12px; }
+.patientSearchPage .searchRow input { border: 1px solid var(--search-rule); border-radius: 14px; background: var(--search-surface); min-height: 64px; }
+.patientSearchPage .searchRow .primaryButton { min-height: 64px; border-radius: 14px; }
+.patientSearchPage .primaryButton { background: var(--intro-green); color: var(--intro-bg); border-radius: 14px; }
+.patientSearchPage .emptyRoute { border: 0; background: transparent; }
+.patientSearchPage .searchRow input:focus-visible { outline: 2px solid var(--intro-green); outline-offset: 3px; box-shadow: none; }
+.patientSearchPage .suggestList { border-color: var(--search-rule); border-radius: 14px; background: var(--search-surface); }
+.patientSearchPage .suggestList button:hover { background: var(--search-hover); }
+.patientSearchPage .patientSearchSupport { padding-left: 36px; border-color: var(--search-rule); }
+.patientSearchPage .scanOption { grid-template-columns: 1fr auto; }
+.patientSearchPage .scanOption b { border: 1px solid var(--search-rule); background: transparent; padding: 6px 10px; }
+.patientSearchPage .privacyNote p, .patientSearchPage .scanOption small { color: var(--search-secondary); }
+.patientSearchPage .searchPanel .privacyNote { border-color: var(--search-rule); }
+.patientSearchPage .resultPanel { padding-block: 40px; }
+.patientSearchPage .resultHeader { padding-bottom: 24px; border-bottom: 1px solid var(--search-rule); margin-bottom: 16px; }
+.patientSearchPage .medicineList { gap: 0; }
+.patientSearchPage .medicineList article { padding: 24px 8px; border: 0; border-bottom: 1px solid var(--search-rule); border-radius: 0; gap: 20px; }
+.patientSearchPage .medicineList article > span { background: transparent; color: var(--search-secondary); border: 1px solid var(--search-rule); border-radius: 50%; width: 38px; height: 38px; }
+.patientSearchPage .medicineList article strong { font-size: 18px; line-height: 1.5; }
+.patientSearchPage .medicineList article small { margin-top: 6px; color: var(--search-secondary); line-height: 1.65; }
+.patientSearchPage .medicineList button, .patientSearchPage .smallButton { border: 1px solid var(--search-rule); border-radius: 999px; padding: 10px 18px; background: transparent; color: var(--intro-ink); }
+.patientSearchPage .nearbyPharmacyList { gap: 0; }
+.patientSearchPage .nearbyPharmacyList li { padding: 24px 8px; border: 0; border-bottom: 1px solid var(--search-rule); border-radius: 0; }
+.patientSearchPage .nearbyPharmacyList li:hover { background: var(--search-hover); transform: none; box-shadow: none; }
+.patientSearchPage .selectedMedicineText { border: 0; padding-left: 0; }
+.patientSearchPage .selectedMedicineText h2 { font-size: clamp(24px, 3vw, 36px); }
+.patientSearchPage .regionFallback, .patientSearchPage .medicinePhotoFrame { border-color: var(--search-rule); border-radius: 16px; background: transparent; }
+.patientSearchPage .patientSearchNotice { border-top: 1px solid var(--search-rule); padding-top: 24px; color: var(--search-secondary); }
+.patientSearchPage .patientSearchNotice strong { font-size: 13px; }
+.patientSearchPage .patientSearchNotice p { font-size: 13px; max-width: 760px; }
+@media (prefers-color-scheme: dark) {
+  .patientSearchPage { --search-surface: #102027; --search-rule: #304149; --search-secondary: #adbac1; --search-hover: #14262e; }
+}
+@media (max-width: 900px) {
+  .patientSearchPage .searchPanel { gap: 32px; }
+  .patientSearchPage .patientSearchSupport { padding: 24px 0 0; }
+}
+@media (max-width: 660px) {
+  .patientSearchPage .patientSearchHeading { padding-block: 24px 36px; }
+  .patientSearchPage .patientSearchHeading h1 { font-size: clamp(36px, 10vw, 52px); }
+  .patientSearchPage .patientAccountDisclosure { justify-self: end; }
+  .patientSearchPage .patientAccountDisclosure > summary { padding: 10px 14px; }
+  .patientSearchPage .patientAccountDisclosure[open] .patientAccount { top: 70px; }
+  .patientSearchPage .searchPanel { padding-block: 28px; }
+  .patientSearchPage .panelTitle h2 { font-size: 25px; }
+  .patientSearchPage .medicineList article { gap: 12px; }
+  .patientSearchPage .medicineList article strong { font-size: 16px; }
+}
+
+/* The web route opens like the pharmacy workspace, with a quiet guest route. */
+.patientEntryPage { min-height: calc(100svh - 120px); }
+.patientEntryLayout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(360px, .9fr); align-items: center; gap: clamp(48px, 8vw, 150px); min-height: min(730px, calc(100svh - 110px)); padding-block: 76px 110px; }
+.patientEntryCopy { align-self: center; animation: patientEntryIn .65s cubic-bezier(.25,1,.5,1) both; }
+.patientEntryCopy .sectionLabel { display: block; margin-bottom: 36px; font-size: 11px; font-weight: 800; letter-spacing: .13em; }
+.patientEntryCopy h1 { max-width: 780px; margin: 0 0 26px; font-size: clamp(48px, 5.9vw, 84px); font-weight: 850; line-height: 1.1; letter-spacing: -.065em; word-break: keep-all; }
+.patientEntryCopy h1 em { color: var(--intro-green); font-style: normal; }
+.patientEntryCopy p { margin: 0; color: var(--search-secondary); font-size: 16px; line-height: 1.85; word-break: keep-all; }
+.patientEntryForm { min-width: 0; animation: patientEntryIn .7s .08s cubic-bezier(.25,1,.5,1) both; }
+.patientEntryForm .patientAccount { padding: 0; margin: 0; border: 0; border-radius: 0; background: transparent; }
+.patientEntryForm .patientAccountIntro { display: none; }
+.patientEntryForm .patientAccountGrid { display: grid; grid-template-columns: 1fr; gap: 0; margin: 0; padding: 0; border: 0; }
+.patientEntryForm .patientAccountSummary { display: contents; }
+.patientEntryForm .patientAccountSummary h3 { margin: 0 0 14px; font-size: 26px; }
+.patientEntryForm .patientAccountSummary p { margin: 0 0 30px; color: var(--search-secondary); }
+.patientEntryForm .patientAccountSummary .textLink { grid-row: 4; justify-self: start; margin-top: 16px; }
+.patientEntryForm .patientAccountForm { grid-row: 3; gap: 11px; }
+.patientEntryForm .patientAccountForm input:not([type="checkbox"]) { min-height: 58px; padding-inline: 16px; border: 1px solid var(--search-rule); border-radius: 12px; background: var(--search-surface); }
+.patientEntryForm .patientAccountForm .primaryButton { min-height: 58px; margin-top: 14px; background: var(--intro-green); color: var(--intro-bg); border-radius: 12px; }
+.patientEntryForm .patientAccountMessage { padding: 14px 0; background: transparent; }
+.patientEntryLoading { display: grid; justify-items: start; gap: 14px; min-height: 280px; align-content: center; color: var(--search-secondary); }
+.patientGuestButton { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 30px; padding: 19px 0 0; border: 0; border-top: 1px solid var(--search-rule); background: transparent; color: var(--search-secondary); font: inherit; font-size: 13px; font-weight: 750; cursor: pointer; transition: color .2s ease, padding .25s ease; }
+.patientGuestButton:hover { color: var(--intro-green); padding-right: 8px; }
+.patientGuestButton:focus-visible { outline: 2px solid var(--intro-green); outline-offset: 5px; }
+.patientGuestButton:disabled { cursor: wait; }
+.patientGuestButton span { font-size: 18px; }
+.patientEntryLeaving { opacity: 0; transform: translateY(-12px); transition: opacity .22s ease, transform .22s ease; }
+.patientSearchEntered { animation: patientSearchReveal .5s cubic-bezier(.25,1,.5,1) both; }
+@keyframes patientEntryIn { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes patientSearchReveal { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+.portalState .authForm { padding: 0; border: 0; background: transparent; }
+.portalState .authForm input { border-color: var(--intro-line); background: var(--intro-bg); }
+@media (max-width: 900px) {
+  .patientEntryLayout { grid-template-columns: 1fr; gap: 52px; min-height: auto; padding-block: 64px 90px; }
+  .patientEntryCopy h1 { max-width: 650px; }
+  .patientEntryForm { max-width: 560px; }
+}
+@media (max-width: 660px) {
+  .patientEntryLayout { gap: 46px; padding-block: 42px 70px; }
+  .patientEntryCopy .sectionLabel { margin-bottom: 26px; }
+  .patientEntryCopy h1 { font-size: clamp(40px, 11vw, 58px); }
+  .patientEntryCopy p { font-size: 14px; }
+  .patientEntryForm .patientAccountSummary h3 { font-size: 23px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .patientEntryCopy, .patientEntryForm, .patientSearchEntered { animation: none; }
+  .patientEntryLeaving { transition: none; }
+  .patientGuestButton { transition: none; }
+}

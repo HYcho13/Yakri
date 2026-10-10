@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YakRi · Original / Clean Ribbon</title>
+<style>
+:root{color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;color:#f2f7fa;background:#0e1721}
+*{box-sizing:border-box}body{margin:0}main{max-width:1120px;margin:auto;padding:32px 24px}header{display:flex;justify-content:space-between;gap:20px;align-items:center;border-bottom:1px solid #40515f;padding-bottom:22px}
+h1{font-size:clamp(24px,4vw,38px);letter-spacing:-1.5px;margin:8px 0}p{color:#b7c6d0;line-height:1.8;font-size:14px}small{color:#82dad3;letter-spacing:2px}
+a{color:#82dad3;text-decoration:none}button,select{padding:11px 16px;border:1px solid #40515f;border-radius:24px;background:#1a2835;color:#f2f7fa;font:inherit;cursor:pointer}button:first-child{background:#82dad3;color:#0e1721;border-color:#82dad3}
+.controls{position:sticky;top:0;z-index:1;background:#0e1721f5;padding:18px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}input{accent-color:#82dad3;flex:1;min-width:120px}output{font:12px monospace;width:130px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}figure{margin:0}figcaption{font-size:13px;line-height:1.8;margin:8px 0 14px}.note{color:#b7c6d0;font-size:11px}
+canvas{display:block;width:100%;aspect-ratio:390/844;background:#0e1721;border-radius:25px;border:1px solid #40515f}footer{margin-top:30px;border-top:1px solid #40515f;padding-top:18px;font-size:12px;line-height:1.9;color:#b7c6d0}
+@media(max-width:780px){.grid{grid-template-columns:1fr 1fr;gap:22px 14px}header{display:block}main{padding:22px 18px}.controls{font-size:12px}canvas{border-radius:20px}}
+:focus-visible{outline:2px solid #82dad3;outline-offset:4px}
+</style></head><body><main>
+<header><div><small>YakRi / CLEAN RIBBON</small><h1>알약의 형태만 선명하게.</h1><p>기존 40 → 정제 28 · 가벼운 리본<br>라이트와 다크 모두 캡슐 내부를 비우고, 리본의 연결과 1.5초 연출은 유지합니다.</p></div><a href="saved-v2/index.html">보관한 기존안 보기 ↗</a></header>
+<div class="controls"><button id="play" disabled>함께 재생</button><button id="pause">정지</button><select id="speed" aria-label="재생 속도"><option value="1">1×</option><option value=".5">0.5×</option><option value=".25">0.25×</option></select><button id="still">완성 모습</button><input id="seek" type="range" min="0" max="1500" value="1050" aria-label="프레임 탐색"><output id="clock">1050 ms</output></div>
+<p id="player-status" role="status" aria-live="polite">프레임 준비 중…</p>
+<section class="grid" aria-label="기존과 현재 Splash의 테마별 비교">
+<figure><figcaption>A · ORIGINAL / DARK<br><span class="note">수정 전 · 보관 완료</span></figcaption><canvas width="390" height="844" data-atlas="frames/original-dark.png" role="img" aria-label="기존 다크"><img src="saved-v2/poster-dark.png" alt="기존 다크 완성 프레임"></canvas></figure>
+<figure><figcaption>B · CLEAN RIBBON / DARK<br><span class="note">현재 적용안 · 캡슐 내부 점선과 이동빛 없음</span></figcaption><canvas width="390" height="844" data-atlas="frames/dark-clean.png" role="img" aria-label="현재 다크 Splash, 캡슐 내부 길 표시 없음"><img src="dark-clean.png" alt="현재 다크 Splash 완성 프레임"></canvas></figure>
+<figure><figcaption>A · ORIGINAL / LIGHT<br><span class="note">수정 전 · 보관 완료</span></figcaption><canvas width="390" height="844" data-atlas="frames/original-light.png" role="img" aria-label="기존 라이트"><img src="saved-v2/poster-light.png" alt="기존 라이트 완성 프레임"></canvas></figure>
+<figure><figcaption>B · CLEAN RIBBON / LIGHT<br><span class="note">현재 적용안 · 캡슐 내부 점선과 이동빛 없음</span></figcaption><canvas width="390" height="844" data-atlas="frames/light-clean.png" role="img" aria-label="현재 라이트 Splash, 캡슐 내부 길 표시 없음"><img src="light-clean.png" alt="현재 라이트 Splash 완성 프레임"></canvas></figure>
+</section>
+<p><a href="dark-clean.mp4" download>현재 다크 영상 ↓</a> · <a href="light-clean.mp4" download>현재 라이트 영상 ↓</a> · <a href="concepts/capsule-road-refined-v1.png">기준 로고 시안 ↗</a></p>
+<section style="margin-top:48px;border-top:1px solid #40515f;padding-top:28px" aria-label="새 아이콘 독립 시안">
+<small>NEW DIRECTION / OPEN LINK</small>
+<h2>알약 대신, 연결이 열리는 모습.</h2>
+<p>마주 보는 두 리본 사이로 열린 통로. YakRi의 Y를 연상시키면서, 사람과 약국이 만나는 접점을 표현한 독립 시안입니다.<br>색상 계열은 이어가고 캡슐·점선은 제외했습니다. 생성형 이미지 초안이며 앱 적용·벡터 제작·모션은 아직 하지 않았습니다.</p>
+<img src="concepts/open-link-v1.png" alt="민트와 시안의 두 접힌 리본이 Y 형태의 열린 통로를 만드는 약리 새 아이콘 시안" style="display:block;width:min(100%,480px);border-radius:28px">
+<p><a href="concepts/open-link-v1.png" download>새 아이콘 PNG ↓</a> · <a href="concepts/open-link-v1.json">사용한 생성 프롬프트 ↗</a></p>
+</section>
+<footer>실제 Flutter 렌더 · 같은 프레임을 나란히 비교 · 동작 줄이기 지원 유지<br>앱 소스의 현재 Splash는 B입니다. 두 테마 모두 내부 길 표시를 제거했습니다. 이번 수정은 기기 설치본과 앱 아이콘에는 적용하지 않았습니다.<br><a href="saved-v2/editable-source.tar.gz" download>기존안 편집 소스 백업 ↓</a> · <a href="index.html">기존 리뷰 페이지 ↗</a></footer>
+</main><script src="frame-player.js?v=1"></script></body></html>

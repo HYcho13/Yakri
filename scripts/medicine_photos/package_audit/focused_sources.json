@@ -1,0 +1,24 @@
+[
+  {
+    "manufacturer": "대원제약(주)",
+    "url": "https://www.daewonpharm.com/products/sub02_01.jsp?mb=02&mm=22&ms=221&lang=1",
+    "rightsStatus": "unreviewed",
+    "identityStatus": "manufacturer_product_site_confirmed",
+    "allowedPathPattern": "^/products/sub02_01(?:_view)?\\.jsp$",
+    "canonicalProductQueries": true
+  },
+  {
+    "manufacturer": "동화약품(주)",
+    "url": "https://www.dong-wha.co.kr/product/list_sub.asp?search=kindb_code&b=10",
+    "rightsStatus": "unreviewed",
+    "identityStatus": "manufacturer_product_site_confirmed",
+    "allowedPathPattern": "^/product/(?:list_sub|content)\\.asp$"
+  },
+  {
+    "manufacturer": "동화약품(주)",
+    "url": "https://www.dong-wha.co.kr/product/list_sub.asp?search=kindb_code&b=20",
+    "rightsStatus": "unreviewed",
+    "identityStatus": "manufacturer_product_site_confirmed",
+    "allowedPathPattern": "^/product/(?:list_sub|content)\\.asp$"
+  }
+]
