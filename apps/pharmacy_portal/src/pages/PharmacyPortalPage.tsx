@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ClaimApplicationPanel } from '../features/pharmacy/ClaimApplicationPanel';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RoadLoader } from '../components/RoadLoader';
 import {
   createConfiguredRepository,
@@ -43,23 +44,31 @@ export function PharmacyPortalPage({ repository: injected }: { repository?: Phar
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [, tick] = useState(0);
+  const refreshGeneration=useRef(0);
+  const active=useRef(true);
+  useEffect(()=>{active.current=true;return()=>{active.current=false;refreshGeneration.current++;};},[]);
+  const loadOwnDraft=useMemo(()=>repository?.ownClaimDraft?repository.ownClaimDraft.bind(repository):undefined,[repository]);
   const selected = inquiries.find((inquiry) => inquiry.id === selectedId) ?? null;
   const currentDrafts = selected ? drafts[selected.id] ?? {} : {};
   const membership = memberships.find((item) => item.pharmacyId === pharmacyId);
 
   const refresh = useCallback(async (id: string, announce = false) => {
     if (!repository || !id) return;
+    const generation=++refreshGeneration.current;
     if (announce) setRefreshing(true);
     try {
       const next = await repository.fetchInquiries(id);
+      if(!active.current||generation!==refreshGeneration.current)return;
       setInquiries(next);
       setSelectedId((current) => next.some((item) => item.id === current) ? current : next[0]?.id ?? '');
       setError(null);
       if (announce) setNotice('최신 문의를 확인했어요.');
     } catch (caught) {
+      if(!active.current||generation!==refreshGeneration.current)return;
+      setInquiries([]);setSelectedId('');setDrafts({});
       setError(messageOf(caught));
     } finally {
-      setRefreshing(false);
+      if(active.current&&generation===refreshGeneration.current)setRefreshing(false);
     }
   }, [repository]);
 
@@ -157,14 +166,11 @@ export function PharmacyPortalPage({ repository: injected }: { repository?: Phar
   if (!repository) return <PortalState title="Supabase 연결 설정이 필요해요" description="VITE_SUPABASE_URL과 VITE_SUPABASE_PUBLISHABLE_KEY를 설정해 주세요. 서비스 역할 키는 브라우저에 넣지 않습니다." />;
   if (!email) return <PharmacyLoginForm submitting={signingIn} error={authError} onSubmit={signIn} />;
   if (memberships.length === 0) {
-    return claimRequest ? (
-      <PortalState
-        title="약국 연결 요청을 검토 중이에요"
-        description={`"${claimRequest.pharmacyName}" 연결 요청을 접수했어요. 운영팀이 확인 후 계정을 연결하면 문의함을 볼 수 있습니다.`}
-      />
-    ) : (
-      <PharmacyClaimForm submitting={claimSubmitting} error={claimError} onSubmit={submitClaim} />
-    );
+    return <main className="portalPage contentWidth applicationPage">
+      {claimRequest && <section className="applicationStatusSummary" role="status"><h2>{claimRequest.status==='rejected'?'신청 자료를 수정해 주세요':claimRequest.projectApproved?'약국 계정 연결 완료':'약국 계정 연결 신청을 접수했어요'}</h2><p>{claimRequest.status==='rejected'?claimRequest.reviewNote:claimRequest.projectApproved?'프로젝트 약국 연결이 승인되었습니다.':'관리자 검토를 기다리거나 필요한 자료를 보완해 주세요.'}</p></section>}
+
+      {(!claimRequest || !claimRequest.proofComplete || claimRequest.status==='rejected') && <ClaimApplicationPanel busy={claimSubmitting} error={claimError} onSubmit={submitClaim} onUpload={repository.uploadClaimEvidence?.bind(repository)} initialName={claimRequest?.pharmacyName} initialAddress={claimRequest?.address} email={email} supplement={!!claimRequest} reviewNote={claimRequest?.reviewNote??''} loadDraft={loadOwnDraft} />}
+    </main>;
   }
 
   const waiting = inquiries.filter((item) => isActionable(item)).length;
@@ -178,6 +184,7 @@ export function PharmacyPortalPage({ repository: injected }: { repository?: Phar
       <div className="storeStatus"><i aria-hidden="true" /><span><strong>{membership?.pharmacyName}</strong><small>{email} · 문의 수신 중</small></span>
         {memberships.length > 1 && <label className="pharmacySelect"><span>약국 변경</span><select value={pharmacyId} onChange={(event) => { setPharmacyId(event.target.value); setSelectedId(''); void refresh(event.target.value, true); }}>{memberships.map((item) => <option key={item.pharmacyId} value={item.pharmacyId}>{item.pharmacyName}</option>)}</select></label>}
       </div>
+      <p><a className="smallButton" href="#/pharmacy-signup">약국 담당자 회원가입 · 등록 신청</a></p>
       <div className="productHeroFoot"><span>RESPOND WITH CARE</span><span>PARTNER PORTAL ↘</span></div>
     </section>
     <div className="srOnly" aria-live="polite">{notice}</div>
@@ -247,49 +254,7 @@ function PharmacyLoginForm({ submitting, error, onSubmit }: { submitting: boolea
           {submitting ? '로그인 중…' : '로그인'}
         </button>
       </form>
-      <div className="productHeroFoot"><span>RESPOND WITH CARE</span><span>PARTNER PORTAL ↘</span></div>
-    </section>
-  </main>;
-}
-
-function PharmacyClaimForm({ submitting, error, onSubmit }: { submitting: boolean; error: string | null; onSubmit: (draft: PharmacyClaimRequestDraft) => void }) {
-  const [pharmacyName, setPharmacyName] = useState('');
-  const [address, setAddress] = useState('');
-  const [phoneNumber, setPhoneNumber] = useState('');
-  const [note, setNote] = useState('');
-  return <main className="portalPage contentWidth">
-    <section className="portalState" aria-live="polite">
-      <div className="productMeta"><span>YAKRI PARTNER</span><span>PHARMACY WORKSPACE</span></div>
-      <div className="portalStateCopy"><h1>연결된 약국이 없어요</h1>
-      <p>운영하시는 약국 정보를 알려주시면 운영팀이 확인 후 계정을 연결해 드려요.</p></div>
-      <form
-        className="authForm"
-        onSubmit={(event) => {
-          event.preventDefault();
-          onSubmit({ pharmacyName: pharmacyName.trim(), address: address.trim(), phoneNumber: phoneNumber.trim(), note: note.trim() });
-        }}
-      >
-        <label>
-          <span>약국명</span>
-          <input required maxLength={120} value={pharmacyName} onChange={(event) => setPharmacyName(event.target.value)} disabled={submitting} placeholder="예: 한길약국" />
-        </label>
-        <label>
-          <span>주소</span>
-          <input required maxLength={300} value={address} onChange={(event) => setAddress(event.target.value)} disabled={submitting} placeholder="도로명 주소" />
-        </label>
-        <label>
-          <span>전화번호 <small>(선택)</small></span>
-          <input maxLength={30} value={phoneNumber} onChange={(event) => setPhoneNumber(event.target.value)} disabled={submitting} placeholder="예: 02-1234-5678" />
-        </label>
-        <label>
-          <span>메모 <small>(선택)</small></span>
-          <input maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} disabled={submitting} placeholder="확인에 참고할 내용" />
-        </label>
-        {error && <div className="portalAlert errorAlert" role="alert">{error}</div>}
-        <button className="button primaryButton" type="submit" disabled={submitting}>
-          {submitting ? '제출 중…' : '연결 요청 보내기'}
-        </button>
-      </form>
+      <p><a className="smallButton" href="#/pharmacy-signup">약국 담당자 회원가입 · 등록 신청</a></p>
       <div className="productHeroFoot"><span>RESPOND WITH CARE</span><span>PARTNER PORTAL ↘</span></div>
     </section>
   </main>;

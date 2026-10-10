@@ -51,6 +51,8 @@ class FakePharmacyRepository implements PharmacyRepository {
 
   async fetchPendingClaimRequest() { return this.pendingClaim; }
 
+  async uploadClaimEvidence(_file:File,kind:'license'|'affiliation'){return 'test-owner/'+kind;}
+
   async submitClaimRequest(draft: PharmacyClaimRequestDraft) {
     this.claimSubmitted = draft;
     this.pendingClaim = { pharmacyName: draft.pharmacyName, status: 'pending', createdAt: new Date().toISOString() };
@@ -91,13 +93,21 @@ describe('PharmacyPortalPage', () => {
     const repository = new FakePharmacyRepository('pharmacist@example.com', [], false);
     render(<PharmacyPortalPage repository={repository} />);
 
-    await screen.findByText('연결된 약국이 없어요');
-    fireEvent.change(screen.getByLabelText('약국명'), { target: { value: '한길약국' } });
-    fireEvent.change(screen.getByLabelText('주소'), { target: { value: '서울시 어딘가 123' } });
-    fireEvent.click(screen.getByRole('button', { name: '연결 요청 보내기' }));
+    await screen.findByText('약국 계정 연결 신청');
+    fireEvent.change(screen.getByLabelText('약국명'),{target:{value:'한길약국'}});
+    fireEvent.change(screen.getByLabelText('약국 주소'),{target:{value:'서울시 어딘가 123'}});
+    fireEvent.change(screen.getByLabelText('신청자 이름'),{target:{value:'검증 신청자'}});
+    fireEvent.change(screen.getByLabelText('연락처'),{target:{value:'01000000000'}});
+    fireEvent.change(screen.getByLabelText('사업자등록번호'),{target:{value:'0000000000'}});
+    fireEvent.change(screen.getByLabelText('약사 면허번호'),{target:{value:'12345'}});
+    expect((screen.getByRole('button',{name:'가입 검토 신청'}) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('checkbox',{name:/필수 정보 수집/}));
+    fireEvent.change(screen.getByLabelText('약사 면허 증빙'),{target:{files:[new File(['test'],'license.png',{type:'image/png'})]}});await screen.findByText('license.png');
+    fireEvent.change(screen.getByLabelText('사업자·약국 소속 증빙'),{target:{files:[new File(['test'],'affiliation.pdf',{type:'application/pdf'})]}});await screen.findByText('affiliation.pdf');
+    fireEvent.click(screen.getByRole('button',{name:'가입 검토 신청'}));
+    expect(await screen.findByText('약국 계정 연결 신청을 접수했어요')).toBeTruthy();
+    expect(repository.claimSubmitted).toMatchObject({pharmacyName:'한길약국',applicantName:'검증 신청자',phoneNumber:'01000000000',businessNumber:'0000000000',licenseNumber:'12345',collectionConsent:true});
 
-    expect(await screen.findByText('약국 연결 요청을 검토 중이에요')).toBeTruthy();
-    expect(repository.claimSubmitted).toEqual({ pharmacyName: '한길약국', address: '서울시 어딘가 123', phoneNumber: '', note: '' });
   });
 
   it('활성 약국 문의의 모든 품목을 선택한 뒤 한 번 제출한다', async () => {

@@ -1,0 +1,95 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { App } from "./App";
+vi.mock("./pages/PatientWebPage", () => ({
+  PatientWebPage: () => <main>인증 계정 화면</main>,
+}));
+vi.mock("./pages/StaffWorkspacePage", () => ({
+  StaffWorkspacePage: () => <main>담당자 가입 및 등록 화면</main>,
+}));
+vi.mock("./pages/EmailVerificationPage", () => ({
+  EmailVerificationPage: () => <main>이메일 인증 전용 화면</main>,
+}));
+vi.mock("./pages/IntroPage", () => ({
+  IntroPage: () => <main>소개 화면</main>,
+}));
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, "", "/");
+});
+it("만료 인증 fragment로 들어오면 소개 대신 계정 화면을 연다", () => {
+  window.history.replaceState(
+    null,
+    "",
+    "/#error=access_denied&error_code=otp_expired",
+  );
+  render(<App />);
+  expect(screen.getByText("이메일 인증 전용 화면")).toBeTruthy();
+  expect(screen.queryByText("소개 화면")).toBeNull();
+});
+it("인증 성공 후 hash가 없어져도 콜백 query가 계정 화면을 유지한다", () => {
+  window.history.replaceState(null, "", "/?auth_callback=1");
+  render(<App />);
+  expect(screen.getByText("이메일 인증 전용 화면")).toBeTruthy();
+});
+it("인증 후에도 사용자가 소개 링크를 선택하면 소개 화면으로 이동한다", () => {
+  window.history.replaceState(null, "", "/?auth_callback=1#/");
+  render(<App />);
+  expect(screen.getByText("소개 화면")).toBeTruthy();
+});
+
+it("담당자 인증 콜백도 인증 전용 화면에서 확인한다", async () => {
+  window.history.replaceState(null, "", "/?auth_callback=staff");
+  render(<App />);
+  expect(await screen.findByText("이메일 인증 전용 화면")).toBeTruthy();
+});
+it("약국 회원가입 링크로 담당자 가입 화면에 진입한다", async () => {
+  window.history.replaceState(null, "", "/#/pharmacy-signup");
+  render(<App />);
+  expect(await screen.findByText("담당자 가입 및 등록 화면")).toBeTruthy();
+});
+
+it("theme selection updates the header logo and the page theme together", async () => {
+  const { fireEvent } = await import("@testing-library/react");
+  localStorage.removeItem("yakri.website.theme");
+  window.history.replaceState(null, "", "/#/");
+  render(<App />);
+  expect(screen.queryByRole("combobox", { name: "화면 테마" })).toBeNull();
+  fireEvent.click(screen.getByText("내 정보 ▾"));
+  fireEvent.click(screen.getByRole("button", { name: /설정/ }));
+  fireEvent.click(screen.getByRole("button", { name: "다크" }));
+  expect(screen.getByAltText(/캡슐 도로 로고/).getAttribute("src")).toBe(
+    "/yakri-brandmark-dark.png",
+  );
+  expect(document.documentElement.dataset.theme).toBe("dark");
+  fireEvent.click(screen.getByRole("button", { name: "화이트" }));
+  expect(screen.getByAltText(/캡슐 도로 로고/).getAttribute("src")).toBe(
+    "/yakri-brandmark-light.png",
+  );
+  localStorage.removeItem("yakri.website.theme");
+});
+
+it("display language keeps a symbol-only header while translating its accessible name and title", async () => {
+  const { fireEvent } = await import("@testing-library/react");
+  localStorage.removeItem("yakri.website.language");
+  window.history.replaceState(null, "", "/#/");
+  const first = render(<App />);
+  expect(document.querySelector(".brand")?.textContent).toBe("");
+  fireEvent.click(screen.getByText("내 정보 ▾"));
+  fireEvent.click(screen.getByRole("button", { name: "설정" }));
+  fireEvent.click(screen.getByRole("button", { name: "English" }));
+  expect(document.querySelector(".brand")?.textContent).toBe("");
+  expect(screen.getByAltText("YakRi 캡슐 도로 로고")).toBeTruthy();
+  expect(document.title).toContain("YakRi");
+  first.unmount();
+  render(<App />);
+  expect(document.querySelector(".brand")?.textContent).toBe("");
+  fireEvent.click(screen.getByText("내 정보 ▾"));
+  fireEvent.click(screen.getByRole("button", { name: "설정" }));
+  fireEvent.click(screen.getByRole("button", { name: "한국어" }));
+  expect(document.querySelector(".brand")?.textContent).toBe("");
+  expect(screen.getByAltText("약리 캡슐 도로 로고")).toBeTruthy();
+  expect(document.title).toContain("약리");
+  localStorage.removeItem("yakri.website.language");
+});

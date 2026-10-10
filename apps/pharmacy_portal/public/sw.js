@@ -1,4 +1,4 @@
-const CACHE_NAME = 'yakri-pharmacy-shell-v10';
+const CACHE_NAME = 'yakri-pharmacy-shell-v41';
 const APP_SHELL = ['/', '/yakri-brandmark.png', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {

@@ -84,6 +84,48 @@
   background: var(--intro-soft);
   color: var(--intro-ink);
 }
+
+.patientAccount { margin: 0 0 38px; padding: 30px 0 38px; border-block: 1px solid var(--intro-line); background: transparent; color: var(--intro-ink); }
+.patientAccountIntro, .patientAccountIdentity { display: flex; align-items: end; justify-content: space-between; gap: 24px; }
+.patientAccountIntro small, .patientAccountIdentity small { display: block; margin-bottom: 8px; color: var(--intro-green); font-size: 11px; font-weight: 800; letter-spacing: .13em; }
+.patientAccountIntro h2 { margin: 0; font-size: clamp(28px, 4vw, 42px); letter-spacing: -.05em; }
+.patientAccountIntro p, .patientAccountSummary p, .patientAccountMedication p { color: var(--muted); line-height: 1.6; }
+.patientAccountGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--intro-line); }
+.patientAccountSummary h3, .patientAccountMedication h3 { margin: 0 0 12px; font-size: 23px; }
+.patientAccountForm, .patientAccountMedicineForm { display: grid; gap: 9px; }
+.patientAccountForm label, .patientAccountName label, .patientAccountMedicineForm label { font-size: 13px; font-weight: 750; }
+.patientAccount input:not([type="checkbox"]) { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--intro-line); border-radius: 8px; background: var(--intro-bg); color: var(--intro-ink); font: inherit; }
+.patientAccount button { cursor: pointer; }
+.patientAccountForm .button { margin-top: 10px; }
+.patientAccountChecks { display: grid; gap: 8px; margin: 8px 0; font-size: 13px; }
+.patientAccountChecks label, .patientAccountConsent label { display: flex; align-items: center; gap: 8px; }
+.patientAccountChecks a { color: var(--intro-green); }
+.patientAccountSignedIn { display: grid; gap: 28px; margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--intro-line); }
+.patientAccountIdentity strong { display: block; overflow-wrap: anywhere; }
+.patientAccountDeleteLink { width: fit-content; color: var(--intro-green); font-size: 13px; text-decoration: underline; }
+.patientAccountName > div { display: flex; gap: 9px; max-width: 460px; margin-top: 9px; }
+.patientAccountMedication { padding-top: 22px; border-top: 1px solid var(--intro-line); }
+.patientAccountConsent { display: grid; justify-items: start; gap: 14px; }
+.patientAccountConsent p { margin: 0; }
+.patientAccount .smallButton { min-height: 42px; padding: 9px 16px; border: 1px solid var(--intro-line); border-radius: 8px; background: var(--intro-ink); color: var(--intro-bg); font: inherit; font-weight: 700; white-space: nowrap; }
+.patientAccount .smallButton:disabled { opacity: .5; cursor: not-allowed; }
+.patientAccount .textLink { padding: 5px 0; border: 0; background: transparent; color: var(--intro-green); font: inherit; font-weight: 750; text-decoration: underline; }
+.patientAccountMessage { padding: 10px 12px; border-left: 2px solid var(--intro-green); background: transparent; color: var(--intro-ink); }
+.patientMedicationList { max-width: 600px; padding: 0; list-style: none; }
+.patientMedicationList li { display: flex; justify-content: space-between; gap: 15px; padding: 11px 0; border-bottom: 1px solid var(--intro-line); }
+.patientMedicationList small { display: block; margin-top: 4px; color: var(--muted); }
+.patientAccountMedicineForm { grid-template-columns: minmax(0, 2fr) 1fr 1fr auto; align-items: end; max-width: 850px; }
+.patientAccountMedicineForm label { grid-row: 1; }
+.patientAccountMedicineForm input { grid-row: 2; }
+.patientAccountMedicineForm button { grid-column: 4; grid-row: 2; }
+.patientAccountDisable { margin-top: 18px; }
+@media (max-width: 660px) {
+  .patientAccount { padding: 22px 0 30px; }
+  .patientAccountIntro, .patientAccountIdentity { align-items: start; flex-direction: column; gap: 8px; }
+  .patientAccountGrid { grid-template-columns: 1fr; gap: 18px; }
+  .patientAccountMedicineForm { grid-template-columns: 1fr; }
+  .patientAccountMedicineForm label, .patientAccountMedicineForm input, .patientAccountMedicineForm button { grid-column: 1; grid-row: auto; }
+}
 .webLayout,
 .portalLayout { gap: 0; border-block: 1px solid var(--intro-line); }
 .searchPanel,
@@ -136,7 +178,7 @@
 .privacyBanner { border-radius: 0; }
 .inquiryItem.selected { box-shadow: inset 3px 0 var(--intro-green); }
 
-.portalState {
+.portalHeroState {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(320px, .75fr);
   grid-template-rows: auto 1fr auto;
@@ -146,12 +188,12 @@
   min-height: min(730px, calc(100svh - 85px));
   text-align: left;
 }
-.portalState .productMeta,
-.portalState .productHeroFoot { grid-column: 1 / -1; }
-.portalState .productMeta { align-self: start; }
-.portalState .productHeroFoot { align-self: end; }
-.portalStateCopy { align-self: center; padding-block: 70px; }
-.portalState h1 {
+.portalHeroState .productMeta,
+.portalHeroState .productHeroFoot { grid-column: 1 / -1; }
+.portalHeroState .productMeta { align-self: start; }
+.portalHeroState .productHeroFoot { align-self: end; }
+.portalHeroCopy { align-self: center; padding-block: 70px; }
+.portalHeroState h1 {
   max-width: 780px;
   margin: 0 0 24px;
   font-size: clamp(52px, 6.5vw, 96px);
@@ -160,18 +202,19 @@
   letter-spacing: -.075em;
   word-break: keep-all;
 }
-.portalState p { max-width: 460px; font-size: 16px; line-height: 1.75; }
-.portalState .authForm {
+.portalHeroState p { max-width: 460px; font-size: 16px; line-height: 1.75; }
+.portalHeroState .authForm {
   width: 100%;
   max-width: 460px;
   margin: 0;
-  padding: 30px;
-  border: 1px solid var(--intro-line);
-  background: var(--intro-soft);
+  padding: 18px 0 18px 32px;
+  border: 0;
+  border-left: 1px solid var(--intro-line);
+  background: transparent;
 }
-.portalState .authForm input { background: var(--intro-bg); }
-.portalState .authForm .button { width: 100%; }
-.portalState[aria-busy="true"] .portalStateCopy { grid-column: 1 / -1; }
+.portalHeroState .authForm input { background: var(--intro-bg); }
+.portalHeroState .authForm .button { width: 100%; }
+.portalHeroState[aria-busy="true"] .portalHeroCopy { grid-column: 1 / -1; }
 
 @media (max-width: 900px) {
   .appPage,
@@ -179,8 +222,8 @@
   .productHeroBody { grid-template-columns: 1fr; gap: 22px; padding-block: 70px; }
   .webIntro h1,
   .portalTop h1 { font-size: clamp(54px, 8.5vw, 80px); }
-  .portalState { grid-template-columns: 1fr 1fr; gap: 0 28px; }
-  .portalState h1 { font-size: clamp(46px, 6vw, 70px); }
+  .portalHeroState { grid-template-columns: 1fr 1fr; gap: 0 28px; }
+  .portalHeroState h1 { font-size: clamp(46px, 6vw, 70px); }
 }
 @media (max-width: 660px) {
   .appPage,
@@ -206,8 +249,148 @@
   .inquiryDetail { padding: 24px 0; }
   .portalStats article { padding: 14px 8px; }
   .portalStats strong { font-size: 26px; }
-  .portalState { grid-template-columns: 1fr; min-height: calc(100svh - 62px); }
-  .portalStateCopy { padding: 62px 0 34px; }
-  .portalState h1 { font-size: clamp(45px, 11vw, 66px); }
-  .portalState .authForm { max-width: none; margin-bottom: 50px; padding: 22px; }
+  .portalHeroState { grid-template-columns: 1fr; min-height: calc(100svh - 62px); }
+  .portalHeroCopy { padding: 62px 0 34px; }
+  .portalHeroState h1 { font-size: clamp(45px, 11vw, 66px); }
+  .portalHeroState .authForm { max-width: none; margin-bottom: 50px; padding: 28px 0 0; border-left: 0; border-top: 1px solid var(--intro-line); }
 }
+
+/* Editorial search: large typography, a twelve-column rhythm, and quiet rules.
+   References: bleibtgleich.dev and the locally archived Obscura public source. */
+.appPage.patientSearchPage { --patient-reference-gap: 16px; --patient-reference-ease: cubic-bezier(.25,1,.5,1); --patient-reference-reveal: 1.2s; width: min(1360px, calc(100% - 80px)); }
+.patientSearchHeading { position: relative; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--patient-reference-gap); padding-block: 32px 40px; }
+.patientSearchHeading > div { grid-column: 1 / 7; }
+.patientSearchHeading .sectionLabel { display: block; margin-bottom: 32px; }
+.patientSearchHeading h1 { margin: 0; color: var(--intro-ink); font-size: clamp(36px, 4.5vw, 64px); line-height: 1.08; font-weight: 700; letter-spacing: -.045em; word-break: keep-all; }
+.patientSearchHeading h1 span { display: block; animation: patientTitleIn var(--patient-reference-reveal) var(--patient-reference-ease) both; }
+
+.patientSearchHeading h1 em { color: var(--intro-green); font-style: normal; }
+.patientSearchHeading p { margin: 28px 0 0; font-size: 16px; color: var(--muted); line-height: 1.75; }
+.patientAccountDisclosure { grid-column: 7 / -1; justify-self: end; align-self: start; }
+.patientAccountDisclosure > summary { cursor: pointer; color: var(--intro-ink); font-size: 14px; padding: 12px 0; border-bottom: 1px solid var(--intro-line); white-space: nowrap; }
+.patientAccountDisclosure > summary span { display: block; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.patientAccountDisclosure[open] .patientAccount { position: absolute; z-index: 5; top: 80px; right: 0; width: min(850px, 100%); background: var(--intro-bg); box-shadow: 0 18px 48px var(--intro-line); }
+.patientSearchPage .webLayout,
+.patientSearchPage .webLayoutInitial { display: block; max-width: none; margin: 0; border: 0; }
+.patientSearchPage .searchPanel { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); gap: var(--patient-reference-gap); padding: 32px 0; border: 0; border-block: 1px solid var(--intro-line); background: transparent; }
+.patientSearchPage .panelTitle .iconTile { display: none; }
+.patientSearchPage .panelTitle h2 { font-size: 28px; margin-top: 8px; letter-spacing: -.035em; }
+.patientSearchPage .panelTitle small { font-size: 14px; }
+.patientSearchPage .searchForm label { font-size: 15px; }
+.patientSearchPage .searchRow input { min-height: 58px; font-size: 17px; background: var(--intro-bg); }
+.patientSearchPage .searchRow .primaryButton { min-height: 58px; background: var(--intro-green); color: var(--intro-bg); }
+.patientSearchSupport { padding-left: 40px; border-left: 1px solid var(--intro-line); }
+.patientSearchPage .scanOption { margin: 0; padding: 0 0 24px; border: 0; cursor: default; align-items: start; }
+.patientSearchPage .scanOption > span { display: none; }
+.patientSearchPage .scanOption strong { font-size: 18px; }
+.patientSearchPage .scanOption small { font-size: 14px; line-height: 1.7; margin-top: 10px; }
+.patientSearchPage .scanOption b { flex: none; width: fit-content; white-space: nowrap; }
+.patientSearchPage .searchPanel .privacyNote { margin: 0; padding: 20px 0 0; border: 0; border-top: 1px solid var(--intro-line); background: transparent; }
+.patientSearchPage .privacyNote strong { color: var(--intro-ink); }
+.patientSearchPage .privacyNote p { color: var(--muted); font-size: 14px; line-height: 1.75; word-break: keep-all; }
+.patientSearchPage .resultPanel { min-height: 0; padding: 32px 0; }
+.patientSearchPage .webLayoutInitial .resultPanel { display: none; }
+.patientSearchNotice { padding: 24px 0; color: var(--muted); font-size: 14px; line-height: 1.75; }
+.patientSearchNotice strong { color: var(--intro-ink); }
+.patientSearchNotice p { max-width: 850px; margin: 8px 0 0; }
+@keyframes patientTitleIn { from { opacity: 0; transform: translateY(48px); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: translateY(0); clip-path: inset(-10% -5% -15% -5%); } }
+@media (max-width: 900px) {
+  .patientSearchPage .searchPanel { grid-template-columns: 1fr; gap: 32px; }
+  .patientSearchSupport { padding: 24px 0 0; border-left: 0; border-top: 1px solid var(--intro-line); display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .patientSearchPage .searchPanel .privacyNote { padding: 0; border: 0; }
+}
+@media (max-width: 660px) {
+  .appPage.patientSearchPage { width: calc(100% - 36px); }
+  .patientSearchHeading { gap: 16px; padding-block: 24px 32px; }
+  .patientSearchHeading > div { grid-column: 1 / -1; }
+  .patientSearchHeading h1 { font-size: clamp(34px, 8.5vw, 48px); }
+  .patientAccountDisclosure { grid-column: 1 / -1; grid-row: 1; }
+  .patientAccountDisclosure > summary span { display: inline; margin-left: 12px; }
+  .patientAccountDisclosure[open] .patientAccount { top: 70px; padding: 20px; }
+  .patientAccountDisclosure .patientAccountGrid { grid-template-columns: 1fr; }
+  .patientAccountDisclosure .patientAccountIntro { flex-direction: column; align-items: start; gap: 8px; }
+  .patientSearchSupport { grid-template-columns: 1fr; }
+  .patientSearchHeading .sectionLabel { margin-bottom: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .patientSearchHeading h1 span { animation: none; } }
+
+.patientSearchPage .searchRow .primaryButton { border-radius: 999px; padding-inline: 28px; transition: transform .4s var(--patient-reference-ease), box-shadow .4s var(--patient-reference-ease); }
+.patientSearchPage .searchRow .primaryButton:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 4px 0 var(--intro-line); }
+.patientSearchPage .searchRow .primaryButton:focus-visible { outline: 2px solid var(--intro-green); outline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) { .patientSearchPage .searchRow .primaryButton { transition: none; } .patientSearchPage .searchRow .primaryButton:hover:not(:disabled) { transform: none; } }
+
+.medicinePhotos { margin-block: 28px; }
+.medicinePhotoGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.medicinePhotoCard { min-width: 0; margin: 0; }
+.medicinePhotoCard figcaption { margin-bottom: 12px; font-size: 16px; font-weight: 700; color: var(--intro-ink); }
+.medicinePhotoFrame { display: grid; place-items: center; min-height: 200px; padding: 20px; border: 1px solid var(--intro-line); background: var(--intro-bg); }
+.medicinePhotoFrame p { color: var(--muted); text-align: center; line-height: 1.7; }
+.medicinePhotoCrop { position: relative; width: 100%; max-width: 340px; overflow: hidden; }
+.medicinePhotoCrop img { position: absolute; height: auto; max-width: none; }
+.medicinePhotoNote { color: var(--muted); font-size: 13px; line-height: 1.75; }
+@media (max-width: 660px) { .medicinePhotoGrid { grid-template-columns: 1fr; } }
+
+/* Isolated graduation demo receiver uses existing portal theme tokens. */
+.demoInboxList { display: grid; gap: 1.5rem; margin-top: 2rem; text-align: left; }
+.demoInboxItem { padding-block: 1.5rem; border-top: 1px solid currentColor; }
+.demoInboxItem small { display: block; overflow-wrap: anywhere; margin-bottom: 1rem; }
+.demoInboxItem h2 { margin-top: 0; }
+
+.staffItemResponse { display: grid; gap: .75rem; margin-block: 1.5rem; }
+.staffItemResponse select { max-width: 100%; min-height: 2.75rem; font: inherit; }
+
+/* Staff workflows use compact sections rather than the portal welcome hero. */
+.staffWorkspacePage { display: grid; gap: 24px; }
+.staffWorkspacePage .portalHeading { padding-block: 16px 24px; border-bottom: 1px solid var(--intro-line); }
+.staffWorkspacePage .portalHeading h1 { margin: 12px 0 16px; font-size: clamp(32px, 5vw, 52px); line-height: 1.2; }
+.staffWorkspacePage p { line-height: 1.7; margin-block: 8px; }
+.staffApprovalState { display: grid; gap: 12px; padding: 24px; border: 1px solid var(--intro-line); }
+.staffApprovalState h2 { margin: 0; }
+.staffApprovalState p { max-width: 70ch; }
+.staffWorkspacePage .button { width: fit-content; min-height: 48px; padding: 12px 24px; }
+.staffWorkspacePage .authForm { margin: 0; width: min(480px, 100%); }
+.staffWorkspacePage label { display: grid; gap: 8px; }
+.staffWorkspacePage select { min-height: 48px; padding: 10px 14px; color: var(--intro-ink); background: var(--intro-bg); border: 1px solid var(--intro-line); max-width: 100%; }
+.staffWorkspacePage .portalPrivacyNote { color: var(--muted); border-top: 1px solid var(--intro-line); padding-top: 24px; }
+
+/* Staff enrollment uses the existing auth form and theme tokens. */
+.staffEnrollment { width: 100%; max-width: 720px; margin: 24px 0; }
+.staffEnrollmentActions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.staffEnrollment .patientAccountChecks { display: grid; gap: 12px; }
+.staffEnrollment .patientAccountChecks label, .staffProofConsent { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 8px; }
+.staffEnrollment .patientAccountChecks input, .staffProofConsent input { width: auto; flex-shrink: 0; }
+.staffEnrollment a { text-underline-offset: 3px; }
+.staffEnrollment > [role="status"], .staffEnrollment > [role="alert"] { overflow-wrap: anywhere; }
+
+.emailVerificationPage { display: grid; place-items: center; min-height: 68vh; padding-block: 52px; }
+.emailVerificationPanel { width: min(100%, 660px); padding: clamp(24px, 5vw, 56px); border: 1px solid var(--border); border-radius: var(--r-xl); background: var(--surface); text-align: center; }
+.emailVerificationPanel .eyebrow { color: var(--muted); font-size: 12px; letter-spacing: .12em; }
+.emailVerificationSymbol { display: grid; place-items: center; width: 88px; height: 88px; margin: 28px auto; border-radius: 50%; color: var(--accent-text); background: var(--surface-accent); font-size: 36px; font-weight: 700; }
+.emailVerification-confirmed .emailVerificationSymbol { color: var(--success); background: var(--surface-success); animation: emailVerifiedIn .35s ease-out both; }
+.emailVerificationSymbol svg { width: 48px; height: 48px; }
+.emailVerificationPanel h1 { margin: 0; color: var(--text-primary); font-size: clamp(25px, 4vw, 36px); line-height: 1.4; letter-spacing: -.04em; word-break: keep-all; overflow-wrap: anywhere; outline-offset: 5px; }
+.emailVerificationDescription { color: var(--muted); line-height: 1.8; margin: 20px auto 28px; max-width: 44ch; word-break: keep-all; overflow-wrap: anywhere; }
+.emailVerificationSteps { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; padding: 0; margin: 24px 0; list-style: none; color: var(--muted); font-size: 13px; }
+.emailVerificationSteps [aria-current="step"] { color: var(--accent-text); font-weight: 800; }
+.emailVerificationActions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.emailVerificationActions .button { min-height: 48px; white-space: normal; }
+.emailVerificationNote { color: var(--muted); font-size: 13px; line-height: 1.7; }
+.emailVerificationHome { display: inline-block; padding: 12px; margin-top: 16px; color: var(--muted); text-decoration: underline; text-underline-offset: 4px; }
+.emailVerificationSpinner { width: 34px; height: 34px; border: 3px solid var(--border); border-top-color: var(--accent-text); border-radius: 50%; animation: emailVerificationSpin 1s linear infinite; }
+@keyframes emailVerificationSpin { to { transform: rotate(360deg); } }
+@keyframes emailVerifiedIn { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .emailVerificationSpinner, .emailVerification-confirmed .emailVerificationSymbol { animation: none; } }
+
+.staffQueueSummary { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0; padding: 20px; border-radius: var(--r-lg); background: var(--surface-accent); color: var(--text-primary); }
+.staffQueueFilters { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; }
+.staffQueueFilters [aria-pressed="true"] { background: var(--accent); color: var(--on-band); }
+.staffQuickResponse { margin: 16px 0; padding: 16px; min-width: 0; border: 1px solid var(--border); border-radius: var(--r-md); }
+.staffQuickResponse legend { padding-inline: 6px; max-width: 100%; color: var(--text-primary); font-weight: 700; overflow-wrap: anywhere; }
+.staffQuickResponse [role="group"] { display: flex; flex-wrap: wrap; gap: 8px; }
+.staffResponseChoice { min-height: 48px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--r-sm); color: var(--text-primary); background: var(--surface); font: inherit; cursor: pointer; }
+.staffResponseChoice[aria-pressed="true"] { background: var(--accent); color: var(--on-band); border-color: var(--accent); }
+.staffResponseChoice:disabled { opacity: .55; cursor: not-allowed; }
+.staffInquiryMeta, .staffSelectionCount { color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+.inquiryOwnerActions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.inquiryOwnerActions p { flex-basis: 100%; }

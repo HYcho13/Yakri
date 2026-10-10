@@ -1,0 +1,17 @@
+.claimApplication { max-width:960px; margin:40px auto; padding:24px; }
+.claimApplication header { margin-bottom:32px; }
+.claimApplication h1 { font-size:clamp(1.8rem,3vw,2.6rem); margin-block:12px; }
+.claimApplication header p:last-child,.claimHint { color:var(--muted); line-height:1.7; }
+.claimApplication fieldset { border:1px solid var(--border); border-radius:20px; padding:24px; margin:24px 0; background:var(--surface); }
+.claimApplication legend { color:var(--accent); padding:0 8px; font-size:1rem; font-weight:700; }
+.claimFormGrid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.claimApplication label { display:grid; gap:10px; font-size:.9rem; }
+.claimApplication input:not([type=checkbox]),.claimApplication textarea { width:100%; min-height:48px; border:1px solid var(--border); border-radius:10px; color:inherit; background:var(--canvas); padding:12px; font:inherit; box-sizing:border-box; }
+.claimApplication small { color:var(--muted); font-size:.75rem; line-height:1.6; }
+.claimApplication .claimConsent { display:flex; align-items:flex-start; gap:12px; padding:16px; background:var(--surface-accent); border-radius:12px; margin:20px 0; line-height:1.6; }
+.claimConsent input { accent-color:var(--accent); width:18px; height:18px; flex:none; margin-top:3px; }
+.claimUpload { padding:16px; border:1px dashed var(--border); border-radius:12px; }
+.claimApplication textarea { min-height:90px; resize:vertical; }
+.claimSubmit { display:flex; align-items:center; justify-content:space-between; gap:20px; margin-block:24px; }
+.claimSubmit p { color:var(--muted); font-size:.85rem; line-height:1.6; }
+@media(max-width:650px){.claimApplication{padding:16px;}.claimFormGrid{grid-template-columns:1fr;}.claimApplication fieldset{padding:16px;}.claimSubmit{flex-direction:column;align-items:stretch;}}

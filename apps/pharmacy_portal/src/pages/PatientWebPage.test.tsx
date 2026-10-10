@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { PatientAccount, PatientAccountRepository } from '../features/patient/patientAccountRepository';
 import type {
   MedicineResult,
   NearbyPharmacy,
@@ -14,6 +15,19 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
+
+
+function acceptedAccountRepository(overrides: Partial<PatientAccountRepository> = {}): PatientAccountRepository {
+  return {
+    currentUser: async () => ({ id: 'member-1', email: 'member@example.test' }),
+    watchAuth: () => () => {},
+    displayName: async () => '',
+    hasMedicationSyncConsent: async () => false,
+    hasRequiredAgreements: async () => true,
+    legalUrl: () => '#',
+    ...overrides,
+  } as PatientAccountRepository;
+}
 
 const TYLENOL: MedicineResult = {
   productCode: '641900012',
@@ -100,7 +114,7 @@ function stubGeolocationFailure(code: number) {
 }
 
 async function searchSelectAndLocate() {
-  fireEvent.change(screen.getByLabelText('처방전에서 확인한 약품명'), {
+  fireEvent.change(await screen.findByLabelText('처방전에서 확인한 약품명'), {
     target: { value: '타이레놀' },
   });
   fireEvent.click(screen.getByRole('button', { name: '약품 찾기' }));
@@ -109,14 +123,111 @@ async function searchSelectAndLocate() {
 }
 
 describe('PatientWebPage', () => {
+  it('비로그인 상태에서는 기존 계정 영역만 표시하고 검색을 숨긴다', async () => {
+    const accountRepository = {
+      currentUser: async () => null,
+      watchAuth: () => () => {},
+      legalUrl: () => '#',
+    } as unknown as PatientAccountRepository;
+    render(<PatientWebPage accountRepository={accountRepository} repository={new FakePatientRepository()} />);
+
+    expect(await screen.findByLabelText('이메일')).toBeTruthy();
+    expect(screen.queryByLabelText('처방전에서 확인한 약품명')).toBeNull();
+    expect(screen.getByRole('heading', { name: '내 계정' }).closest('details')).toBeNull();
+    expect(screen.queryByRole('button', { name: /비회원으로 찾기/ })).toBeNull();
+
+  });
+
+  it('동의 조회와 저장이 완료되기 전에는 검색을 숨기고 저장 후에만 연다', async () => {
+    let resolveAgreement: (accepted: boolean) => void = () => {};
+    let resolveSave: () => void = () => {};
+    const agreements = vi.fn().mockImplementationOnce(() => new Promise<boolean>((resolve) => { resolveAgreement = resolve; })).mockResolvedValue(true);
+    const save = vi.fn(() => new Promise<void>((resolve) => { resolveSave = resolve; }));
+    render(<PatientWebPage repository={new FakePatientRepository()} accountRepository={acceptedAccountRepository({ hasRequiredAgreements: agreements, acceptRequiredAgreements: save })} />);
+    expect(await screen.findByText('member@example.test')).toBeTruthy();
+    expect(screen.queryByLabelText('처방전에서 확인한 약품명')).toBeNull();
+    await act(async () => { resolveAgreement(false); });
+    fireEvent.click(screen.getByLabelText('서비스 이용약관 동의 (필수)'));
+    fireEvent.click(screen.getByLabelText('개인정보 처리방침 동의 (필수)'));
+    expect(screen.queryByLabelText('처방전에서 확인한 약품명')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '동의하고 계속' }));
+    expect(save).toHaveBeenCalledOnce();
+    expect(screen.queryByLabelText('처방전에서 확인한 약품명')).toBeNull();
+    await act(async () => { resolveSave(); });
+    expect(await screen.findByLabelText('처방전에서 확인한 약품명')).toBeTruthy();
+    expect(agreements).toHaveBeenCalledTimes(2);
+  });
+
+  it('동의 조회 실패 시 검색을 열지 않고 재시도한다', async () => {
+    const agreements = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(true);
+    render(<PatientWebPage repository={new FakePatientRepository()} accountRepository={acceptedAccountRepository({ hasRequiredAgreements: agreements })} />);
+    fireEvent.click(await screen.findByRole('button', { name: '동의 내역 다시 확인' }));
+    expect(screen.queryByLabelText('처방전에서 확인한 약품명')).toBeNull();
+    expect(await screen.findByLabelText('처방전에서 확인한 약품명')).toBeTruthy();
+  });
+
+  it('동의 저장 실패 시 검색을 열지 않는다', async () => {
+    const save = vi.fn().mockRejectedValue(new Error('offline'));
+    render(<PatientWebPage repository={new FakePatientRepository()} accountRepository={acceptedAccountRepository({ hasRequiredAgreements: async () => false, acceptRequiredAgreements: save })} />);
+    fireEvent.click(await screen.findByLabelText('서비스 이용약관 동의 (필수)'));
+    fireEvent.click(screen.getByLabelText('개인정보 처리방침 동의 (필수)'));
+    fireEvent.click(screen.getByRole('button', { name: '동의하고 계속' }));
+    expect(await screen.findByText('동의 상태를 저장하지 못했어요. 다시 시도해 주세요.')).toBeTruthy();
+    expect(screen.queryByLabelText('처방전에서 확인한 약품명')).toBeNull();
+  });
+
+  it('로그아웃과 계정 변경 시 검색과 이전 결과를 숨기며 지연 동의 응답을 무시한다', async () => {
+    let listener: (user: PatientAccount | null) => void = () => {};
+    let resolveAgreement: (accepted: boolean) => void = () => {};
+    const agreements = vi.fn().mockResolvedValueOnce(true).mockImplementationOnce(() => new Promise<boolean>((resolve) => { resolveAgreement = resolve; }));
+    render(<PatientWebPage repository={new FakePatientRepository()} accountRepository={acceptedAccountRepository({ watchAuth: (callback) => { listener = callback; return () => {}; }, hasRequiredAgreements: agreements })} />);
+    fireEvent.change(await screen.findByLabelText('처방전에서 확인한 약품명'), { target: { value: '타이레놀' } });
+    fireEvent.click(screen.getByRole('button', { name: '약품 찾기' }));
+    expect(await screen.findByRole('button', { name: '선택' })).toBeTruthy();
+    await act(async () => { listener({ id: 'new-user', email: 'new@example.test' }); });
+    expect(screen.queryByLabelText('처방전에서 확인한 약품명')).toBeNull();
+    expect(screen.queryByRole('button', { name: '선택' })).toBeNull();
+    await act(async () => { listener(null); resolveAgreement(true); });
+    expect(screen.getByLabelText('이메일')).toBeTruthy();
+    expect(screen.queryByLabelText('처방전에서 확인한 약품명')).toBeNull();
+  });
+
+  it('이미 로그인한 사용자는 검색 화면으로 바로 들어간다', async () => {
+    const user: PatientAccount = { id: 'user-1', email: 'member@example.com' };
+    const accountRepository = {
+      currentUser: async () => user,
+      watchAuth: () => () => {},
+      legalUrl: () => '#',
+      displayName: async () => '',
+      hasMedicationSyncConsent: async () => false,
+      hasRequiredAgreements: async () => true,
+    } as unknown as PatientAccountRepository;
+    render(<PatientWebPage accountRepository={accountRepository} repository={new FakePatientRepository()} />);
+
+    expect(await screen.findByLabelText('처방전에서 확인한 약품명')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /비회원으로 찾기/ })).toBeNull();
+  });
+
+  it('기존 히어로 오른쪽에 안내 두 문단과 초기 검색 결과 영역을 표시한다', async () => {
+    render(<PatientWebPage accountRepository={acceptedAccountRepository()} repository={new FakePatientRepository()} />);
+    expect(await screen.findByLabelText('처방전에서 확인한 약품명')).toBeTruthy();
+    expect(screen.getByText('직접 검색')).toBeTruthy();
+    expect(screen.getByText('검색 결과가 여기에 표시됩니다')).toBeTruthy();
+    const notice = screen.getByText('약품 검색에는 공식 의약품 데이터를 사용합니다.').parentElement!;
+    expect(notice.parentElement?.className).toBe('productHeroBody');
+    expect(notice.querySelectorAll('p').length).toBe(2);
+    expect(notice.previousElementSibling?.tagName).toBe('H1');
+    expect(screen.getByText('주변 약국은 시연용 목록이에요')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /처방전으로 찾기/ })).toBeNull();
+  });
   it('뒤에 추가 괄호가 있는 규격도 약 이름 아래로 분리한다', async () => {
     const medicine = {
       ...TYLENOL,
       displayName: '어린이타이레놀현탁액(아세트아미노펜)_(16g/500mL)(무색소)',
     };
-    render(<PatientWebPage repository={new FakePatientRepository(NEARBY, medicine)} />);
+    render(<PatientWebPage accountRepository={acceptedAccountRepository()} repository={new FakePatientRepository(NEARBY, medicine)} />);
 
-    fireEvent.change(screen.getByLabelText('처방전에서 확인한 약품명'), {
+    fireEvent.change(await screen.findByLabelText('처방전에서 확인한 약품명'), {
       target: { value: '타이레놀' },
     });
     fireEvent.click(screen.getByRole('button', { name: '약품 찾기' }));
@@ -129,7 +240,7 @@ describe('PatientWebPage', () => {
   it('약품을 고른 뒤 위치를 허용하면 주변 약국을 서버 순서 그대로 보여준다', async () => {
     stubGeolocationSuccess(37.4979, 127.0276);
     const repository = new FakePatientRepository();
-    render(<PatientWebPage repository={repository} />);
+    render(<PatientWebPage accountRepository={acceptedAccountRepository()} repository={repository} />);
 
     await searchSelectAndLocate();
 
@@ -151,7 +262,7 @@ describe('PatientWebPage', () => {
 
   it('거리는 1km를 기준으로 m와 km 표기를 나눈다', async () => {
     stubGeolocationSuccess(37.4979, 127.0276);
-    render(<PatientWebPage repository={new FakePatientRepository()} />);
+    render(<PatientWebPage accountRepository={acceptedAccountRepository()} repository={new FakePatientRepository()} />);
 
     await searchSelectAndLocate();
 
@@ -161,17 +272,18 @@ describe('PatientWebPage', () => {
 
   it('전화번호가 있는 약국만 전화 링크를 건다', async () => {
     stubGeolocationSuccess(37.4979, 127.0276);
-    render(<PatientWebPage repository={new FakePatientRepository()} />);
+    render(<PatientWebPage accountRepository={acceptedAccountRepository()} repository={new FakePatientRepository()} />);
 
     await searchSelectAndLocate();
 
-    const links = await screen.findAllByRole('link');
-    expect(links.map((link) => link.getAttribute('href'))).toEqual(['tel:02-555-1234']);
+    await screen.findByRole('link', { name: '02-555-1234' });
+    const links = screen.getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href')).filter((href) => href?.startsWith('tel:'))).toEqual(['tel:02-555-1234']);
   });
 
   it('참여 약국이 없으면 빈 상태를 보여준다', async () => {
     stubGeolocationSuccess(37.4979, 127.0276);
-    render(<PatientWebPage repository={new FakePatientRepository([])} />);
+    render(<PatientWebPage accountRepository={acceptedAccountRepository()} repository={new FakePatientRepository([])} />);
 
     await searchSelectAndLocate();
 
@@ -181,7 +293,7 @@ describe('PatientWebPage', () => {
   it('위치 권한이 거부되면 사유를 설명하고 재시도를 제공한다', async () => {
     stubGeolocationFailure(1);
     const repository = new FakePatientRepository();
-    render(<PatientWebPage repository={repository} />);
+    render(<PatientWebPage accountRepository={acceptedAccountRepository()} repository={repository} />);
 
     await searchSelectAndLocate();
 
@@ -192,7 +304,7 @@ describe('PatientWebPage', () => {
 
   it('위치 확보 실패는 권한 거부와 다른 안내를 보여준다', async () => {
     stubGeolocationFailure(3);
-    render(<PatientWebPage repository={new FakePatientRepository()} />);
+    render(<PatientWebPage accountRepository={acceptedAccountRepository()} repository={new FakePatientRepository()} />);
 
     await searchSelectAndLocate();
 
@@ -202,7 +314,7 @@ describe('PatientWebPage', () => {
   it('위치를 거부해도 지역을 골라 약국을 찾을 수 있다', async () => {
     stubGeolocationFailure(1);
     const repository = new FakePatientRepository();
-    render(<PatientWebPage repository={repository} />);
+    render(<PatientWebPage accountRepository={acceptedAccountRepository()} repository={repository} />);
 
     await searchSelectAndLocate();
     expect(await screen.findByText(/위치 권한이 거부됐어요/)).toBeTruthy();
@@ -222,7 +334,7 @@ describe('PatientWebPage', () => {
 
   it('지역 기준일 때 거리 기준이 내 위치가 아님을 알린다', async () => {
     stubGeolocationFailure(1);
-    render(<PatientWebPage repository={new FakePatientRepository()} />);
+    render(<PatientWebPage accountRepository={acceptedAccountRepository()} repository={new FakePatientRepository()} />);
 
     await searchSelectAndLocate();
     fireEvent.click(await screen.findByRole('button', { name: '지역 목록 불러오기' }));
@@ -235,9 +347,9 @@ describe('PatientWebPage', () => {
 
   it('두 글자 이상 입력하면 추천 목록을 띄우고 선택하면 바로 반영한다', async () => {
     stubGeolocationSuccess(37.4979, 127.0276);
-    render(<PatientWebPage repository={new FakePatientRepository()} />);
+    render(<PatientWebPage accountRepository={acceptedAccountRepository()} repository={new FakePatientRepository()} />);
 
-    fireEvent.change(screen.getByLabelText('처방전에서 확인한 약품명'), {
+    fireEvent.change(await screen.findByLabelText('처방전에서 확인한 약품명'), {
       target: { value: '타이레놀' },
     });
 
@@ -250,9 +362,9 @@ describe('PatientWebPage', () => {
   it('한 글자만 입력하면 추천을 조회하지 않는다', async () => {
     stubGeolocationSuccess(37.4979, 127.0276);
     const repository = new FakePatientRepository();
-    render(<PatientWebPage repository={repository} />);
+    render(<PatientWebPage accountRepository={acceptedAccountRepository()} repository={repository} />);
 
-    fireEvent.change(screen.getByLabelText('처방전에서 확인한 약품명'), { target: { value: '타' } });
+    fireEvent.change(await screen.findByLabelText('처방전에서 확인한 약품명'), { target: { value: '타' } });
 
     await new Promise((resolve) => setTimeout(resolve, 400));
     expect(repository.searchCalls).toEqual([]);
@@ -262,13 +374,29 @@ describe('PatientWebPage', () => {
   it('한글 조합 중에는 추천을 조회하지 않는다', async () => {
     stubGeolocationSuccess(37.4979, 127.0276);
     const repository = new FakePatientRepository();
-    render(<PatientWebPage repository={repository} />);
+    render(<PatientWebPage accountRepository={acceptedAccountRepository()} repository={repository} />);
 
-    const input = screen.getByLabelText('처방전에서 확인한 약품명');
+    const input = await screen.findByLabelText('처방전에서 확인한 약품명');
     fireEvent.compositionStart(input);
     fireEvent.change(input, { target: { value: '타이렐' } });
 
     await new Promise((resolve) => setTimeout(resolve, 400));
     expect(repository.searchCalls).toEqual([]);
   });
+});
+
+it('nearby home searches by region without selecting a medicine or requesting GPS', async () => {
+  const repo=new FakePatientRepository();const gps=vi.fn();
+  vi.stubGlobal('navigator',{geolocation:{getCurrentPosition:gps}});
+  render(<PatientWebPage nearbyOnly repository={repo} accountRepository={acceptedAccountRepository()}/>);
+  fireEvent.click(await screen.findByRole('button',{name:'위치 없이 지역으로 찾기'}));
+  fireEvent.change(await screen.findByLabelText('지역 선택'),{target:{value:'서울특별시 강남구'}});
+  await screen.findByText('역삼온누리약국');
+  expect(repo.searchCalls).toEqual([]);expect(repo.listCalls).toHaveLength(1);
+  expect(gps).not.toHaveBeenCalled();
+});
+it('nearby home keeps search unavailable before account and agreement access', async () => {
+  render(<PatientWebPage nearbyOnly repository={new FakePatientRepository()} accountRepository={acceptedAccountRepository({currentUser:async()=>null})}/>);
+  await screen.findByLabelText('이메일');
+  expect(screen.queryByRole('button',{name:'내 위치 사용하기'})).toBeNull();
 });

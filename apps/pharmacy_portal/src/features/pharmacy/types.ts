@@ -20,6 +20,14 @@ export type PharmacyMembership = {
 export type PharmacyClaimRequestDraft = {
   pharmacyName: string;
   address: string;
+  applicantName?: string;
+  businessNumber?: string;
+  licenseNumber?: string;
+  birthDate?: string;
+  birthConsent?: boolean;
+  collectionConsent?: boolean;
+  licenseObject?: string;
+  affiliationObject?: string;
   phoneNumber?: string;
   note?: string;
 };
@@ -30,6 +38,10 @@ export type PharmacyClaimRequest = {
   pharmacyName: string;
   status: PharmacyClaimRequestStatus;
   createdAt: string;
+  address?: string;
+  proofComplete?: boolean;
+  projectApproved?: boolean;
+  reviewNote?:string|null;reviewVersion?:number;
 };
 
 export type PharmacyInquiryItem = {

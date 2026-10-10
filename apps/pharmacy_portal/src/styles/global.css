@@ -20,6 +20,7 @@
   --on-band-accent: #8ce4c6;
 
   /* 모서리 둥글기 — design/tokens/tokens.json 의 radius 와 1:1. 앱의 YakriRadius 와 같은 값. */
+  --brand-letter-spacing: .015em;
   --r-sm: 8px;
   --r-md: 14px;
   --r-lg: 20px;
@@ -58,10 +59,9 @@
 }
 
 /* 단순 반전이 아니라 어두운 배경에서의 대비를 다시 맞춘 값이다. */
-@media (prefers-color-scheme: dark) {
-  /* 다크에서는 면끼리 밝기 차를 크게 줄 수 없다. 사다리를 넓히고 테두리를 강하게 해서
+/* 다크에서는 면끼리 밝기 차를 크게 줄 수 없다. 사다리를 넓히고 테두리를 강하게 해서
      라이트의 면 대비(14:1)가 만들던 구조 리듬을 대신한다. */
-  :root {
+  :root[data-theme="dark"] {
   --band: #345d50;
     --band-alt: #365d50;
     --canvas: #09151b;
@@ -87,7 +87,6 @@
     --danger: #ff7a85;
     --danger-solid: #b8392a;
     --info-text: #7fc4ee;
-  }
 }
 
 * { box-sizing: border-box; }
@@ -110,7 +109,8 @@ p { line-height: 1.65; }
   background: linear-gradient(150deg, var(--header-navy), var(--header-mid) 50%, var(--header-teal)); color: var(--on-band);
   box-shadow: 0 10px 35px rgba(6, 20, 38, .16);
 }
-.brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 900; letter-spacing: -.04em; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 900; letter-spacing: var(--brand-letter-spacing); }
+.brandMarkPicture { display: inline-flex; flex-shrink: 0; }
 .brandMark {
   width: 38px;
   height: 38px;

@@ -23,8 +23,8 @@
   color: var(--intro-ink);
   box-shadow: none;
 }
-.siteShell .brand { font-size: 24px; letter-spacing: -.07em; }
-.siteShell .brandMark { width: 30px; height: 30px; border-radius: 7px; box-shadow: none; }
+.siteShell .brand { min-width: 44px; min-height: 44px; justify-content: center; }
+.siteShell .brandMark { width: 40px; height: 40px; border-radius: 7px; box-shadow: none; }
 .siteShell .siteHeader nav { gap: clamp(12px, 2.4vw, 34px); }
 .siteShell .siteHeader nav a {
   padding: 8px 0;
@@ -263,9 +263,8 @@
 
 @media (max-width: 660px) {
   .siteShell .siteHeader { align-items: center; padding: 12px 16px; }
-  .siteShell .brand { gap: 6px; font-size: 19px; }
-  .siteShell .brand > span { display: inline; }
-  .siteShell .brandMark { width: 26px; height: 26px; }
+  .siteShell .brand { gap: 0; }
+  .siteShell .brandMark { width: 34px; height: 34px; }
   .siteShell .siteHeader nav { width: auto; gap: 10px; }
   .siteShell .siteHeader nav a { font-size: 10px; white-space: nowrap; }
   .introHero, .introProblem, .introProcess, .introPrinciples, .introFinal { padding-inline: 18px; }
@@ -303,21 +302,19 @@
 }
 
 @media (max-width: 370px) {
-  .siteShell .brand > span { display: none; }
   .siteShell .siteHeader nav a { font-size: 10px; }
   .introHero h1 { font-size: 9vw; }
 }
 
-@media (prefers-color-scheme: dark) {
-  .siteShell {
+:root[data-theme="dark"] .siteShell {
     --intro-ink: #eef7f2;
     --intro-line: #34504e;
     --intro-soft: #17382f;
     --intro-green: #91e4c5;
     --intro-dark: #0e2931;
   }
-  .introHeroMark span:last-child { background: #31564a; }
-}
+  :root[data-theme="dark"] .introHeroMark span:last-child { background: #31564a; }
+
 
 @media (prefers-reduced-motion: reduce) {
   .introTitleChar, .introHeroMark { animation: none; }
