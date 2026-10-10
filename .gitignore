@@ -1,4 +1,8 @@
 # secrets
+# Local API portal screenshots can contain authentication keys.
+/source/*.png
+!/source/YakRi_app_icon.png
+!/source/YakRi_app_icon_250kb.png
 .env
 .env.*
 !.env.example
@@ -39,6 +43,41 @@ coverage/
 tmp/
 scripts/medicine_catalog/data/
 scripts/medicine_catalog/output/
+
+# 약품 포장 사진 조사: 원본 이미지·다운로드 페이지·캐시·중간 산출물은 넣지 않고 자체 작성 코드와 보고서만 둔다
+/scripts/medicine_photos/package_audit/worker_*/*
+!/scripts/medicine_photos/package_audit/worker_*/*.py
+!/scripts/medicine_photos/package_audit/worker_*/*.cjs
+!/scripts/medicine_photos/package_audit/worker_*/*.mjs
+!/scripts/medicine_photos/package_audit/worker_*/*.js
+!/scripts/medicine_photos/package_audit/worker_*/*.swift
+!/scripts/medicine_photos/package_audit/worker_*/*.md
+/scripts/medicine_photos/package_audit/candidates.json
+/scripts/medicine_photos/package_audit/unique_candidates.json
+/scripts/medicine_photos/package_audit/coverage_items.csv
+/scripts/medicine_photos/package_audit/inventory.csv
+/scripts/medicine_photos/package_audit/provider_coverage_request.csv
+/scripts/medicine_photos/package_audit/easy_target_snapshot.json
+/scripts/medicine_photos/package_audit/page_checks.json
+/scripts/medicine_photos/package_audit/image_checks.json
+/scripts/medicine_photos/package_audit/identity_review_queue.json
+/scripts/medicine_photos/package_audit/manufacturer_search.json
+/scripts/medicine_photos/package_audit/service_product_codes.json
+/scripts/medicine_photos/package_audit/service_scope_review.json
+/scripts/medicine_photos/package_audit/target_item_seqs.json
+/scripts/medicine_photos/reports/*.csv
+
+# 스플래시 모션 시안 영상·프레임과 외부 참고 이미지
+/design/motion/yakri-splash/**/*.mp4
+/design/motion/yakri-splash/**/*.mov
+/design/motion/yakri-splash/frames/
+/design/motion/yakri-splash/saved-v2/
+/design/motion/yakri-splash/qa-*/
+/design/motion/yakri-splash/concepts/
+/design/motion/yakri-splash/references/
+
+# 외부 기관 배포 문서
+/source/*.docx
 
 # Claude 개인 세션 메모 (임시, 공유 문서 아님)
 /CLAUDE_SESSION_NOTES.md
