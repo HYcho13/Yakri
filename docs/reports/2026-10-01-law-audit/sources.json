@@ -1,0 +1,79 @@
+[
+  {
+    "law": "약사법",
+    "file_prefix": "law",
+    "version": "[시행 2026. 9. 11.] [법률 제21423호, 2026. 3. 10., 타법개정]",
+    "article_count": 216,
+    "source_url": "https://www.law.go.kr/LSW/lsInfoR.do?lsiSeq=283893&efYd=20260911&chrClsCd=010202&urlMode=lsInfoP&ancYnChk=0",
+    "raw_html_sha256": "7a47f32cca9165c5df40bc098afc22e0c795eeb385752aff8a1e07d572717ce1",
+    "main_text_sha256": "4afe52717a57cb48d53b6e1f651d5a5d926a5d5959766ea465e734e0ac438a94",
+    "captured_on": "2026-10-01 Asia/Seoul"
+  },
+  {
+    "law": "의료법",
+    "file_prefix": "medical",
+    "version": "[시행 2026. 9. 11.] [법률 제21423호, 2026. 3. 10., 타법개정]",
+    "article_count": 148,
+    "source_url": "https://www.law.go.kr/LSW/lsInfoR.do?lsiSeq=283899&efYd=20260911&chrClsCd=010202&urlMode=lsInfoP&ancYnChk=0",
+    "raw_html_sha256": "cc9ff2b2c7871e7fda8d84d9ebf7b8f09dc15205dcc8348684ab42df63e9b19e",
+    "main_text_sha256": "161fa90907999ab989096b29aab1c581538d500ff933423e98a9743d3a24354f",
+    "captured_on": "2026-10-01 Asia/Seoul"
+  },
+  {
+    "law": "약사법 시행령",
+    "file_prefix": "decree",
+    "version": "[시행 2026. 6. 21.] [대통령령 제36401호, 2026. 6. 9., 일부개정]",
+    "article_count": 83,
+    "source_url": "https://www.law.go.kr/LSW/lsInfoR.do?lsiSeq=286841&efYd=20260621&chrClsCd=010202&urlMode=lsInfoP&ancYnChk=0",
+    "raw_html_sha256": "07b25d3a6ae1022e09d243567644124b5cce9dc1ea34aec440d067ad1238909d",
+    "main_text_sha256": "3d85a6acc85f9b321443c37965f4c834f93e0b352011a0f8f5528705e5368de6",
+    "captured_on": "2026-10-01 Asia/Seoul"
+  },
+  {
+    "law": "약사법 시행규칙",
+    "file_prefix": "rules",
+    "version": "[시행 2026. 6. 21.] [보건복지부령 제1181호, 2026. 6. 19., 일부개정]",
+    "article_count": 90,
+    "source_url": "https://www.law.go.kr/LSW/lsInfoR.do?lsiSeq=287367&efYd=20260621&chrClsCd=010202&urlMode=lsInfoP&ancYnChk=0",
+    "raw_html_sha256": "99867e7da56145a406d82aaf442e837b4660565765f2e0bedf05bd9e2e2475e3",
+    "main_text_sha256": "3ac75ef3fab7b2080ede57c4eefdc4f28b3784783838c5048c28d38c2dada34e",
+    "captured_on": "2026-10-01 Asia/Seoul"
+  },
+  {
+    "law": "의약품 등의 안전에 관한 규칙",
+    "file_prefix": "safety",
+    "version": "[시행 2026. 3. 5.] [총리령 제2100호, 2026. 3. 5., 일부개정]",
+    "article_count": 162,
+    "source_url": "https://www.law.go.kr/LSW/lsInfoR.do?lsiSeq=284019&efYd=20260305&chrClsCd=010202&urlMode=lsInfoP&ancYnChk=0",
+    "raw_html_sha256": "8c5a56beb3039f99d3f48091187025a2b1acb6e72bce8ca8af0587b1ffef2ea9",
+    "main_text_sha256": "26d5573dcfd6b3d146d5e7b27efc53f6e9468c36bd4ce6ce0e8679631145b9c0",
+    "captured_on": "2026-10-01 Asia/Seoul"
+  },
+  {
+    "law": "의료법 시행령",
+    "file_prefix": "medical-decree",
+    "version": "[시행 2026. 2. 10.] [대통령령 제36083호, 2026. 2. 10., 일부개정]",
+    "article_count": 75,
+    "source_url": "https://www.law.go.kr/LSW/lsInfoR.do?lsiSeq=283151&efYd=20260210&chrClsCd=010202&urlMode=lsInfoP&ancYnChk=0",
+    "raw_html_sha256": "e4684d1912216ffd5b336cbbb6a0c475360b729af033e856356a27dc71ab438c",
+    "main_text_sha256": "4d75be97263aa6339821a4cc0407f205e71fb1c4e1f46a21ae745373a7136cc6",
+    "captured_on": "2026-10-01 Asia/Seoul"
+  },
+  {
+    "law": "의료법 시행규칙",
+    "file_prefix": "medical-rules",
+    "version": "[시행 2026. 6. 12.] [보건복지부령 제1177호, 2026. 6. 12., 일부개정]",
+    "article_count": 149,
+    "source_url": "https://www.law.go.kr/LSW/lsInfoR.do?lsiSeq=286963&efYd=20260612&chrClsCd=010202&urlMode=lsInfoP&ancYnChk=0",
+    "raw_html_sha256": "1f3cfe78325c2c5caa920eed4582ed6aca2f7aacfc8fd56d99bd0d769afc84a3",
+    "main_text_sha256": "d66bda65c5aaedb64be27994fb2a19951bc6acf76b409c9410c163311a7f18b4",
+    "captured_on": "2026-10-01 Asia/Seoul"
+  },
+  {
+    "law": "의약품 등의 안전에 관한 규칙 별표 7",
+    "source_url": "https://www.law.go.kr/LSW/flDownload.do?gubun=&flSeq=162105271&bylClsCd=110201",
+    "pages": 2,
+    "pdf_sha256": "184ab7c5748c607c15209639ffa932cdede50fc20c57cb5e770555864b039376",
+    "captured_on": "2026-10-01 Asia/Seoul"
+  }
+]
