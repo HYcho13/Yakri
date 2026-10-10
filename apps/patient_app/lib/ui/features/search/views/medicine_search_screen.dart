@@ -1,3 +1,13 @@
+import 'package:yakri_patient/data/repositories/demo_inquiry_repository.dart';
+import 'package:yakri_patient/data/repositories/project_pharmacy_repository.dart';
+import 'package:yakri_patient/domain/models/pharmacy_inquiry_response.dart';
+import 'package:yakri_patient/ui/features/auth/inquiry_access_gate.dart';
+import 'package:yakri_patient/ui/features/search/views/demo_inquiry_screen.dart';
+import 'package:yakri_patient/ui/features/search/widgets/project_pharmacy_action.dart';
+import 'package:yakri_patient/ui/features/search/widgets/medicine_catalog_name.dart';
+import 'package:yakri_patient/domain/models/inquiry.dart';
+import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
+import 'package:yakri_patient/ui/core/widgets/medicine_photo_reference.dart';
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_app_bar.dart';
 import 'package:yakri_patient/data/repositories/agreement_repository.dart';
@@ -26,6 +36,7 @@ class MedicineSearchScreen extends StatefulWidget {
     required this.medicineCatalogRepository,
     super.key,
     this.initialMedicine,
+    this.selectionOnly = false,
     this.inquiryRepository,
     this.locationRepository,
   });
@@ -35,6 +46,7 @@ class MedicineSearchScreen extends StatefulWidget {
   final AgreementRepository agreementRepository;
   final MedicineCatalogRepository medicineCatalogRepository;
   final String? initialMedicine;
+  final bool selectionOnly;
   final InquiryRepository? inquiryRepository;
   final LocationRepository? locationRepository;
 
@@ -43,6 +55,8 @@ class MedicineSearchScreen extends StatefulWidget {
 }
 
 class _MedicineSearchScreenState extends State<MedicineSearchScreen> {
+  MedicineCatalogItem? _selectedMedicine;
+  String? _searchQueryBeforeSelection;
   late final TextEditingController _controller;
   late final MedicineCatalogSearchViewModel _catalogViewModel;
 
@@ -71,14 +85,30 @@ class _MedicineSearchScreenState extends State<MedicineSearchScreen> {
   }
 
   Future<void> _submit() async {
-    final medicine = _controller.text.trim();
-    if (medicine.isEmpty) return;
+    final medicine = _selectedMedicine;
+    if (medicine == null || _controller.text.trim() != medicine.displayName) {
+      await _catalogViewModel.retry(_controller.text);
+      return;
+    }
     FocusScope.of(context).unfocus();
 
+    if (widget.selectionOnly) {
+      Navigator.of(context).pop(medicine);
+      return;
+    }
     Navigator.of(context).push(
       YakriRoute<void>(
         builder: (_) => InquirySetupScreen(
-          medicineName: medicine,
+          medicineName: medicine.displayName,
+          medicineItems: [
+            InquiryMedicineItem(
+              displayName: medicine.displayName,
+              productCode: medicine.productCode,
+              ingredientCode: medicine.ingredientCode,
+              dosageForm: medicine.dosageForm,
+              strength: medicine.strength,
+            ),
+          ],
           repository: widget.repository,
           authRepository: widget.authRepository,
           agreementRepository: widget.agreementRepository,
@@ -89,7 +119,66 @@ class _MedicineSearchScreenState extends State<MedicineSearchScreen> {
     );
   }
 
+  Future<void> _projectInquiry(ProjectPharmacy pharmacy) async {
+    final medicine = _selectedMedicine;
+    final repository = widget.inquiryRepository;
+    if (medicine == null ||
+        repository is! ProjectPharmacyRepository ||
+        repository is! DemoInquiryRepository) {
+      return;
+    }
+    final allowed = await ensureInquiryAccess(
+      context: context,
+      authRepository: widget.authRepository,
+      agreementRepository: widget.agreementRepository,
+    );
+    if (!mounted || !allowed) return;
+    await Navigator.of(context).push(
+      YakriRoute<void>(
+        builder: (_) => DemoInquiryScreen(
+          repository: ProjectInquiryAdapter(
+            repository as ProjectPharmacyRepository,
+            repository as DemoInquiryRepository,
+          ),
+          projectPharmacy: true,
+          draft: InquiryDraft(
+            medicineItems: [
+              InquiryMedicineItem(
+                displayName: medicine.displayName,
+                productCode: medicine.productCode,
+              ),
+            ],
+            radiusMeters: 1000,
+            location: const EphemeralLocation(latitude: 0, longitude: 0),
+          ),
+          pharmacies: [
+            InquiryPharmacy(
+              id: pharmacy.id,
+              displayName: pharmacy.name,
+              address: '',
+              phoneNumber: null,
+              distanceMeters: 0,
+              latitude: 0,
+              longitude: 0,
+            ),
+          ],
+          initialPharmacyId: pharmacy.id,
+        ),
+      ),
+    );
+  }
+
   void _selectMedicine(MedicineCatalogItem medicine) {
+    if (medicine.productCode.trim().isEmpty ||
+        _catalogViewModel.stage != MedicineCatalogSearchStage.results ||
+        !_catalogViewModel.results.any(
+          (item) =>
+              item.productCode == medicine.productCode && item.displayName == medicine.displayName,
+        )) {
+      return;
+    }
+    _searchQueryBeforeSelection = _controller.text;
+    setState(() => _selectedMedicine = medicine);
     _controller.value = TextEditingValue(
       text: medicine.displayName,
       selection: TextSelection.collapsed(offset: medicine.displayName.length),
@@ -97,65 +186,140 @@ class _MedicineSearchScreenState extends State<MedicineSearchScreen> {
     FocusScope.of(context).unfocus();
   }
 
+  void _editSelection() {
+    final query = _searchQueryBeforeSelection ?? _controller.text;
+    setState(() => _selectedMedicine = null);
+    _controller.value = TextEditingValue(
+      text: query,
+      selection: TextSelection.collapsed(offset: query.length),
+    );
+    _catalogViewModel.queryChanged(query);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
+
     return Scaffold(
       appBar: YakriAppBar(context: context, title: const Text('약품명 확인')),
       body: SafeArea(
         bottom: false,
         child: AdaptiveBody(
           child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.only(top: 20, bottom: 24),
             children: [
-              const YakriPageHeading(
-                title: '약품명을 입력해 주세요',
-                description: '공식 의약품 정보에서 확인하고, 주변 약국에 문의할 수 있어요.',
+              YakriPageHeading(
+                title: _selectedMedicine == null ? '약품명을 입력해 주세요' : '선택한 약품을 확인해 주세요',
+                description: _selectedMedicine == null
+                    ? '공식 의약품 정보에서 확인하고, 주변 약국에 문의할 수 있어요.'
+                    : '제품명과 등록명 세부정보를 확인한 뒤 문의해 주세요.',
               ),
               const SizedBox(height: 26),
-              TextField(
-                key: const Key('medicine-name-field'),
-                controller: _controller,
-                autofocus: widget.initialMedicine == null,
-                textInputAction: TextInputAction.search,
-                onChanged: _catalogViewModel.queryChanged,
-                onSubmitted: (_) => _submit(),
-                decoration: const InputDecoration(
-                  labelText: '약품명',
-                  hintText: '예: 타이레놀정 500mg',
-                  prefixIcon: Icon(LucideIcons.pill),
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              AnimatedSize(
-                duration: YakriMotion.normal,
-                curve: Curves.easeOutCubic,
-                alignment: Alignment.topCenter,
-                child: AnimatedSwitcher(
-                  duration: YakriMotion.fast,
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeInCubic,
-                  layoutBuilder: (currentChild, previousChildren) => Stack(
-                    alignment: Alignment.topCenter,
-                    children: [...previousChildren, ?currentChild],
-                  ),
-                  child: _CatalogPanel(
-                    key: ValueKey(_catalogViewModel.stage),
-                    stage: _catalogViewModel.stage,
-                    results: _catalogViewModel.results,
-                    message: _catalogViewModel.message,
-                    onRetry: () => _catalogViewModel.retry(_controller.text),
-                    onSelected: _selectMedicine,
+              if (_selectedMedicine == null) ...[
+                TextField(
+                  minLines: 1,
+                  maxLines: 3,
+                  key: const Key('medicine-name-field'),
+                  controller: _controller,
+                  autofocus: widget.initialMedicine == null,
+                  textInputAction: TextInputAction.search,
+                  onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                  onChanged: (value) {
+                    setState(() => _selectedMedicine = null);
+                    _catalogViewModel.queryChanged(value);
+                  },
+                  onSubmitted: (_) => _submit(),
+                  decoration: const InputDecoration(
+                    labelText: '약품명',
+                    hintText: '예: 타이레놀정 500mg',
+                    prefixIcon: Icon(LucideIcons.pill),
+                    border: OutlineInputBorder(),
                   ),
                 ),
-              ),
+                const SizedBox(height: 12),
+                AnimatedSize(
+                  duration: YakriMotion.normal,
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: AnimatedSwitcher(
+                    duration: YakriMotion.fast,
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    layoutBuilder: (currentChild, previousChildren) => Stack(
+                      alignment: Alignment.topCenter,
+                      children: [...previousChildren, ?currentChild],
+                    ),
+                    child: _CatalogPanel(
+                      key: ValueKey(_catalogViewModel.stage),
+                      stage: _catalogViewModel.stage,
+                      results: _catalogViewModel.results,
+                      message: _catalogViewModel.message,
+                      onRetry: () => _catalogViewModel.retry(_controller.text),
+                      onSelected: _selectMedicine,
+                    ),
+                  ),
+                ),
+              ] else
+                Card(
+                  key: const Key('selected-medicine-card'),
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(LucideIcons.circleCheck, color: context.palette.accent, size: 18),
+                            const SizedBox(width: 8),
+                            const Expanded(child: Text('기준정보에서 선택한 약품')),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        MedicineCatalogName(registeredName: _selectedMedicine!.displayName),
+                        const SizedBox(height: 16),
+                        MedicinePhotoReference(
+                          name: _selectedMedicine!.displayName,
+                          productCode: _selectedMedicine!.productCode,
+                        ),
+                        const SizedBox(height: 12),
+                        if (_selectedMedicine!.ingredientName case final ingredient?)
+                          Text('성분: $ingredient'),
+                        if (_selectedMedicine!.strength case final strength?) Text('규격: $strength'),
+                        if (_selectedMedicine!.manufacturer case final manufacturer?)
+                          Text('제조사: $manufacturer'),
+                        const SizedBox(height: 12),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            key: const Key('edit-selected-medicine-button'),
+                            onPressed: YakriButtonHaptics.tap(_editSelection),
+                            icon: const Icon(LucideIcons.search),
+                            label: const Text('약품 다시 검색'),
+                          ),
+                        ),
+                        if (!widget.selectionOnly &&
+                            widget.inquiryRepository is ProjectPharmacyRepository)
+                          ProjectPharmacyAction(
+                            repository: widget.inquiryRepository as ProjectPharmacyRepository,
+                            onChoose: (p) => _projectInquiry(p),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
               const SizedBox(height: 18),
               const _PrivacyCard(),
             ],
           ),
         ),
       ),
-      bottomNavigationBar: _InquiryActionBar(onPressed: _submit),
+      bottomNavigationBar: keyboardVisible
+          ? null
+          : _InquiryActionBar(
+              onPressed: _selectedMedicine == null ? null : _submit,
+              label: widget.selectionOnly ? '이 약품으로 확인' : '주변 약국에 문의하기',
+            ),
     );
   }
 }
@@ -164,11 +328,12 @@ class _MedicineSearchScreenState extends State<MedicineSearchScreen> {
 ///
 /// 스크롤 중간에 두면 키보드에 가리거나 한 손 조작 시 엄지가 닿지 않는다
 /// (docs/AI_HANDOFF.md "Gemini 결과" 접근성 TOP 5의 4번 참고).
-/// Scaffold가 키보드 높이만큼 이 바를 밀어 올리므로 입력 중에도 가려지지 않는다.
+/// 키보드가 표시되는 동안 호출자가 숨겨 검색 결과의 세로 공간을 확보한다.
 class _InquiryActionBar extends StatelessWidget {
-  const _InquiryActionBar({required this.onPressed});
+  const _InquiryActionBar({required this.onPressed, required this.label});
 
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -195,9 +360,9 @@ class _InquiryActionBar extends StatelessWidget {
                       padding: EdgeInsets.symmetric(horizontal: horizontalPadding / 2),
                       child: FilledButton.icon(
                         key: const Key('start-inquiry-button'),
-                        onPressed: onPressed,
+                        onPressed: YakriButtonHaptics.tap(onPressed),
                         icon: const Icon(LucideIcons.send),
-                        label: const Text('주변 약국에 문의하기'),
+                        label: Text(label),
                       ),
                     ),
                   ),
@@ -234,7 +399,7 @@ class _CatalogPanel extends StatelessWidget {
       MedicineCatalogSearchStage.loading => const _SearchLoading(),
       MedicineCatalogSearchStage.empty => const _SearchMessage(
         icon: LucideIcons.searchX,
-        message: '일치하는 기준정보가 없어요. 제품명을 다시 확인하거나 입력한 이름으로 계속해 주세요.',
+        message: '일치하는 약품 기준정보가 없어요. 제품명을 다시 확인해 주세요. 검색 결과에서 약품을 선택해야 문의할 수 있어요.',
       ),
       MedicineCatalogSearchStage.failed => _SearchMessage(
         icon: LucideIcons.cloudOff,
@@ -317,7 +482,7 @@ class _SearchMessage extends StatelessWidget {
           ),
           if (actionLabel case final label?) ...[
             const SizedBox(width: 8),
-            TextButton(onPressed: onAction, child: Text(label)),
+            TextButton(onPressed: YakriButtonHaptics.tap(onAction), child: Text(label)),
           ],
         ],
       ),
@@ -379,8 +544,9 @@ class _CatalogResultTile extends StatelessWidget {
       button: true,
       label: '${medicine.displayName}, 선택',
       child: InkWell(
+        enableFeedback: false,
         key: Key('medicine-catalog-${medicine.productCode}'),
-        onTap: onTap,
+        onTap: YakriButtonHaptics.tap(onTap),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           child: Row(
@@ -403,16 +569,16 @@ class _CatalogResultTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      medicine.displayName,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    MedicineCatalogName(registeredName: medicine.displayName),
+                    MedicinePhotoReference(
+                      name: medicine.displayName,
+                      productCode: medicine.productCode,
                     ),
                     if (medicine.supportingLabel.isNotEmpty) ...[
                       const SizedBox(height: 3),
                       Text(
                         medicine.supportingLabel,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+
                         style: TextStyle(
                           color: context.palette.textSecondary,
                           fontSize: 13,

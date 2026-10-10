@@ -1,4 +1,13 @@
+import 'package:yakri_patient/l10n/app_localizations.dart';
+import 'package:yakri_patient/ui/core/localization/app_language_controller.dart';
+import 'package:yakri_patient/data/repositories/app_language_repository.dart';
+import 'package:yakri_patient/data/repositories/staff_account_repository.dart';
+import 'package:yakri_patient/ui/features/pharmacy/views/staff_account_gate.dart';
+import 'package:yakri_patient/ui/core/widgets/yakri_content_switcher.dart';
+
 import 'dart:async';
+
+import 'package:yakri_patient/data/repositories/symptom_search_repository.dart';
 
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/data/repositories/agreement_repository.dart';
@@ -12,6 +21,7 @@ import 'package:yakri_patient/data/repositories/saved_medicine_repository.dart';
 import 'package:yakri_patient/data/repositories/service_scope_repository.dart';
 import 'package:yakri_patient/domain/models/auth_user.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_theme.dart';
+import 'package:yakri_patient/ui/core/theme/yakri_motion.dart';
 import 'package:yakri_patient/ui/features/auth/views/auth_screen.dart';
 import 'package:yakri_patient/ui/features/home/views/home_screen.dart';
 import 'package:yakri_patient/ui/features/onboarding/views/onboarding_screen.dart';
@@ -31,6 +41,8 @@ class YakriApp extends StatelessWidget {
     this.serviceScopeRepository,
     this.showSplash = true,
     this.showOnboarding,
+    this.symptomSearchRepository,
+    this.languageController,
   });
 
   final AuthRepository authRepository;
@@ -44,35 +56,46 @@ class YakriApp extends StatelessWidget {
   final ServiceScopeRepository? serviceScopeRepository;
   final bool showSplash;
   final bool? showOnboarding;
+  final SymptomSearchRepository? symptomSearchRepository;
+
+  final AppLanguageController? languageController;
 
   @override
-  Widget build(BuildContext context) {
-    // 상태바 아이콘은 실제로 그려질 배경 밝기를 따라야 읽힌다.
-    final isDark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
-    return AnnotatedRegion(
-      value: isDark ? YakriTheme.darkSystemOverlay : YakriTheme.lightSystemOverlay,
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'YakRi',
-        theme: YakriTheme.light,
-        darkTheme: YakriTheme.dark,
-        themeMode: ThemeMode.system,
-        home: _LaunchGate(
-          authRepository: authRepository,
-          agreementRepository: agreementRepository,
-          medicineCatalogRepository: medicineCatalogRepository,
-          onboardingRepository: onboardingRepository,
-          inquiryRepository: inquiryRepository,
-          locationRepository: locationRepository,
-          prescriptionOcrRepository: prescriptionOcrRepository,
-          savedMedicineRepository: savedMedicineRepository,
-          serviceScopeRepository: serviceScopeRepository,
-          showSplash: showSplash,
-          showOnboarding: showOnboarding,
+  Widget build(BuildContext context) => _LanguageRoot(
+    controller: languageController,
+    builder: (controller) {
+      // 상태바 아이콘은 실제로 그려질 배경 밝기를 따라야 읽힌다.
+      final isDark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+      return AnnotatedRegion(
+        value: isDark ? YakriTheme.darkSystemOverlay : YakriTheme.lightSystemOverlay,
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          onGenerateTitle: (context) => AppLocalizations.of(context)!.appName,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: controller.locale,
+          localeResolutionCallback: (device, supported) => AppLanguageController.resolve(device),
+          theme: YakriTheme.light,
+          darkTheme: YakriTheme.dark,
+          themeMode: ThemeMode.system,
+          home: _LaunchGate(
+            authRepository: authRepository,
+            agreementRepository: agreementRepository,
+            medicineCatalogRepository: medicineCatalogRepository,
+            onboardingRepository: onboardingRepository,
+            inquiryRepository: inquiryRepository,
+            locationRepository: locationRepository,
+            prescriptionOcrRepository: prescriptionOcrRepository,
+            savedMedicineRepository: savedMedicineRepository,
+            serviceScopeRepository: serviceScopeRepository,
+            showSplash: showSplash,
+            showOnboarding: showOnboarding,
+            symptomSearchRepository: symptomSearchRepository,
+          ),
         ),
-      ),
-    );
-  }
+      );
+    },
+  );
 }
 
 class _LaunchGate extends StatefulWidget {
@@ -88,6 +111,7 @@ class _LaunchGate extends StatefulWidget {
     required this.prescriptionOcrRepository,
     required this.savedMedicineRepository,
     required this.serviceScopeRepository,
+    required this.symptomSearchRepository,
   });
 
   final AuthRepository authRepository;
@@ -101,6 +125,7 @@ class _LaunchGate extends StatefulWidget {
   final PrescriptionOcrRepository? prescriptionOcrRepository;
   final SavedMedicineRepository? savedMedicineRepository;
   final ServiceScopeRepository? serviceScopeRepository;
+  final SymptomSearchRepository? symptomSearchRepository;
 
   @override
   State<_LaunchGate> createState() => _LaunchGateState();
@@ -108,6 +133,7 @@ class _LaunchGate extends StatefulWidget {
 
 class _LaunchGateState extends State<_LaunchGate> {
   late _LaunchStage _stage = widget.showSplash ? _LaunchStage.splash : _stageAfterSplashOverride();
+  bool _enteredFromAuth = false;
   StreamSubscription<AuthUser?>? _authSubscription;
 
   @override
@@ -150,8 +176,66 @@ class _LaunchGateState extends State<_LaunchGate> {
     );
   }
 
+  Widget _withStaffAccount(Widget child) {
+    final repository = widget.authRepository;
+    if (repository is! StaffAccountProvider) return child;
+    return StaffAccountGate(
+      key: ValueKey(repository.currentUser?.id),
+      repository: (repository as StaffAccountProvider).staffAccounts,
+      authRepository: repository,
+      agreementRepository: widget.agreementRepository,
+      child: child,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_stage == _LaunchStage.ready) {
+      final reduceMotion = MediaQuery.disableAnimationsOf(context);
+      final isAuthenticated = widget.authRepository.currentUser != null;
+      return AnimatedSwitcher(
+        key: const Key('auth-home-transition'),
+        duration: reduceMotion || !isAuthenticated ? Duration.zero : YakriMotion.routeTotal,
+        reverseDuration: reduceMotion || !isAuthenticated ? Duration.zero : YakriMotion.routeTotal,
+        transitionBuilder: (child, animation) => YakriFadeThrough(
+          animation: animation,
+          webMotion: true,
+          spatialMotion: child.key != const ValueKey('launch-home'),
+          fadeKey: child.key == const ValueKey('launch-home')
+              ? const Key('launch-home-fade')
+              : null,
+          child: child,
+        ),
+        child: !isAuthenticated
+            ? AuthScreen(
+                key: const ValueKey('launch-auth'),
+                repository: widget.authRepository,
+                agreementRepository: widget.agreementRepository,
+                onAuthenticated: () {
+                  if (mounted) {
+                    setState(() => _enteredFromAuth = true);
+                  }
+                },
+              )
+            : _withStaffAccount(
+                HomeScreen(
+                  key: const ValueKey('launch-home'),
+                  authRepository: widget.authRepository,
+                  agreementRepository: widget.agreementRepository,
+                  medicineCatalogRepository: widget.medicineCatalogRepository,
+                  inquiryRepository: widget.inquiryRepository,
+                  locationRepository: widget.locationRepository,
+                  prescriptionOcrRepository: widget.prescriptionOcrRepository,
+                  savedMedicineRepository: widget.savedMedicineRepository,
+                  serviceScopeRepository: widget.serviceScopeRepository,
+                  symptomSearchRepository: widget.symptomSearchRepository,
+                  entryTransitionDuration: _enteredFromAuth && !reduceMotion
+                      ? YakriMotion.routeTotal
+                      : Duration.zero,
+                ),
+              ),
+      );
+    }
     return switch (_stage) {
       _LaunchStage.splash => SplashScreen(
         onFinished: () {
@@ -165,23 +249,7 @@ class _LaunchGateState extends State<_LaunchGate> {
         repository: widget.onboardingRepository,
         onCompleted: () => setState(() => _stage = _LaunchStage.ready),
       ),
-      _LaunchStage.ready when widget.authRepository.currentUser == null => AuthScreen(
-        repository: widget.authRepository,
-        agreementRepository: widget.agreementRepository,
-        onAuthenticated: () {
-          if (mounted) setState(() {});
-        },
-      ),
-      _LaunchStage.ready => HomeScreen(
-        authRepository: widget.authRepository,
-        agreementRepository: widget.agreementRepository,
-        medicineCatalogRepository: widget.medicineCatalogRepository,
-        inquiryRepository: widget.inquiryRepository,
-        locationRepository: widget.locationRepository,
-        prescriptionOcrRepository: widget.prescriptionOcrRepository,
-        savedMedicineRepository: widget.savedMedicineRepository,
-        serviceScopeRepository: widget.serviceScopeRepository,
-      ),
+      _LaunchStage.ready => const _StartupLoadingScreen(),
     };
   }
 }
@@ -202,4 +270,40 @@ class _StartupLoadingScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class _LanguageRoot extends StatefulWidget {
+  const _LanguageRoot({required this.controller, required this.builder});
+  final AppLanguageController? controller;
+  final Widget Function(AppLanguageController) builder;
+  @override
+  State<_LanguageRoot> createState() => _LanguageRootState();
+}
+
+class _LanguageRootState extends State<_LanguageRoot> {
+  late AppLanguageController _controller =
+      widget.controller ?? AppLanguageController(MemoryAppLanguageRepository());
+  @override
+  void didUpdateWidget(covariant _LanguageRoot oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      if (oldWidget.controller == null) _controller.dispose();
+      _controller = widget.controller ?? AppLanguageController(MemoryAppLanguageRepository());
+    }
+  }
+
+  @override
+  void dispose() {
+    if (widget.controller == null) _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AppLanguageScope(
+    controller: _controller,
+    child: ListenableBuilder(
+      listenable: _controller,
+      builder: (context, _) => widget.builder(_controller),
+    ),
+  );
 }

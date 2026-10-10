@@ -1,3 +1,4 @@
+import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/data/repositories/onboarding_repository.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_colors.dart';
@@ -85,7 +86,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   key: const Key('onboarding-skip-button'),
-                  onPressed: _isCompleting ? null : _complete,
+                  onPressed: YakriButtonHaptics.tap(_isCompleting ? null : _complete),
                   child: const Text('건너뛰기'),
                 ),
               ),
@@ -120,7 +121,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               const SizedBox(height: 24),
               FilledButton(
                 key: const Key('onboarding-next-button'),
-                onPressed: _isCompleting ? null : _next,
+                onPressed: YakriButtonHaptics.tap(_isCompleting ? null : _next),
                 child: Text(
                   _page == _pages.length - 1 ? 'YakRi 시작하기' : '다음',
                 ),

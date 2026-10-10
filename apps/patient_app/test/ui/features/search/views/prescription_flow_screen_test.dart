@@ -1,3 +1,5 @@
+import 'package:yakri_patient/ui/features/search/views/medicine_search_screen.dart';
+import 'package:yakri_patient/ui/features/search/views/inquiry_setup_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yakri_patient/data/repositories/mock_pharmacy_repository.dart';
@@ -17,6 +19,40 @@ class _FakeOcrRepository implements PrescriptionOcrRepository {
 }
 
 void main() {
+  testWidgets('Unknown OCR name must resolve in catalog before inquiry setup', (tester) async {
+    final auth = FakeAuthRepository(signedIn: true);
+    addTearDown(auth.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: YakriTheme.light,
+        home: PrescriptionFlowScreen(
+          ocrRepository: _FakeOcrRepository(
+            PrescriptionScanResult(medicineNames: ['타이레눌'], redactedLineCount: 0),
+          ),
+          pharmacyRepository: const MockPharmacyRepository(),
+          authRepository: auth,
+          agreementRepository: FakeAgreementRepository(),
+          medicineCatalogRepository: FakeMedicineCatalogRepository(),
+        ),
+      ),
+    );
+    await tester.scrollUntilVisible(find.byKey(const Key('start-prescription-camera-button')), 300);
+    await tester.tap(find.byKey(const Key('start-prescription-camera-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm-prescription-privacy-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm-prescription-list-button')));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.byType(MedicineSearchScreen), findsOneWidget);
+    expect(find.byType(InquirySetupScreen), findsNothing);
+    expect(
+      tester.widget<FilledButton>(find.byKey(const Key('start-inquiry-button'))).onPressed,
+      isNull,
+    );
+  });
+
   testWidgets('촬영 뒤 복수 약품과 민감정보 제외 수를 확인한다', (tester) async {
     final auth = FakeAuthRepository(signedIn: true);
     addTearDown(auth.dispose);
@@ -44,7 +80,7 @@ void main() {
     await tester.tap(find.byKey(const Key('start-prescription-camera-button')));
     await tester.pumpAndSettle();
 
-    expect(find.text('개인정보 영역을\n제외했어요'), findsOneWidget);
+    expect(find.text('개인정보로 보이는\n줄을 제외했어요'), findsOneWidget);
     expect(find.text('3개'), findsOneWidget);
     await tester.tap(find.byKey(const Key('confirm-prescription-privacy-button')));
     await tester.pumpAndSettle();

@@ -1,18 +1,26 @@
+import 'package:yakri_patient/data/repositories/staff_account_repository.dart';
+import 'package:yakri_patient/data/repositories/operations_repository.dart';
+import 'package:yakri_patient/ui/features/support/views/support_screen.dart';
+import 'package:yakri_patient/ui/core/localization/yakri_localization.dart';
+import 'package:yakri_patient/ui/core/localization/app_language_controller.dart';
+import 'package:yakri_patient/domain/models/app_language.dart';
+import 'package:yakri_patient/ui/features/settings/views/app_language_screen.dart';
+import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_app_bar.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:yakri_patient/data/repositories/account_deletion_repository.dart';
 import 'package:yakri_patient/data/repositories/agreement_repository.dart';
 import 'package:yakri_patient/data/repositories/auth_repository.dart';
 import 'package:yakri_patient/data/repositories/location_repository.dart';
 import 'package:yakri_patient/data/repositories/saved_medicine_repository.dart';
-import 'package:yakri_patient/ui/core/legal_document_urls.dart';
 import 'package:yakri_patient/ui/core/widgets/adaptive_body.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_palette.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_radius.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_route.dart';
 import 'package:yakri_patient/ui/features/settings/views/account_screen.dart';
+import 'package:yakri_patient/ui/features/settings/views/agreement_history_screen.dart';
+import 'package:yakri_patient/ui/core/views/legal_document_screen.dart';
 import 'package:yakri_patient/ui/features/settings/widgets/settings_group.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -22,9 +30,11 @@ class SettingsScreen extends StatefulWidget {
     super.key,
     this.locationRepository,
     this.savedMedicineRepository,
+    this.onSwitchToPatient,
   });
 
   final AuthRepository authRepository;
+  final VoidCallback? onSwitchToPatient;
   final AgreementRepository agreementRepository;
   final LocationRepository? locationRepository;
   final SavedMedicineRepository? savedMedicineRepository;
@@ -50,26 +60,56 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: YakriAppBar(context: context, title: const Text('설정')),
+    extendBodyBehindAppBar: true,
+    appBar: YakriAppBar(
+      context: context,
+      title: Text(context.l10n.settings),
+      translucent: true,
+    ),
     body: SafeArea(
+      top: false,
       child: AdaptiveBody(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(0, 26, 0, 32),
+          padding: EdgeInsets.fromLTRB(
+            0,
+            MediaQuery.paddingOf(context).top + kToolbarHeight + 26,
+            0,
+            32,
+          ),
           children: [
             Text(
-              '설정',
+              context.l10n.settings,
               style: Theme.of(context).textTheme.headlineLarge
                   ?.copyWith(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
-            Text('계정과 앱의 사용 환경을 관리하세요.', style: TextStyle(color: context.palette.textSecondary)),
+            Text(
+              context.l10n.settingsDescription,
+              style: TextStyle(color: context.palette.textSecondary),
+            ),
             const SizedBox(height: 26),
+            if (widget.onSwitchToPatient != null) ...[
+              SettingsGroup(
+                title: '화면 모드',
+                children: [
+                  SettingsActionRow(
+                    key: const Key('switch-to-patient-mode'),
+                    icon: LucideIcons.userRound,
+                    title: '일반 사용자로 전환하기',
+                    subtitle: '관리자 로그인은 유지하고 약품 검색 화면을 사용합니다',
+                    onTap: widget.onSwitchToPatient!,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+            ],
             Material(
               color: context.palette.surface,
               borderRadius: BorderRadius.circular(YakriRadius.xl),
               child: InkWell(
+                enableFeedback: false,
                 key: const Key('settings-account-entry'),
-                onTap: _openAccount,
+                onTap: YakriButtonHaptics.tap(_openAccount),
                 borderRadius: BorderRadius.circular(YakriRadius.xl),
                 child: Container(
                   padding: const EdgeInsets.all(20),
@@ -89,7 +129,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('내 계정', style: Theme.of(context).textTheme.titleMedium),
+                            Text(
+                              context.l10n.myAccount,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
                             const SizedBox(height: 4),
                             Text(
                               widget.authRepository.currentUser?.email ?? '로그인하고 기록 확인하기',
@@ -112,12 +155,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const SizedBox(height: 30),
             SettingsGroup(
-              title: '앱 사용',
+              title: context.l10n.appUsage,
               children: [
                 SettingsActionRow(
+                  icon: LucideIcons.languages,
+                  title: context.l10n.appLanguage,
+                  subtitle: switch (AppLanguageScope.maybeOf(context)?.language ??
+                      AppLanguage.system) {
+                    AppLanguage.system => context.l10n.languageSystem,
+                    AppLanguage.korean => context.l10n.languageKo,
+                    AppLanguage.english => context.l10n.languageEn,
+                  },
+                  onTap: AppLanguageScope.maybeOf(context) == null
+                      ? null
+                      : () => Navigator.of(context).push(
+                          YakriRoute<void>(
+                            builder: (_) =>
+                                AppLanguageScreen(controller: AppLanguageScope.maybeOf(context)!),
+                          ),
+                        ),
+                ),
+                SettingsActionRow(
                   icon: LucideIcons.mapPin,
-                  title: '위치 권한 설정',
-                  subtitle: '기기 설정에서 위치 권한 변경',
+                  title: context.l10n.locationPermission,
+                  subtitle: context.l10n.locationPermissionHint,
                   trailing: Icon(
                     LucideIcons.arrowUpRight,
                     size: 18,
@@ -129,12 +190,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   future: _agreements,
                   builder: (_, snapshot) => SettingsActionRow(
                     icon: LucideIcons.clipboardCheck,
-                    title: '동의 내역 보기 / 철회',
+                    title: context.l10n.consentHistory,
                     subtitle: snapshot.hasError
-                        ? '동의 상태를 불러오지 못했어요'
+                        ? context.l10n.consentError
                         : snapshot.data == true
-                        ? '동의 완료'
-                        : '동의 전',
+                        ? context.l10n.consentAccepted
+                        : context.l10n.consentPending,
                     trailing: snapshot.connectionState == ConnectionState.waiting
                         ? const SizedBox.square(
                             dimension: 18,
@@ -143,55 +204,71 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         : null,
                     onTap: snapshot.connectionState == ConnectionState.waiting
                         ? null
-                        : () => _showAgreements(context, snapshot.data == true),
+                        : _openAgreementHistory,
                   ),
                 ),
               ],
             ),
             SettingsGroup(
-              title: '정보 및 정책',
+              title: context.l10n.policies,
               children: [
                 SettingsActionRow(
                   icon: LucideIcons.fileText,
-                  title: '서비스 이용약관',
-                  trailing: Icon(
-                    LucideIcons.arrowUpRight,
-                    size: 18,
-                    color: context.palette.textSecondary,
-                  ),
-                  onTap: () => _openLegalDocument(LegalDocumentUrls.terms),
+                  title: context.l10n.terms,
+                  onTap: () => _openLegalDocument(LegalDocument.terms),
                 ),
                 SettingsActionRow(
                   icon: LucideIcons.shieldCheck,
-                  title: '개인정보 처리방침',
-                  trailing: Icon(
-                    LucideIcons.arrowUpRight,
-                    size: 18,
-                    color: context.palette.textSecondary,
-                  ),
-                  onTap: () => _openLegalDocument(LegalDocumentUrls.privacy),
+                  title: context.l10n.privacy,
+                  onTap: () => _openLegalDocument(LegalDocument.privacy),
                 ),
                 SettingsActionRow(
                   icon: LucideIcons.shieldAlert,
-                  title: '개인정보 처리 원칙',
-                  subtitle: '수집·이용·보관 범위',
+                  title: context.l10n.privacyPrinciples,
+                  subtitle: context.l10n.privacyHint,
                   onTap: () => _showPrivacy(context),
                 ),
                 SettingsActionRow(
                   icon: LucideIcons.ban,
-                  title: '이 앱이 하지 않는 것',
-                  subtitle: '서비스 범위 확인',
+                  title: context.l10n.serviceBoundaries,
+                  subtitle: context.l10n.serviceScopeHint,
                   onTap: () => _showServiceBoundaries(context),
                 ),
               ],
             ),
+            if (widget.authRepository is StaffAccountProvider &&
+                (widget.authRepository as StaffAccountProvider).staffAccounts
+                    is OperationsProvider) ...[
+              SettingsGroup(
+                title: '고객 지원',
+                children: [
+                  SettingsActionRow(
+                    key: const Key('settings-support'),
+                    icon: LucideIcons.messageCircle,
+                    title: '고객 문의',
+                    subtitle: '문의 접수와 운영자 답변 확인',
+                    onTap: () => Navigator.of(context).push(
+                      YakriRoute<void>(
+                        builder: (_) => SupportScreen(
+                          repository:
+                              ((widget.authRepository as StaffAccountProvider).staffAccounts
+                                      as OperationsProvider)
+                                  .operations,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+            ],
             SettingsGroup(
-              title: '데이터 관리',
+              title: context.l10n.dataManagement,
               children: [
                 SettingsActionRow(
                   icon: LucideIcons.trash2,
-                  title: '내 데이터 전체 삭제',
-                  subtitle: '계정과 저장된 데이터를 영구 삭제',
+                  title: context.l10n.deleteAllData,
+                  subtitle: context.l10n.deleteAllHint,
                   destructive: true,
                   onTap: () => _showDeleteConfirmation(context),
                 ),
@@ -200,7 +277,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
-                'Yakri는 약을 추천하거나 조제 가능 여부를 확정하지 않습니다. 최종 판단은 현장 약사에게 있습니다.',
+                context.l10n.medicalBoundary,
                 style: TextStyle(color: context.palette.textSecondary, height: 1.5, fontSize: 12),
               ),
             ),
@@ -214,14 +291,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
-    builder: (context) => const SafeArea(
+    builder: (context) => SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(24, 8, 24, 28),
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('개인정보 처리 원칙', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+              Text(
+                context.l10n.privacyPrinciples,
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+              ),
               SizedBox(height: 16),
               Text(
                 '• 처방전 이미지는 기기에서만 판독하고 즉시 삭제합니다.\n• 이름·주민번호·주소·전화번호와 OCR 원문은 문의 서버로 보내지 않습니다.\n• 정확한 좌표는 참여 약국 수와 거리를 계산하는 RPC 입력으로만 사용하며 저장하지 않습니다.\n• 문의에는 사용자가 확인한 약품명과 반경만 보관합니다.\n• 약국 응답은 유효시간이 지난 뒤 환자 기록에 내용으로 보관하지 않습니다.',
@@ -234,55 +314,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ),
   );
 
-  Future<void> _openLegalDocument(String value) async {
-    final opened = await launchUrl(Uri.parse(value), mode: LaunchMode.externalApplication);
-    if (opened || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('문서를 열지 못했어요. 잠시 후 다시 시도해 주세요.')),
-    );
-  }
-
-  Future<void> _showAgreements(BuildContext context, bool accepted) => showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    builder: (context) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              '동의 내역',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 16),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                accepted ? LucideIcons.circleCheck : LucideIcons.circle,
-                color: accepted ? context.palette.success : null,
-              ),
-              title: const Text('서비스 이용약관 · 개인정보 수집 및 이용'),
-              subtitle: Text(accepted ? '현재 버전 동의 완료' : '동의 전'),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              '필수 동의를 철회하면 새 문의를 보낼 수 없습니다. 철회 실행은 본인 확인이 가능한 인증 서버 연결 후 제공됩니다.',
-              style: TextStyle(color: context.palette.textSecondary, height: 1.5),
-            ),
-            const SizedBox(height: 18),
-            OutlinedButton(
-              onPressed: () => setState(
-                () => _agreements = widget.agreementRepository.hasAcceptedRequiredAgreements(),
-              ),
-              child: const Text('동의 상태 새로고침'),
-            ),
-          ],
-        ),
-      ),
-    ),
+  Future<void> _openLegalDocument(LegalDocument document) => Navigator.of(context).push(
+    YakriRoute<void>(builder: (_) => LegalDocumentScreen(document: document)),
   );
+
+  Future<void> _openAgreementHistory() async {
+    await Navigator.of(context).push(
+      YakriRoute<void>(
+        builder: (_) => AgreementHistoryScreen(repository: widget.agreementRepository),
+      ),
+    );
+    if (mounted) {
+      setState(() {
+        _agreements = widget.agreementRepository.hasAcceptedRequiredAgreements();
+      });
+    }
+  }
 
   Future<void> _showServiceBoundaries(BuildContext context) => showModalBottomSheet<void>(
     context: context,
@@ -322,7 +369,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           content: const Text('로그인 상태와 네트워크 연결을 확인한 뒤 다시 시도해 주세요.'),
           actions: [
             FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
+              onPressed: YakriButtonHaptics.tap(() => Navigator.of(dialogContext).pop()),
               child: const Text('확인'),
             ),
           ],
@@ -339,6 +386,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     if (deleted != true) return;
     await widget.savedMedicineRepository?.saveAll(const []);
+    await const SharedPreferencesSavedMedicineRepository().saveAll(const []);
     if (!context.mounted) return;
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
@@ -416,9 +464,9 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
               labelText: '현재 비밀번호',
               suffixIcon: IconButton(
                 tooltip: _obscurePassword ? '비밀번호 표시' : '비밀번호 숨기기',
-                onPressed: _submitting
-                    ? null
-                    : () => setState(() => _obscurePassword = !_obscurePassword),
+                onPressed: YakriButtonHaptics.tap(
+                  _submitting ? null : () => setState(() => _obscurePassword = !_obscurePassword),
+                ),
                 icon: Icon(
                   _obscurePassword ? LucideIcons.eye : LucideIcons.eyeOff,
                 ),
@@ -447,14 +495,16 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
     ),
     actions: [
       TextButton(
-        onPressed: _submitting ? null : () => Navigator.of(context).pop(false),
+        onPressed: YakriButtonHaptics.tap(
+          _submitting ? null : () => Navigator.of(context).pop(false),
+        ),
         child: const Text('취소'),
       ),
       FilledButton(
         key: const Key('delete-account-submit'),
-        onPressed: _confirmed && _passwordController.text.isNotEmpty && !_submitting
-            ? _submit
-            : null,
+        onPressed: YakriButtonHaptics.tap(
+          _confirmed && _passwordController.text.isNotEmpty && !_submitting ? _submit : null,
+        ),
         child: _submitting
             ? const SizedBox.square(
                 dimension: 18,

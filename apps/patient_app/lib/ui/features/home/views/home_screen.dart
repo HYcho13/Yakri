@@ -1,4 +1,10 @@
+import 'package:yakri_patient/ui/core/localization/yakri_localization.dart';
+import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
+
 import 'dart:async';
+
+import 'package:yakri_patient/data/repositories/symptom_search_repository.dart';
+import 'package:yakri_patient/ui/features/search/views/inquiry_setup_screen.dart';
 
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_app_bar.dart';
@@ -9,6 +15,7 @@ import 'package:yakri_patient/data/repositories/location_repository.dart';
 import 'package:yakri_patient/data/repositories/medicine_catalog_repository.dart';
 import 'package:yakri_patient/data/repositories/mock_pharmacy_repository.dart';
 import 'package:yakri_patient/data/repositories/prescription_ocr_repository.dart';
+import 'package:yakri_patient/data/repositories/profile_repository.dart';
 import 'package:yakri_patient/data/repositories/saved_medicine_repository.dart';
 import 'package:yakri_patient/data/repositories/service_scope_repository.dart';
 import 'package:yakri_patient/domain/models/auth_user.dart';
@@ -23,6 +30,8 @@ import 'package:yakri_patient/ui/features/search/views/prescription_review_scree
 import 'package:yakri_patient/ui/features/settings/views/settings_screen.dart';
 import 'package:yakri_patient/ui/features/settings/views/account_screen.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_palette.dart';
+import 'package:yakri_patient/ui/core/widgets/yakri_home_reveal.dart';
+import 'package:yakri_patient/ui/core/theme/yakri_motion.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_glass_surface.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_radius.dart';
@@ -39,6 +48,8 @@ class HomeScreen extends StatefulWidget {
     this.prescriptionOcrRepository,
     this.savedMedicineRepository,
     this.serviceScopeRepository,
+    this.entryTransitionDuration = Duration.zero,
+    this.symptomSearchRepository,
   });
 
   final AuthRepository authRepository;
@@ -49,6 +60,8 @@ class HomeScreen extends StatefulWidget {
   final PrescriptionOcrRepository? prescriptionOcrRepository;
   final SavedMedicineRepository? savedMedicineRepository;
   final ServiceScopeRepository? serviceScopeRepository;
+  final Duration entryTransitionDuration;
+  final SymptomSearchRepository? symptomSearchRepository;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -56,6 +69,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   StreamSubscription<AuthUser?>? _authSubscription;
+  String? _nickname;
 
   @override
   void initState() {
@@ -71,9 +85,25 @@ class _HomeScreenState extends State<HomeScreen> {
       },
     );
     _loadHistory();
+    _loadNickname();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      unawaited(_confirmServiceScope());
+      unawaited(_confirmServiceScopeAfterEntry());
     });
+  }
+
+  Duration _homeRevealDelay(int index) => Duration(
+    milliseconds:
+        (widget.entryTransitionDuration > Duration.zero
+            ? YakriMotion.routeReverse.inMilliseconds
+            : 0) +
+        index * YakriMotion.homeStaggerMs,
+  );
+
+  Future<void> _confirmServiceScopeAfterEntry() async {
+    if (widget.entryTransitionDuration > Duration.zero) {
+      await Future<void>.delayed(widget.entryTransitionDuration);
+    }
+    if (mounted) await _confirmServiceScope();
   }
 
   /// 서비스 경계 고지를 아직 확인하지 않았다면 팝업으로 직접 확인받는다.
@@ -102,7 +132,21 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
-    if (mounted) setState(() {});
+    if (mounted) {
+      setState(() {});
+      _loadNickname();
+    }
+  }
+
+  Future<void> _loadNickname() async {
+    final repository = widget.authRepository;
+    if (repository is! ProfileRepository || widget.authRepository.currentUser == null) return;
+    try {
+      final nickname = await (repository as ProfileRepository).fetchDisplayName();
+      if (mounted) setState(() => _nickname = nickname.trim().isEmpty ? null : nickname.trim());
+    } catch (_) {
+      // The home remains usable when profile loading is temporarily unavailable.
+    }
   }
 
   /// 홈은 설명이 아니라 상태를 먼저 보여준다. 진행 중인 문의가 있으면 그게 최상단이다.
@@ -176,13 +220,26 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _openSearch() => Navigator.of(context).push(
+  void _openSearch({String? initialMedicine}) => Navigator.of(context).push(
     YakriRoute<void>(
       builder: (_) => MedicineSearchScreen(
+        initialMedicine: initialMedicine,
         repository: const MockPharmacyRepository(),
         authRepository: widget.authRepository,
         agreementRepository: widget.agreementRepository,
         medicineCatalogRepository: widget.medicineCatalogRepository,
+        inquiryRepository: widget.inquiryRepository,
+        locationRepository: widget.locationRepository,
+      ),
+    ),
+  );
+
+  Future<void> _openNearbyPharmacies() => Navigator.of(context).push(
+    YakriRoute<void>(
+      builder: (_) => InquirySetupScreen.browse(
+        repository: const MockPharmacyRepository(),
+        authRepository: widget.authRepository,
+        agreementRepository: widget.agreementRepository,
         inquiryRepository: widget.inquiryRepository,
         locationRepository: widget.locationRepository,
       ),
@@ -200,6 +257,7 @@ class _HomeScreenState extends State<HomeScreen> {
             )
           : PrescriptionFlowScreen(
               ocrRepository: widget.prescriptionOcrRepository!,
+              medicineCatalogRepository: widget.medicineCatalogRepository,
               pharmacyRepository: const MockPharmacyRepository(),
               authRepository: widget.authRepository,
               agreementRepository: widget.agreementRepository,
@@ -214,15 +272,17 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: YakriAppBar(
         context: context,
-        title: const Text(
-          'YakRi',
+        title: Text(
+          context.l10n.appName,
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
         actions: [
           IconButton(
             key: const Key('account-button'),
-            onPressed: _openAccount,
-            tooltip: widget.authRepository.currentUser == null ? '로그인' : '내 계정',
+            onPressed: YakriButtonHaptics.tap(_openAccount),
+            tooltip: widget.authRepository.currentUser == null
+                ? context.l10n.login
+                : context.l10n.myAccount,
             icon: Icon(
               widget.authRepository.currentUser == null ? LucideIcons.user : LucideIcons.circleUser,
             ),
@@ -231,74 +291,147 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       body: SafeArea(
         child: AdaptiveBody(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(0, 24, 0, 32),
-            children: [
-              Text(
-                '필요한 순간, 빠르게',
-                style: TextStyle(
-                  color: context.palette.accent,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '오늘 찾는 약이\n있으신가요?',
-                style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  height: 1.17,
-                  letterSpacing: -1.3,
-                ),
-              ),
-              const SizedBox(height: 22),
-              _ActiveInquiryBanner(
-                future: _historyFuture,
-                onOpen: _openHistory,
-              ),
-              _SearchEntry(onTap: _openSearch),
-              const SizedBox(height: 12),
-              _ScanEntry(onTap: _openPrescription),
-              const SizedBox(height: 32),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('내 활동', style: Theme.of(context).textTheme.titleLarge),
-                  Text('바로가기', style: TextStyle(color: context.palette.textSecondary)),
-                ],
-              ),
-              const SizedBox(height: 14),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final stacked =
-                      constraints.maxWidth < 350 || MediaQuery.textScalerOf(context).scale(1) > 1.4;
-                  final saved = _ActivityTile(
-                    key: const Key('saved-medicines-button'),
-                    icon: LucideIcons.pill,
-                    title: '복용 중인 약',
-                    description: '저장한 약품',
-                    onTap: _openSavedMedicines,
-                  );
-                  final history = _ActivityTile(
-                    key: const Key('inquiry-history-button'),
-                    icon: LucideIcons.history,
-                    title: '문의 기록',
-                    description: '약국 응답 확인',
-                    onTap: _openHistory,
-                  );
-                  if (stacked) {
-                    return Column(children: [saved, const SizedBox(height: 12), history]);
-                  }
-                  return Row(
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(0, 24, 0, 32),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(child: saved),
-                      const SizedBox(width: 12),
-                      Expanded(child: history),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (widget.authRepository.currentUser != null) ...[
+                            Text(
+                              _nickname == null
+                                  ? context.l10n.greeting
+                                  : context.l10n.greetingNamed(_nickname!),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: context.palette.textSecondary, fontSize: 14),
+                            ),
+                            const SizedBox(height: 8),
+                          ],
+                          Text(
+                            context.l10n.homeEyebrow,
+                            style: TextStyle(
+                              color: context.palette.accent,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          YakriHomeReveal(
+                            delay: widget.entryTransitionDuration > Duration.zero
+                                ? YakriMotion.routeReverse
+                                : Duration.zero,
+                            section: true,
+                            child: Text(
+                              context.l10n.homeTitle,
+                              style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                height: 1.17,
+                                letterSpacing: -1.3,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 22),
+                          _ActiveInquiryBanner(
+                            future: _historyFuture,
+                            onOpen: _openHistory,
+                          ),
+                          YakriHomeReveal(
+                            delay: _homeRevealDelay(0),
+                            child: _SearchEntry(onTap: _openSearch),
+                          ),
+                          const SizedBox(height: 12),
+                          YakriHomeReveal(
+                            delay: _homeRevealDelay(1),
+                            child: _ScanEntry(onTap: _openPrescription),
+                          ),
+                          const SizedBox(height: 12),
+                          YakriHomeReveal(
+                            delay: _homeRevealDelay(2),
+                            child: _ScanEntry(
+                              label: context.l10n.nearbyPharmacies,
+                              icon: LucideIcons.mapPin,
+                              buttonKey: const Key('nearby-pharmacies-button'),
+                              surfaceKey: const Key('nearby-pharmacies-surface'),
+                              onTap: _openNearbyPharmacies,
+                            ),
+                          ),
+                        ],
+                      ),
+                      YakriHomeReveal(
+                        delay: _homeRevealDelay(3),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const SizedBox(height: 32),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    context.l10n.myActivity,
+                                    style: Theme.of(context).textTheme.titleLarge,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Flexible(
+                                  child: Text(
+                                    context.l10n.shortcuts,
+                                    textAlign: TextAlign.end,
+                                    style: TextStyle(color: context.palette.textSecondary),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                final stacked =
+                                    constraints.maxWidth < 350 ||
+                                    MediaQuery.textScalerOf(context).scale(1) > 1.4;
+                                final saved = _ActivityTile(
+                                  key: const Key('saved-medicines-button'),
+                                  icon: LucideIcons.pill,
+                                  title: context.l10n.savedMedicines,
+                                  description: context.l10n.savedMedicinesHint,
+                                  onTap: _openSavedMedicines,
+                                );
+                                final history = _ActivityTile(
+                                  key: const Key('inquiry-history-button'),
+                                  icon: LucideIcons.history,
+                                  title: context.l10n.inquiryHistory,
+                                  description: context.l10n.inquiryHistoryHint,
+                                  onTap: _openHistory,
+                                );
+                                if (stacked) {
+                                  return Column(
+                                    children: [saved, const SizedBox(height: 12), history],
+                                  );
+                                }
+                                return Row(
+                                  children: [
+                                    Expanded(child: saved),
+                                    const SizedBox(width: 12),
+                                    Expanded(child: history),
+                                  ],
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
-                  );
-                },
+                  ),
+                ),
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -320,11 +453,13 @@ class _SearchEntry extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     return Material(
+      key: const Key('direct-search-surface'),
       color: palette.surface,
       borderRadius: BorderRadius.circular(YakriRadius.xl),
       child: InkWell(
+        enableFeedback: false,
         key: const Key('direct-search-button'),
-        onTap: onTap,
+        onTap: YakriButtonHaptics.tap(onTap),
         borderRadius: BorderRadius.circular(YakriRadius.xl),
         child: Container(
           padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
@@ -340,9 +475,12 @@ class _SearchEntry extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('약품명으로 찾기', style: Theme.of(context).textTheme.titleMedium),
+                    Text(context.l10n.searchByName, style: Theme.of(context).textTheme.titleMedium),
                     const SizedBox(height: 3),
-                    Text('이름을 입력해 약품을 확인하세요', style: TextStyle(color: palette.textSecondary)),
+                    Text(
+                      context.l10n.searchByNameHint,
+                      style: TextStyle(color: palette.textSecondary),
+                    ),
                   ],
                 ),
               ),
@@ -356,7 +494,16 @@ class _SearchEntry extends StatelessWidget {
 }
 
 class _ScanEntry extends StatelessWidget {
-  const _ScanEntry({required this.onTap});
+  const _ScanEntry({
+    required this.onTap,
+    this.label,
+    this.icon = LucideIcons.camera,
+    this.buttonKey = const Key('prescription-search-button'),
+    this.surfaceKey = const Key('prescription-search-surface'),
+  });
+  final String? label;
+  final IconData icon;
+  final Key buttonKey, surfaceKey;
 
   final VoidCallback onTap;
 
@@ -364,20 +511,35 @@ class _ScanEntry extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     return Material(
-      color: palette.navySoft,
+      key: surfaceKey,
+      color: palette.surface,
       borderRadius: BorderRadius.circular(YakriRadius.xl),
       child: InkWell(
-        key: const Key('prescription-search-button'),
-        onTap: onTap,
+        enableFeedback: false,
+        key: buttonKey,
+        onTap: YakriButtonHaptics.tap(onTap),
         borderRadius: BorderRadius.circular(YakriRadius.xl),
-        child: Padding(
+        child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 19),
+          decoration: BoxDecoration(
+            border: Border.all(color: palette.border),
+            borderRadius: BorderRadius.circular(YakriRadius.xl),
+          ),
           child: Row(
             children: [
-              Icon(LucideIcons.camera, size: 24, color: palette.accent),
+              Icon(icon, size: 24, color: palette.accent),
               const SizedBox(width: 16),
-              Expanded(child: Text('처방전 사진으로 찾기', style: Theme.of(context).textTheme.titleMedium)),
-              Icon(LucideIcons.arrowRight, size: 20, color: palette.accent),
+              Expanded(
+                child: Text(
+                  label ?? context.l10n.searchPrescription,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              Icon(
+                LucideIcons.arrowRight,
+                size: 20,
+                color: palette.accent,
+              ),
             ],
           ),
         ),
@@ -407,7 +569,8 @@ class _ActivityTile extends StatelessWidget {
       color: palette.surface,
       borderRadius: BorderRadius.circular(YakriRadius.lg),
       child: InkWell(
-        onTap: onTap,
+        enableFeedback: false,
+        onTap: YakriButtonHaptics.tap(onTap),
         borderRadius: BorderRadius.circular(YakriRadius.lg),
         child: Container(
           padding: const EdgeInsets.all(18),
@@ -445,10 +608,15 @@ class _QuickDock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    // The dock extends into the safe area while its padded controls stay
+    // above the home indicator.
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final dockBottomGap = bottomInset > 16 ? bottomInset / 2 : 8.0;
     return SafeArea(
       top: false,
+      bottom: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+        padding: EdgeInsets.fromLTRB(20, 4, 20, dockBottomGap),
         child: Center(
           heightFactor: 1,
           child: ConstrainedBox(
@@ -462,16 +630,26 @@ class _QuickDock extends StatelessWidget {
                   children: [
                     _DockItem(
                       icon: LucideIcons.house,
-                      label: '홈',
+                      label: context.l10n.homeTab,
                       selected: true,
                       color: palette.accent,
                     ),
-                    _DockItem(icon: LucideIcons.search, label: '검색', onTap: onSearch),
-                    _DockItem(icon: LucideIcons.history, label: '기록', onTap: onHistory),
+                    _DockItem(
+                      key: const Key('home-search-tab'),
+                      icon: LucideIcons.search,
+                      label: context.l10n.searchTab,
+                      onTap: onSearch,
+                    ),
+                    _DockItem(
+                      key: const Key('home-history-tab'),
+                      icon: LucideIcons.history,
+                      label: context.l10n.historyTab,
+                      onTap: onHistory,
+                    ),
                     _DockItem(
                       key: const Key('home-settings-button'),
                       icon: LucideIcons.settings,
-                      label: '설정',
+                      label: context.l10n.settings,
                       onTap: onSettings,
                     ),
                   ],
@@ -507,7 +685,8 @@ class _DockItem extends StatelessWidget {
     final activeColor = color ?? (selected ? palette.accent : palette.textSecondary);
     return Expanded(
       child: InkWell(
-        onTap: onTap,
+        enableFeedback: false,
+        onTap: YakriButtonHaptics.tap(onTap),
         borderRadius: BorderRadius.circular(26),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
@@ -572,7 +751,8 @@ class _ActiveInquiryBanner extends StatelessWidget {
             color: palette.band,
             borderRadius: BorderRadius.circular(YakriRadius.lg),
             child: InkWell(
-              onTap: onOpen,
+              enableFeedback: false,
+              onTap: YakriButtonHaptics.tap(onOpen),
               borderRadius: BorderRadius.circular(YakriRadius.lg),
               child: Padding(
                 padding: const EdgeInsets.all(20),

@@ -1,3 +1,5 @@
+import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
+import 'package:yakri_patient/ui/core/widgets/yakri_content_switcher.dart';
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_app_bar.dart';
 import 'package:yakri_patient/data/repositories/pharmacy_repository.dart';
@@ -54,10 +56,7 @@ class _InquiryScreenState extends State<InquiryScreen> {
       appBar: YakriAppBar(context: context, title: const Text('약국 문의')),
       body: SafeArea(
         child: AdaptiveBody(
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 360),
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
+          child: YakriContentSwitcher(
             child: switch (_viewModel.stage) {
               SearchStage.completed => _Results(
                 key: const ValueKey('results'),
@@ -193,7 +192,7 @@ class _Requesting extends StatelessWidget {
         ),
         const SizedBox(height: 18),
         TextButton(
-          onPressed: () => Navigator.of(context).maybePop(),
+          onPressed: YakriButtonHaptics.tap(() => Navigator.of(context).maybePop()),
           child: const Text('문의 취소'),
         ),
       ],
@@ -310,6 +309,7 @@ class _Results extends StatelessWidget {
           child: Card(
             clipBehavior: Clip.antiAlias,
             child: InkWell(
+              enableFeedback: false,
               onTap: () {},
               child: Padding(
                 padding: const EdgeInsets.all(18),
@@ -424,7 +424,7 @@ class _Failure extends StatelessWidget {
           const SizedBox(height: 16),
           Text(message, textAlign: TextAlign.center),
           const SizedBox(height: 20),
-          FilledButton(onPressed: onRetry, child: const Text('다시 시도')),
+          FilledButton(onPressed: YakriButtonHaptics.tap(onRetry), child: const Text('다시 시도')),
         ],
       ),
     );

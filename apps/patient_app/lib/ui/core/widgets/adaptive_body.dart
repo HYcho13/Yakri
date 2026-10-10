@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:yakri_patient/ui/core/widgets/yakri_scroll_edges.dart';
 
 class AdaptiveBody extends StatelessWidget {
   const AdaptiveBody({required this.child, super.key, this.maxWidth = 720});
@@ -16,7 +17,7 @@ class AdaptiveBody extends StatelessWidget {
             constraints: BoxConstraints(maxWidth: maxWidth),
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-              child: child,
+              child: YakriScrollEdges(child: child),
             ),
           ),
         );

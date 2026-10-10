@@ -1,3 +1,4 @@
+import 'package:yakri_patient/ui/core/widgets/yakri_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_colors.dart';
@@ -10,7 +11,7 @@ abstract final class YakriTheme {
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.dark,
     statusBarBrightness: Brightness.light,
-    systemNavigationBarColor: Color(0xFFF5F7FB),
+    systemNavigationBarColor: Color(0xFFF7F9FB),
     systemNavigationBarIconBrightness: Brightness.dark,
   );
 
@@ -19,7 +20,7 @@ abstract final class YakriTheme {
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.light,
     statusBarBrightness: Brightness.dark,
-    systemNavigationBarColor: Color(0xFF0B111C),
+    systemNavigationBarColor: Color(0xFF0E1721),
     systemNavigationBarIconBrightness: Brightness.light,
   );
 
@@ -39,7 +40,7 @@ abstract final class YakriTheme {
       brightness: brightness,
       primary: palette.fillStrong,
       onPrimary: palette.onFillStrong,
-      secondary: YakriColors.teal,
+      secondary: palette.accent,
       surface: palette.surface,
       onSurface: palette.textPrimary,
       error: palette.danger,
@@ -47,6 +48,12 @@ abstract final class YakriTheme {
 
     return ThemeData(
       useMaterial3: true,
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          for (final platform in TargetPlatform.values)
+            platform: const YakriPageTransitionsBuilder(),
+        },
+      ),
       brightness: brightness,
       // 앱 전체의 제목과 컨트롤을 한 서체로 묶는다.
       fontFamily: 'Pretendard',
@@ -94,6 +101,7 @@ abstract final class YakriTheme {
       ),
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(
+          enableFeedback: false,
           foregroundColor: palette.textPrimary,
           backgroundColor: palette.surface,
           minimumSize: const Size(44, 44),
@@ -111,6 +119,7 @@ abstract final class YakriTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
+          enableFeedback: false,
           minimumSize: const Size.fromHeight(56),
           backgroundColor: palette.fillStrong,
           foregroundColor: palette.onFillStrong,
@@ -122,6 +131,7 @@ abstract final class YakriTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
+          enableFeedback: false,
           minimumSize: const Size(0, 52),
           foregroundColor: palette.textPrimary,
           side: BorderSide(color: palette.border),
@@ -130,7 +140,7 @@ abstract final class YakriTheme {
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: palette.accent),
+        style: TextButton.styleFrom(enableFeedback: false, foregroundColor: palette.accent),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: palette.surface,
@@ -144,6 +154,7 @@ abstract final class YakriTheme {
         ),
       ),
       listTileTheme: ListTileThemeData(
+        enableFeedback: false,
         iconColor: palette.accent,
         textColor: palette.textPrimary,
         contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
@@ -172,7 +183,7 @@ abstract final class YakriTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(YakriRadius.lg),
-          borderSide: const BorderSide(color: YakriColors.teal, width: 1.5),
+          borderSide: BorderSide(color: palette.accent, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(YakriRadius.lg),

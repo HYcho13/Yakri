@@ -1,3 +1,4 @@
+import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_app_bar.dart';
 import 'package:yakri_patient/data/repositories/inquiry_repository.dart';
@@ -37,7 +38,10 @@ class _InquiryHistoryScreenState extends State<InquiryHistoryScreen> {
                 icon: LucideIcons.cloudOff,
                 title: '문의 기록을 불러오지 못했어요',
                 description: '네트워크를 확인하고 다시 시도해 주세요.',
-                action: FilledButton(onPressed: _retry, child: const Text('다시 시도')),
+                action: FilledButton(
+                  onPressed: YakriButtonHaptics.tap(_retry),
+                  child: const Text('다시 시도'),
+                ),
               );
             }
             final entries = snapshot.data ?? const [];
@@ -123,7 +127,7 @@ class _HistoryCard extends StatelessWidget {
             if (onRepeat != null && entry.medicineItems.isNotEmpty) ...[
               const SizedBox(height: 12),
               OutlinedButton.icon(
-                onPressed: onRepeat,
+                onPressed: YakriButtonHaptics.tap(onRepeat),
                 icon: const Icon(LucideIcons.rotateCcw),
                 label: const Text('같은 약으로 다시 문의'),
               ),

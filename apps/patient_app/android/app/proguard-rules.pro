@@ -7,3 +7,7 @@
 -dontwarn com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions
 -dontwarn com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions$Builder
 -dontwarn com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
+
+# Kakao Maps SDK uses native bindings and reflective map classes.
+-keep class com.kakao.vectormap.** { *; }
+-keep interface com.kakao.vectormap.**

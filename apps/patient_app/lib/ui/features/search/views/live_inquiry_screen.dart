@@ -1,3 +1,6 @@
+import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
+import 'package:yakri_patient/ui/features/search/widgets/pharmacy_response_map.dart';
+import 'package:yakri_patient/ui/core/widgets/yakri_content_switcher.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_app_bar.dart';
@@ -61,11 +64,11 @@ class _LiveInquiryScreenState extends State<LiveInquiryScreen> {
         content: const Text('약국이 이미 확인 중일 수 있으며, 취소한 문의는 다시 열 수 없어요.'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
+            onPressed: YakriButtonHaptics.tap(() => Navigator.of(dialogContext).pop(false)),
             child: const Text('계속 기다리기'),
           ),
           FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
+            onPressed: YakriButtonHaptics.tap(() => Navigator.of(dialogContext).pop(true)),
             child: const Text('문의 취소'),
           ),
         ],
@@ -88,8 +91,7 @@ class _LiveInquiryScreenState extends State<LiveInquiryScreen> {
                   message: '오프라인입니다. 연결되면 최신 응답을 자동으로 다시 확인해요.',
                 ),
               Expanded(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 280),
+                child: YakriContentSwitcher(
                   child: switch (_viewModel.stage) {
                     LiveInquiryStage.creating => const _CreatingState(),
                     LiveInquiryStage.waiting => _WaitingState(
@@ -196,11 +198,11 @@ class _WaitingState extends StatelessWidget {
         const SizedBox(height: 24),
         FilledButton.icon(
           key: const Key('refresh-live-inquiry-button'),
-          onPressed: viewModel.isRefreshing ? null : viewModel.refresh,
+          onPressed: YakriButtonHaptics.tap(viewModel.isRefreshing ? null : viewModel.refresh),
           icon: const Icon(LucideIcons.refreshCw),
           label: Text(viewModel.isRefreshing ? '확인 중…' : '최신 상태 다시 확인'),
         ),
-        TextButton(onPressed: onCancel, child: const Text('문의 취소')),
+        TextButton(onPressed: YakriButtonHaptics.tap(onCancel), child: const Text('문의 취소')),
       ],
     );
   }
@@ -239,7 +241,7 @@ class _ResultState extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             valid.isNotEmpty
-                ? '${valid.length}곳의 유효한 응답을\n가까운 순서로 보여드려요'
+                ? '응답한 약국 ${valid.length}곳을\n지도에서 확인하세요'
                 : expired.isNotEmpty
                 ? '확인된 응답이\n모두 만료됐어요'
                 : '아직 확인된\n응답이 없어요',
@@ -251,21 +253,18 @@ class _ResultState extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
-          for (var index = 0; index < valid.length; index++) ...[
-            _ResponseCard(
-              rank: index + 1,
-              response: valid[index],
-              onTap: () => Navigator.of(context).push(
+          if (valid.isNotEmpty || expired.isNotEmpty)
+            PharmacyResponseMap(
+              responses: [...valid, ...expired],
+              onOpenPharmacy: (response) => Navigator.of(context).push(
                 YakriRoute<void>(
                   builder: (_) => PharmacyDetailScreen(
-                    response: valid[index],
+                    response: response,
                     followupRepository: followupRepository,
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 12),
-          ],
           if (valid.isEmpty && expired.isEmpty) ...[
             const _StatusBanner(
               icon: LucideIcons.hourglass,
@@ -274,7 +273,7 @@ class _ResultState extends StatelessWidget {
             const SizedBox(height: 16),
             FilledButton(
               key: const Key('zero-response-new-inquiry'),
-              onPressed: onNewInquiry,
+              onPressed: YakriButtonHaptics.tap(onNewInquiry),
               child: const Text('문의 반경 바꾸기'),
             ),
           ],
@@ -287,16 +286,9 @@ class _ResultState extends StatelessWidget {
               style: TextStyle(color: context.palette.textSecondary),
             ),
             const SizedBox(height: 12),
-            for (var index = 0; index < expired.length; index++) ...[
-              _ExpiredResponseCard(
-                response: expired[index],
-                followupRepository: followupRepository,
-              ),
-              const SizedBox(height: 10),
-            ],
             OutlinedButton(
               key: const Key('expired-response-new-inquiry'),
-              onPressed: onNewInquiry,
+              onPressed: YakriButtonHaptics.tap(onNewInquiry),
               child: const Text('같은 약으로 다시 문의하기'),
             ),
           ],
@@ -304,84 +296,6 @@ class _ResultState extends StatelessWidget {
       ),
     );
   }
-}
-
-class _ExpiredResponseCard extends StatelessWidget {
-  const _ExpiredResponseCard({
-    required this.response,
-    required this.followupRepository,
-  });
-
-  final PharmacyInquiryResponse response;
-  final PatientFollowupRepository? followupRepository;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    child: ListTile(
-      leading: const Icon(LucideIcons.clock),
-      title: Text(response.pharmacy.displayName),
-      subtitle: Text('${_distanceLabel(response.pharmacy.distanceMeters)} · 응답 만료 · 전화 재확인 필요'),
-      trailing: const Icon(LucideIcons.chevronRight),
-      onTap: () => Navigator.of(context).push(
-        YakriRoute<void>(
-          builder: (_) => PharmacyDetailScreen(
-            response: response,
-            followupRepository: followupRepository,
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-class _ResponseCard extends StatelessWidget {
-  const _ResponseCard({
-    required this.rank,
-    required this.response,
-    required this.onTap,
-  });
-
-  final int rank;
-  final PharmacyInquiryResponse response;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(YakriRadius.lg),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Row(
-          children: [
-            CircleAvatar(
-              backgroundColor: context.palette.fillStrong,
-              foregroundColor: context.palette.onFillStrong,
-              child: Text('$rank'),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    response.pharmacy.displayName,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${_distanceLabel(response.pharmacy.distanceMeters)} · 약국 직접 응답',
-                    style: TextStyle(color: context.palette.textSecondary),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(LucideIcons.chevronRight),
-          ],
-        ),
-      ),
-    ),
-  );
 }
 
 class PharmacyDetailScreen extends StatelessWidget {
@@ -462,11 +376,13 @@ class PharmacyDetailScreen extends StatelessWidget {
             const SizedBox(height: 16),
             FilledButton.icon(
               key: const Key('prepare-pharmacy-visit'),
-              onPressed: () => Navigator.of(context).push(
-                YakriRoute<void>(
-                  builder: (_) => VisitConfirmationScreen(
-                    response: response,
-                    repository: followupRepository,
+              onPressed: YakriButtonHaptics.tap(
+                () => Navigator.of(context).push(
+                  YakriRoute<void>(
+                    builder: (_) => VisitConfirmationScreen(
+                      response: response,
+                      repository: followupRepository,
+                    ),
                   ),
                 ),
               ),
@@ -478,7 +394,7 @@ class PharmacyDetailScreen extends StatelessWidget {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: _navigate,
+                    onPressed: YakriButtonHaptics.tap(_navigate),
                     icon: const Icon(LucideIcons.navigation),
                     label: const Text('길찾기'),
                   ),
@@ -486,7 +402,9 @@ class PharmacyDetailScreen extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: response.pharmacy.phoneNumber == null ? null : _call,
+                    onPressed: YakriButtonHaptics.tap(
+                      response.pharmacy.phoneNumber == null ? null : _call,
+                    ),
                     icon: const Icon(LucideIcons.phone),
                     label: const Text('전화'),
                   ),
@@ -496,18 +414,20 @@ class PharmacyDetailScreen extends StatelessWidget {
             const SizedBox(height: 6),
             TextButton.icon(
               key: const Key('report-response-button'),
-              onPressed: () => Navigator.of(context).push(
-                YakriRoute<void>(
-                  builder: (_) => ResponseFeedbackScreen(
-                    pharmacyName: response.pharmacy.displayName,
-                    respondedAt: response.respondedAt,
-                    onSubmit: followupRepository == null
-                        ? null
-                        : (reason, memo) => followupRepository!.submitResponseFeedback(
-                            responseId: response.id,
-                            reason: reason.name,
-                            memo: memo,
-                          ),
+              onPressed: YakriButtonHaptics.tap(
+                () => Navigator.of(context).push(
+                  YakriRoute<void>(
+                    builder: (_) => ResponseFeedbackScreen(
+                      pharmacyName: response.pharmacy.displayName,
+                      respondedAt: response.respondedAt,
+                      onSubmit: followupRepository == null
+                          ? null
+                          : (reason, memo) => followupRepository!.submitResponseFeedback(
+                              responseId: response.id,
+                              reason: reason.name,
+                              memo: memo,
+                            ),
+                    ),
                   ),
                 ),
               ),
@@ -589,7 +509,7 @@ class _FailureState extends StatelessWidget {
         const SizedBox(height: 8),
         Text(message, textAlign: TextAlign.center),
         const SizedBox(height: 20),
-        FilledButton(onPressed: onRetry, child: const Text('다시 보내기')),
+        FilledButton(onPressed: YakriButtonHaptics.tap(onRetry), child: const Text('다시 보내기')),
       ],
     ),
   );
@@ -609,7 +529,7 @@ class _CancelledState extends StatelessWidget {
         const Text('문의가 취소됐어요'),
         const SizedBox(height: 20),
         FilledButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: YakriButtonHaptics.tap(() => Navigator.of(context).pop()),
           child: const Text('돌아가기'),
         ),
       ],

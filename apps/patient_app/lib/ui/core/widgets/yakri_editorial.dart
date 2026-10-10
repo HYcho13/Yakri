@@ -1,3 +1,4 @@
+import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_palette.dart';
 
@@ -173,7 +174,8 @@ class YakriListRow extends StatelessWidget {
           row
         else
           InkWell(
-            onTap: onTap,
+            enableFeedback: false,
+            onTap: YakriButtonHaptics.tap(onTap),
             // 얇은 선 디자인이라도 손가락이 닿는 영역은 넉넉해야 한다.
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 56),

@@ -48,3 +48,11 @@ class InquiryRepositoryException implements Exception {
   @override
   String toString() => message;
 }
+
+/// Public location browsing is independent of inquiry eligibility.
+abstract interface class PharmacyDirectoryRepository {
+  Future<List<InquiryPharmacy>> fetchNearbyDirectory({
+    required EphemeralLocation location,
+    required int radiusMeters,
+  });
+}

@@ -1,7 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yakri_patient/domain/models/required_agreements.dart';
+import 'package:yakri_patient/ui/core/legal_documents.g.dart';
 
 void main() {
+  test('in-app legal documents match the versions required for consent', () {
+    expect(legalTerms.version, RequiredAgreementVersions.serviceTerms);
+    expect(legalPrivacy.version, RequiredAgreementVersions.privacyPolicy);
+  });
+
   test('both current document versions satisfy the required agreements', () {
     final acceptances = [
       const AgreementAcceptance(

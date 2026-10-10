@@ -1,5 +1,6 @@
 // ignore_for_file: prefer_initializing_formals
 
+import 'package:yakri_patient/data/services/pharmacy_coordinates.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:yakri_patient/data/repositories/inquiry_repository.dart';
 import 'package:yakri_patient/domain/models/inquiry.dart';
@@ -28,7 +29,12 @@ abstract interface class InquiryRemoteDataSource {
   Future<InquiryResponseRows> fetchResponseRows(String inquiryId);
 }
 
-class SupabaseInquiryRemoteDataSource implements InquiryRemoteDataSource {
+abstract interface class PharmacyDirectoryRemoteDataSource {
+  Future<List<Map<String, dynamic>>> fetchDirectoryCoordinates(List<String> pharmacyIds);
+}
+
+class SupabaseInquiryRemoteDataSource
+    implements InquiryRemoteDataSource, PharmacyDirectoryRemoteDataSource {
   const SupabaseInquiryRemoteDataSource(this._client);
 
   final SupabaseClient _client;
@@ -62,6 +68,16 @@ class SupabaseInquiryRemoteDataSource implements InquiryRemoteDataSource {
     );
   }
 
+  @override
+  Future<List<Map<String, dynamic>>> fetchDirectoryCoordinates(List<String> pharmacyIds) async {
+    if (pharmacyIds.isEmpty) return [];
+    final rows = await _client
+        .from('pharmacies')
+        .select('id, location')
+        .inFilter('id', pharmacyIds);
+    return [for (final row in rows) Map<String, dynamic>.from(row)];
+  }
+
   Future<List<Map<String, dynamic>>> _fetchResponses(String inquiryId) async {
     final rows = await _client
         .from('pharmacy_responses')
@@ -75,7 +91,7 @@ class SupabaseInquiryRemoteDataSource implements InquiryRemoteDataSource {
         .from('inquiry_targets')
         .select(
           'pharmacy_id, distance_meters, '
-          'pharmacy:pharmacies(id, display_name, address, phone_number)',
+          'pharmacy:pharmacies(id, display_name, address, phone_number, location)',
         )
         .eq('inquiry_id', inquiryId);
     return [for (final row in rows) Map<String, dynamic>.from(row)];
@@ -98,6 +114,7 @@ class SupabaseInquiryRemoteDataSource implements InquiryRemoteDataSource {
 class SupabaseInquiryRepository
     implements
         InquiryRepository,
+        PharmacyDirectoryRepository,
         RealtimeInquiryRepository,
         InquiryHistoryRepository,
         PatientFollowupRepository {
@@ -120,6 +137,48 @@ class SupabaseInquiryRepository
   final InquiryRemoteDataSource _dataSource;
   final Stream<void> Function(String inquiryId)? _responseChanges;
   final Future<List<InquiryHistoryEntry>> Function()? _historyLoader;
+
+  @override
+  Future<List<InquiryPharmacy>> fetchNearbyDirectory({
+    required EphemeralLocation location,
+    required int radiusMeters,
+  }) async {
+    try {
+      final result = await _dataSource.invokeRpc('list_nearby_participating_pharmacies', {
+        'requested_latitude': location.latitude,
+        'requested_longitude': location.longitude,
+        'requested_radius_meters': radiusMeters,
+        'result_limit': 50,
+      });
+      final rows = (result as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
+      final coordinateSource = _dataSource;
+      if (coordinateSource is! PharmacyDirectoryRemoteDataSource) {
+        throw const InquiryRepositoryException('약국 위치 정보를 불러올 수 없어요.');
+      }
+      final locations = await (coordinateSource as PharmacyDirectoryRemoteDataSource)
+          .fetchDirectoryCoordinates([
+            for (final row in rows) row['pharmacy_id'] as String,
+          ]);
+      final coordinates = {
+        for (final row in locations)
+          row['id'] as String: decodePharmacyCoordinates(row['location']),
+      };
+      return List.unmodifiable([
+        for (final row in rows)
+          InquiryPharmacy(
+            id: row['pharmacy_id'] as String,
+            displayName: row['display_name'] as String,
+            address: row['address'] as String,
+            phoneNumber: row['phone_number'] as String?,
+            distanceMeters: (row['distance_meters'] as num).toInt(),
+            latitude: coordinates[row['pharmacy_id']]?.latitude,
+            longitude: coordinates[row['pharmacy_id']]?.longitude,
+          ),
+      ]);
+    } catch (_) {
+      throw const InquiryRepositoryException('주변 약국 위치를 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.');
+    }
+  }
 
   @override
   Future<void> submitResponseFeedback({
@@ -306,11 +365,14 @@ class SupabaseInquiryRepository
 
   static InquiryPharmacy _pharmacyFromTarget(Map<String, dynamic> row) {
     final pharmacy = Map<String, dynamic>.from(row['pharmacy'] as Map);
+    final coordinates = decodePharmacyCoordinates(pharmacy['location']);
     return InquiryPharmacy(
       id: pharmacy['id'] as String,
       displayName: pharmacy['display_name'] as String,
       address: pharmacy['address'] as String,
       phoneNumber: pharmacy['phone_number'] as String?,
+      latitude: coordinates?.latitude,
+      longitude: coordinates?.longitude,
       distanceMeters: row['distance_meters'] as int,
     );
   }

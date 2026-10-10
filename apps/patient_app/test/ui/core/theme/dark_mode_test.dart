@@ -56,13 +56,20 @@ void main() {
     expect(_contrast(p.onFillStrong, p.fillStrong), greaterThan(4.5));
   });
 
-  test('환자 앱 라이트 팔레트가 독립 디자인 토큰을 따른다', () {
-    expect(YakriPalette.light.canvas, const Color(0xFFF5F7FB));
+  test('환자 앱은 중립 면과 제한적인 청록 강조를 쓴다', () {
+    expect(YakriPalette.light.canvas, const Color(0xFFF7F9FB));
     expect(YakriPalette.light.surface, const Color(0xFFFFFFFF));
-    expect(YakriPalette.light.textPrimary, const Color(0xFF17212F));
-    expect(YakriPalette.light.textSecondary, const Color(0xFF5C6B7B));
-    expect(YakriPalette.light.border, const Color(0xFFDAE3EE));
-    expect(YakriPalette.light.accent, const Color(0xFF246CF6));
+    expect(YakriPalette.light.textPrimary, const Color(0xFF10212B));
+    expect(YakriPalette.light.textSecondary, const Color(0xFF566572));
+    expect(YakriPalette.light.border, const Color(0xFFD5E0E5));
+    expect(YakriPalette.light.fillStrong, const Color(0xFF183443));
+    expect(YakriPalette.light.accent, const Color(0xFF176F76));
+    expect(YakriPalette.dark.canvas, const Color(0xFF0E1721));
+    expect(YakriPalette.dark.surface, const Color(0xFF1A2835));
+    expect(YakriPalette.dark.fillStrong, const Color(0xFFD8EAF1));
+    expect(YakriPalette.dark.accent, const Color(0xFF82DAD3));
+    expect(YakriPalette.dark.surface.b, greaterThan(YakriPalette.dark.surface.g));
+    expect(YakriPalette.dark.surfaceMuted.b, greaterThan(YakriPalette.dark.surfaceMuted.g));
   });
 
   test('두 모드의 주요 버튼과 강조 글자가 충분히 읽힌다', () {

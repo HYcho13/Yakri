@@ -1,10 +1,13 @@
 import 'package:flutter/foundation.dart';
+import 'package:yakri_patient/data/repositories/staff_account_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 import 'package:yakri_patient/data/repositories/account_deletion_repository.dart';
 import 'package:yakri_patient/data/repositories/auth_repository.dart';
+import 'package:yakri_patient/data/repositories/profile_repository.dart';
 import 'package:yakri_patient/domain/models/auth_user.dart';
 
-class SupabaseAuthRepository implements AuthRepository, AccountDeletionRepository {
+class SupabaseAuthRepository
+    implements AuthRepository, AccountDeletionRepository, ProfileRepository, StaffAccountProvider {
   SupabaseAuthRepository(
     this._client, {
     this.emailRedirectTo = defaultEmailRedirectTo,
@@ -14,6 +17,28 @@ class SupabaseAuthRepository implements AuthRepository, AccountDeletionRepositor
 
   final supabase.SupabaseClient _client;
   final String emailRedirectTo;
+  @override
+  StaffAccountRepository get staffAccounts => SupabaseStaffAccountRepository(_client);
+
+  @override
+  Future<String> fetchDisplayName() async {
+    final id = _client.auth.currentUser?.id;
+    if (id == null) throw const AuthRepositoryException('로그인 후 확인해 주세요.');
+    final row = await _client.from('profiles').select('display_name').eq('id', id).single();
+    return row['display_name'] as String? ?? '';
+  }
+
+  @override
+  Future<void> updateDisplayName(String name) async {
+    final id = _client.auth.currentUser?.id;
+    if (id == null) throw const AuthRepositoryException('로그인 후 확인해 주세요.');
+    final trimmed = name.trim();
+    if (trimmed.length > 40) throw const AuthRepositoryException('닉네임은 40자 이내로 입력해 주세요.');
+    await _client
+        .from('profiles')
+        .update({'display_name': trimmed.isEmpty ? null : trimmed})
+        .eq('id', id);
+  }
 
   @override
   bool get isConfigured => true;

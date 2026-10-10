@@ -5,6 +5,14 @@ class UnavailableLocationRepository implements LocationRepository {
   const UnavailableLocationRepository();
 
   @override
+  Future<List<LocationSearchResult>> searchPlaces(String query) => Future.error(
+    const LocationRepositoryException(
+      LocationFailureReason.unavailable,
+      '장소 검색을 사용할 수 없어요.',
+    ),
+  );
+
+  @override
   Future<EphemeralLocation> currentLocation() => Future.error(
     const LocationRepositoryException(
       LocationFailureReason.unavailable,

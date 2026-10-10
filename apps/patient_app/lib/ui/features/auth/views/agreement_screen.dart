@@ -1,3 +1,4 @@
+import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_app_bar.dart';
 import 'package:yakri_patient/data/repositories/agreement_repository.dart';
@@ -5,6 +6,8 @@ import 'package:yakri_patient/domain/models/required_agreements.dart';
 import 'package:yakri_patient/ui/core/widgets/adaptive_body.dart';
 import 'package:yakri_patient/ui/features/auth/view_models/agreement_view_model.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_palette.dart';
+import 'package:yakri_patient/ui/core/views/legal_document_screen.dart';
+import 'package:yakri_patient/ui/core/widgets/yakri_route.dart';
 
 class AgreementScreen extends StatefulWidget {
   const AgreementScreen({required this.repository, super.key});
@@ -49,26 +52,9 @@ class _AgreementScreenState extends State<AgreementScreen> {
     if (mounted && accepted) Navigator.of(context).pop(true);
   }
 
-  void _showPolicy(String title, String body) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 12),
-              Text(body, style: const TextStyle(height: 1.55)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  void _showPolicy(LegalDocument document) => Navigator.of(context).push(
+    YakriRoute<void>(builder: (_) => LegalDocumentScreen(document: document)),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -102,10 +88,7 @@ class _AgreementScreenState extends State<AgreementScreen> {
                 label: '[필수] 서비스 이용약관',
                 version: RequiredAgreementVersions.serviceTerms,
                 onChanged: (value) => setState(() => _acceptedServiceTerms = value),
-                onOpen: () => _showPolicy(
-                  '서비스 이용약관 핵심 안내',
-                  'Yakri는 약국의 직접 응답을 전달하며 의약품을 추천하거나 조제 가능 여부를 확정하지 않습니다. 현재는 프로토타입용 핵심 안내이며 출시 전 전문 검토를 거친 약관으로 교체합니다.',
-                ),
+                onOpen: () => _showPolicy(LegalDocument.terms),
               ),
               _AgreementTile(
                 key: const Key('required-privacy-policy-checkbox'),
@@ -113,10 +96,7 @@ class _AgreementScreenState extends State<AgreementScreen> {
                 label: '[필수] 개인정보 처리방침',
                 version: RequiredAgreementVersions.privacyPolicy,
                 onChanged: (value) => setState(() => _acceptedPrivacyPolicy = value),
-                onOpen: () => _showPolicy(
-                  '개인정보 처리방침 핵심 안내',
-                  '계정에는 이메일만 사용합니다. 처방전 원본과 정확한 위치는 기본적으로 서버에 저장하지 않습니다. 현재는 프로토타입용 핵심 안내이며 출시 전 보관 기간과 삭제 절차를 포함한 전문으로 교체합니다.',
-                ),
+                onOpen: () => _showPolicy(LegalDocument.privacy),
               ),
               if ((_errorMessage ?? _viewModel.errorMessage) != null) ...[
                 const SizedBox(height: 10),
@@ -131,7 +111,7 @@ class _AgreementScreenState extends State<AgreementScreen> {
               const SizedBox(height: 22),
               FilledButton(
                 key: const Key('agreement-submit-button'),
-                onPressed: _viewModel.isSubmitting ? null : _submit,
+                onPressed: YakriButtonHaptics.tap(_viewModel.isSubmitting ? null : _submit),
                 child: _viewModel.isSubmitting
                     ? const SizedBox.square(
                         dimension: 22,
@@ -189,7 +169,7 @@ class _AgreementTile extends StatelessWidget {
                 ],
               ),
             ),
-            TextButton(onPressed: onOpen, child: const Text('보기')),
+            TextButton(onPressed: YakriButtonHaptics.tap(onOpen), child: const Text('보기')),
           ],
         ),
       ),

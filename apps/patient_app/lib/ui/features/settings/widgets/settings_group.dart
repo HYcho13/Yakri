@@ -1,3 +1,4 @@
+import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_palette.dart';
@@ -77,7 +78,8 @@ class SettingsActionRow extends StatelessWidget {
     final palette = context.palette;
     final foreground = destructive ? palette.danger : palette.textPrimary;
     return InkWell(
-      onTap: onTap,
+      enableFeedback: false,
+      onTap: YakriButtonHaptics.tap(onTap),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(

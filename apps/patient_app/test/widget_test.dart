@@ -39,12 +39,17 @@ void main() {
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(_testApp(signedIn: true));
 
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('direct-search-button')));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('medicine-name-field')),
       '타이레놀정 500mg',
     );
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('medicine-catalog-TEST-T')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('start-inquiry-button')));
     await tester.pumpAndSettle();
     await _advanceInquirySetup(tester);
@@ -93,6 +98,7 @@ void main() {
       _testApp(medicineCatalogRepository: catalogRepository),
     );
 
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('direct-search-button')));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -111,7 +117,8 @@ void main() {
     await tester.tap(suggestion);
     await tester.pumpAndSettle();
 
-    expect(find.widgetWithText(TextField, '테스트정 500mg'), findsOneWidget);
+    expect(find.byKey(const Key('selected-medicine-card')), findsOneWidget);
+    expect(find.text('테스트정 500mg'), findsOneWidget);
     expect(catalogRepository.searchCount, 1);
   });
 
@@ -120,6 +127,7 @@ void main() {
     (tester) async {
       await tester.pumpWidget(_testApp(signedIn: true));
 
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('prescription-search-button')));
       await tester.pumpAndSettle();
 
@@ -127,6 +135,12 @@ void main() {
       expect(find.textContaining('OCR 연결 전'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('confirm-prescription-button')));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('medicine-catalog-TEST-T')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('start-inquiry-button')));
       await tester.pumpAndSettle();
       await _advanceInquirySetup(tester);
 
@@ -153,12 +167,19 @@ void main() {
         ),
       );
 
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('prescription-search-button')));
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('confirm-prescription-button')));
       await tester.pumpAndSettle();
 
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('medicine-catalog-TEST-T')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('start-inquiry-button')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('confirm-inquiry-medicine-button')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('allow-inquiry-location-button')));
@@ -180,6 +201,7 @@ void main() {
   testWidgets('prescription review allows editing medicine name', (tester) async {
     await tester.pumpWidget(_testApp(signedIn: true));
 
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('prescription-search-button')));
     await tester.pumpAndSettle();
 
@@ -198,8 +220,8 @@ void main() {
     expect(find.byKey(const Key('splash-wordmark')), findsOneWidget);
     expect(find.byKey(const Key('prescription-search-button')), findsNothing);
 
-    for (var frame = 0; frame < 21; frame += 1) {
-      await tester.pump(const Duration(milliseconds: 150));
+    for (var frame = 0; frame < 14; frame += 1) {
+      await tester.pump(const Duration(milliseconds: 100));
       final splashCount = find.byKey(const Key('yakri-splash')).evaluate().length;
       final homeCount = find.byKey(const Key('prescription-search-button')).evaluate().length;
       expect(splashCount + homeCount, 1);
@@ -280,6 +302,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('settings-account-entry')));
     await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).last, const Offset(0, -220));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('account-auth-action')));
     await tester.pumpAndSettle();
 
@@ -295,17 +319,16 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(_testApp(signedIn: false));
 
-    expect(find.byKey(const Key('sign-in-form')), findsOneWidget);
+    expect(find.byKey(const Key('auth-form')), findsOneWidget);
     expect(find.byKey(const Key('sign-up-extra-fields')), findsNothing);
     await tester.tap(find.text('회원가입'));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('sign-in-form')), findsNothing);
-    expect(find.byKey(const Key('sign-up-form')), findsOneWidget);
+    expect(find.byKey(const Key('auth-password-confirmation-field')), findsOneWidget);
     expect(find.byKey(const Key('sign-up-extra-fields')), findsOneWidget);
     await tester.tap(find.byTooltip('로그인으로 돌아가기'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('sign-in-form')), findsOneWidget);
+    expect(find.byKey(const Key('auth-form')), findsOneWidget);
     expect(find.byKey(const Key('sign-up-extra-fields')), findsNothing);
   });
 
@@ -347,6 +370,19 @@ void main() {
   });
 
   testWidgets('successful login opens home from the required auth screen', (tester) async {
+    final haptics = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (
+      call,
+    ) async {
+      if (call.method == 'HapticFeedback.vibrate') haptics.add(call.arguments);
+      return null;
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
     await tester.pumpWidget(_testApp(signedIn: false));
     expect(find.byKey(const Key('direct-search-button')), findsNothing);
 
@@ -361,6 +397,70 @@ void main() {
     await tester.tap(find.byKey(const Key('auth-submit-button')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('auth-screen')), findsNothing);
+    expect(find.byKey(const Key('direct-search-button')), findsOneWidget);
+    expect(haptics, ['HapticFeedbackType.selectionClick']);
+  });
+
+  testWidgets('quick dock gives one selection haptic when opening a destination', (tester) async {
+    final haptics = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (
+      call,
+    ) async {
+      if (call.method == 'HapticFeedback.vibrate') haptics.add(call.arguments);
+      return null;
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await tester.pumpWidget(_testApp());
+
+    await tester.tap(find.byKey(const Key('home-search-tab')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('medicine-name-field')), findsOneWidget);
+    expect(haptics, ['HapticFeedbackType.selectionClick']);
+  });
+
+  testWidgets('saved nickname appears on home after leaving account', (tester) async {
+    final auth = FakeAuthRepository(signedIn: true)..displayName = '다울';
+    addTearDown(auth.dispose);
+    await tester.pumpWidget(_testApp(authRepository: auth));
+    await tester.pumpAndSettle();
+    expect(find.text('다울님, 안녕하세요'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('account-button')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, '닉네임'), '새닉네임');
+    await tester.ensureVisible(find.text('닉네임 저장'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('닉네임 저장'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('뒤로'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('새닉네임님, 안녕하세요'), findsOneWidget);
+  });
+
+  testWidgets('successful login animates the home entrance', (tester) async {
+    await tester.pumpWidget(_testApp(signedIn: false));
+    await tester.enterText(find.byKey(const Key('auth-email-field')), 'daoul@example.com');
+    await tester.enterText(find.byKey(const Key('auth-password-field')), 'safe-password');
+    await tester.tap(find.byKey(const Key('auth-submit-button')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(
+      tester.widget<FadeTransition>(find.byKey(const Key('launch-home-fade'))).opacity.value,
+      0,
+    );
+    await tester.pump(const Duration(milliseconds: 130));
+
+    final fade = tester.widget<FadeTransition>(find.byKey(const Key('launch-home-fade')));
+    expect(fade.opacity.value, greaterThan(0));
+    expect(fade.opacity.value, lessThan(1));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('direct-search-button')), findsOneWidget);
   });
 
@@ -419,12 +519,17 @@ void main() {
       ),
     );
 
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('direct-search-button')));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('medicine-name-field')),
       '타이레놀정 500mg',
     );
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('medicine-catalog-TEST-T')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('start-inquiry-button')));
     await tester.pumpAndSettle();
     await _advanceInquirySetup(tester);
@@ -538,7 +643,21 @@ YakriApp _testApp({
   return YakriApp(
     authRepository: authRepository ?? FakeAuthRepository(signedIn: signedIn),
     agreementRepository: agreementRepository ?? FakeAgreementRepository(),
-    medicineCatalogRepository: medicineCatalogRepository ?? FakeMedicineCatalogRepository(),
+    medicineCatalogRepository:
+        medicineCatalogRepository ??
+        FakeMedicineCatalogRepository(
+          results: [
+            MedicineCatalogItem(
+              productCode: 'TEST-T',
+              displayName: '타이레놀정 500mg',
+              category: 'non_prescription',
+              mappingConfidence: 'unverified',
+              dataSource: 'test',
+              dataSourceVersion: 'test',
+              syncedAt: _catalogSyncedAt,
+            ),
+          ],
+        ),
     onboardingRepository: FakeOnboardingRepository(),
     showSplash: showSplash,
     showOnboarding: false,

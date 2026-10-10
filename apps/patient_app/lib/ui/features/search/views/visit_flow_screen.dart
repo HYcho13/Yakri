@@ -1,3 +1,4 @@
+import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_app_bar.dart';
@@ -89,23 +90,25 @@ class VisitConfirmationScreen extends StatelessWidget {
               const SizedBox(height: 26),
               FilledButton.icon(
                 key: const Key('visit-confirmation-call'),
-                onPressed: response.pharmacy.phoneNumber == null ? null : _call,
+                onPressed: YakriButtonHaptics.tap(
+                  response.pharmacy.phoneNumber == null ? null : _call,
+                ),
                 icon: const Icon(LucideIcons.phone),
                 label: const Text('전화로 확인하기'),
               ),
               const SizedBox(height: 10),
               OutlinedButton(
                 key: const Key('visit-confirmed-continue'),
-                onPressed: () => _continue(context),
+                onPressed: YakriButtonHaptics.tap(() => _continue(context)),
                 child: const Text('확인했어요, 방문 준비하기'),
               ),
               TextButton(
                 key: const Key('visit-without-call'),
-                onPressed: () => _continue(context),
+                onPressed: YakriButtonHaptics.tap(() => _continue(context)),
                 child: const Text('전화 없이 진행'),
               ),
               TextButton(
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: YakriButtonHaptics.tap(() => Navigator.of(context).pop()),
                 child: const Text('약국 상세로 돌아가기'),
               ),
             ],
@@ -188,7 +191,9 @@ class _VisitPlanScreenState extends State<VisitPlanScreen> {
                   ChoiceChip(
                     label: Text(minutes == 60 ? '1시간 후' : '$minutes분 후'),
                     selected: _minutes == minutes,
-                    onSelected: (_) => setState(() => _minutes = minutes),
+                    onSelected: YakriButtonHaptics.selection(
+                      (_) => setState(() => _minutes = minutes),
+                    ),
                   ),
               ],
             ),
@@ -205,7 +210,7 @@ class _VisitPlanScreenState extends State<VisitPlanScreen> {
             const SizedBox(height: 28),
             FilledButton(
               key: const Key('start-visit-button'),
-              onPressed: _submitting ? null : _start,
+              onPressed: YakriButtonHaptics.tap(_submitting ? null : _start),
               child: Text(_submitting ? '저장 중…' : '방문 준비 시작하기'),
             ),
           ],
@@ -312,7 +317,9 @@ class _VisitProgressScreenState extends State<VisitProgressScreen> {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: response.pharmacy.phoneNumber == null ? null : _call,
+                    onPressed: YakriButtonHaptics.tap(
+                      response.pharmacy.phoneNumber == null ? null : _call,
+                    ),
                     icon: const Icon(LucideIcons.phone),
                     label: const Text('전화'),
                   ),
@@ -320,7 +327,7 @@ class _VisitProgressScreenState extends State<VisitProgressScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: FilledButton.icon(
-                    onPressed: _navigate,
+                    onPressed: YakriButtonHaptics.tap(_navigate),
                     icon: const Icon(LucideIcons.navigation),
                     label: const Text('길찾기'),
                   ),
@@ -344,11 +351,11 @@ class _VisitProgressScreenState extends State<VisitProgressScreen> {
             const SizedBox(height: 22),
             FilledButton(
               key: const Key('complete-visit-button'),
-              onPressed: _submitting ? null : () => _finish(true),
+              onPressed: YakriButtonHaptics.tap(_submitting ? null : () => _finish(true)),
               child: Text(_submitting ? '저장 중…' : '방문 완료'),
             ),
             TextButton(
-              onPressed: _submitting ? null : () => _finish(false),
+              onPressed: YakriButtonHaptics.tap(_submitting ? null : () => _finish(false)),
               child: const Text('방문 취소'),
             ),
           ],
