@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YakRi 기술 스택 로고</title>
+  <style>
+    :root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Noto Sans KR", sans-serif; background: #f7f9fb; color: #10212b; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 1140px; margin: 0 auto; padding: 54px 28px 70px; }
+    .eyebrow { color: #175d62; font-size: 13px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+    h1 { font-size: clamp(30px, 4vw, 48px); margin: 10px 0 10px; letter-spacing: -.055em; }
+    .intro { color: #4d655f; margin: 0 0 40px; line-height: 1.7; }
+    section { margin-top: 35px; }
+    h2 { font-size: 19px; margin: 0 0 16px; letter-spacing: -.025em; }
+    .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    article { min-width: 0; min-height: 205px; padding: 22px; background: #fff; border: 1px solid #dce6e3; border-radius: 17px; display: flex; flex-direction: column; }
+    .logo { height: 84px; display: flex; align-items: center; justify-content: flex-start; }
+    .logo img { display: block; width: auto; height: auto; max-width: 100%; max-height: 66px; object-fit: contain; }
+    .logo img.small { max-height: 58px; }
+    h3 { font-size: 18px; margin: auto 0 5px; }
+    article p { color: #4d655f; font-size: 13px; line-height: 1.45; margin: 0; }
+    .note { margin-top: 30px; padding-top: 18px; border-top: 1px solid #c7d3d0; color: #4d655f; font-size: 13px; line-height: 1.7; }
+    .note a { color: #175d62; font-weight: 700; }
+    @media (max-width: 760px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } main { padding: 32px 18px 50px; } }
+    @media (max-width: 440px) { .grid { grid-template-columns: 1fr; } article { min-height: 170px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">YakRi · Technology stack</div>
+    <h1>기술 스택 로고</h1>
+    <p class="intro">2026년 9월 30일 코드 기준 · 환자 앱, 웹, 백엔드에 실제 포함된 기술</p>
+
+    <section aria-labelledby="app-heading">
+      <h2 id="app-heading">환자 앱</h2>
+      <div class="grid">
+        <article><div class="logo"><img src="flutter.svg" alt="Flutter 로고"></div><h3>Flutter</h3><p>iOS·Android 앱 UI</p></article>
+        <article><div class="logo"><img src="dart.svg" alt="Dart 로고"></div><h3>Dart</h3><p>환자 앱 개발 언어</p></article>
+      </div>
+    </section>
+
+    <section aria-labelledby="web-heading">
+      <h2 id="web-heading">환자 웹 · 약국 포털</h2>
+      <div class="grid">
+        <article><div class="logo"><img src="react.svg" alt="React 로고"></div><h3>React</h3><p>웹 화면 구성</p></article>
+        <article><div class="logo"><img src="typescript.svg" alt="TypeScript 로고"></div><h3>TypeScript</h3><p>웹 개발 언어</p></article>
+        <article><div class="logo"><img src="vite.svg" alt="Vite 로고"></div><h3>Vite</h3><p>웹 개발·빌드</p></article>
+        <article><div class="logo"><img class="small" src="threejs.svg" alt="Three.js 로고"></div><h3>Three.js</h3><p>소개 화면의 3D 장면</p></article>
+      </div>
+    </section>
+
+    <section aria-labelledby="backend-heading">
+      <h2 id="backend-heading">백엔드 · 데이터 · 지도</h2>
+      <div class="grid">
+        <article><div class="logo"><img src="supabase.svg" alt="Supabase 로고"></div><h3>Supabase</h3><p>인증·API·실시간 갱신·서버 함수</p></article>
+        <article><div class="logo"><img src="postgresql.svg" alt="PostgreSQL 로고"></div><h3>PostgreSQL</h3><p>약품·약국·문의·응답 데이터</p></article>
+        <article><div class="logo"><img src="openstreetmap.svg" alt="OpenStreetMap 로고"></div><h3>OpenStreetMap</h3><p>앱 지도 개발용 타일</p></article>
+      </div>
+    </section>
+
+    <p class="note">PostGIS와 flutter_map도 사용하지만 이 로고 판에서는 이름으로만 표기한다. Kakao 장소 검색은 연결 준비 중이므로 제외했다. 원본·출처와 사용 참고 사항은 <a href="README.md">로고 목록</a>에 정리했다.</p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,43 @@
+{
+  "date": "2026-10-08",
+  "scope": [
+    "PF-02",
+    "PF-03",
+    "PF-04"
+  ],
+  "flutter": {
+    "analyze": "No issues found",
+    "tests_passed": 226,
+    "ios_release_build": "passed",
+    "ios_install": {
+      "device": "GreenVision",
+      "sequence": 3848
+    },
+    "real_two_account_qa": "pending",
+    "ios_launch": "passed: devicectl launch acknowledged",
+    "android_debug_build": "passed"
+  },
+  "web": {
+    "typecheck": "passed",
+    "tests_passed": 111,
+    "build": "passed",
+    "deployment": "https://6bea18dd.yakri-demo.pages.dev",
+    "production": "https://yakri-demo.pages.dev",
+    "service_worker": "yakri-pharmacy-shell-v25",
+    "http_status": 200
+  },
+  "database": {
+    "migration": "20261008122816_restrict_demo_receipt_to_staff.sql",
+    "owner_receipt_execute": false,
+    "anon_receipt_execute": false,
+    "direct_authenticated_update": false,
+    "staff_server_role_guard": true,
+    "synthetic_rollback_test": "passed: owner read, owner/metadata role receipt+response denied, approved staff receipt+response, revoked staff denied",
+    "persistent_test_users_or_grants": false
+  },
+  "unverified": [
+    "Actual pharmacist response time and workload benefit",
+    "Real two-account/device round-trip",
+    "Real-device phone action and role-switch rendering"
+  ]
+}
