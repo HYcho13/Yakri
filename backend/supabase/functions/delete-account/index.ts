@@ -78,6 +78,14 @@ Deno.serve((request) =>
     },
     async deleteUser(userId) {
       const admin = createClient(supabaseUrl, secretKey, clientOptions);
+      // Remove private evidence through Storage API, never by deleting metadata in SQL.
+      const bucket = admin.storage.from("staff-evidence");
+      const { data: files, error: listError } = await bucket.list(userId, { limit: 100 });
+      if (listError) throw listError;
+      if (files?.length) {
+        const { error: removeError } = await bucket.remove(files.map((file) => `${userId}/${file.name}`));
+        if (removeError) throw removeError;
+      }
       const { error } = await admin.auth.admin.deleteUser(userId);
       if (error != null) throw error;
     },
