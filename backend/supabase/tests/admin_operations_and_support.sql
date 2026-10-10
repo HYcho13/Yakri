@@ -1,0 +1,37 @@
+rollback;
+begin;
+do $$
+declare customer uuid:=gen_random_uuid(); admin_id uuid:=gen_random_uuid();other_id uuid:=gen_random_uuid();pid uuid; ticket uuid; inquiry uuid;req jsonb;failed boolean;code text;med text;sid text;cnt integer;
+begin
+ insert into auth.users(id,email,email_confirmed_at) values(customer,'ops-'||customer||'@yakri.invalid',now()),(admin_id,'ops-'||admin_id||'@yakri.invalid',now()),(other_id,'ops-'||other_id||'@yakri.invalid',now());
+ insert into public.profiles(id) values(customer),(admin_id),(other_id) on conflict do nothing;
+ insert into yakri_private.review_admins(user_id) values(admin_id);insert into auth.sessions(id,user_id) values(admin_id,admin_id);
+ perform set_config('request.jwt.claims',jsonb_build_object('session_id',admin_id)::text,true);
+ select id into pid from public.pharmacies where discontinued_at is null limit 1;
+ select product_code,display_name into code,med from public.medicines where discontinued_at is null limit 1;
+ perform set_config('request.jwt.claim.sub',customer::text,true);
+ failed:=false;begin perform public.admin_dashboard();exception when insufficient_privilege then failed:=true;end;if not failed then raise exception 'customer_admin_access';end if;
+ failed:=false;begin perform public.create_support_ticket('app','테스트 문의','합성 고객지원 문의입니다.',false);exception when invalid_parameter_value then failed:=true;end;if not failed then raise exception 'support_without_consent';end if;
+ ticket:=public.create_support_ticket('app','테스트 문의','합성 고객지원 문의입니다.',true);
+ req:=public.list_own_support_tickets();if jsonb_array_length(req)<>1 or req->0->>'body'<>'합성 고객지원 문의입니다.' then raise exception 'own_support_missing';end if;
+ perform set_config('request.jwt.claim.sub',other_id::text,true);if jsonb_array_length(public.list_own_support_tickets())<>0 then raise exception 'support_owner_isolation';end if;
+ perform set_config('request.jwt.claim.sub',admin_id::text,true);
+ perform public.admin_reply_support(ticket,0,'합성 테스트 답변입니다.','replied');
+ failed:=false;begin perform public.admin_reply_support(ticket,0,'중복 답변입니다.','closed');exception when serialization_failure then failed:=true;end;if not failed then raise exception 'support_conflict';end if;
+ perform public.admin_reply_support(ticket,1,'후속 테스트 답변입니다.','closed');
+ perform public.admin_set_pharmacy_operation(pid,0,true,false,'합성 운영중지 검증입니다.');
+ perform set_config('request.jwt.claim.sub',customer::text,true);
+ failed:=false;begin insert into public.demo_inquiries(patient_id,pharmacy_id,pharmacy_name,medicine_items,radius_meters) values(customer,pid,'검증 약국',jsonb_build_array(jsonb_build_object('displayName',med,'productCode',code)),1000);exception when insufficient_privilege then failed:=sqlerrm='pharmacy_intake_paused';end;if not failed then raise exception 'paused_intake_bypass';end if;
+ perform set_config('request.jwt.claim.sub',admin_id::text,true);perform public.admin_set_pharmacy_operation(pid,1,false,false,'합성 운영재개 검증입니다.');
+ perform set_config('request.jwt.claim.sub',customer::text,true);
+ insert into public.demo_inquiries(patient_id,pharmacy_id,pharmacy_name,medicine_items,radius_meters) values(customer,pid,'검증 약국',jsonb_build_array(jsonb_build_object('displayName',med,'productCode',code)),1000) returning id into inquiry;
+ perform set_config('request.jwt.claim.sub',admin_id::text,true);perform public.admin_set_pharmacy_operation(pid,2,false,true,'합성 응답중지 검증입니다.');
+ failed:=false;begin update public.demo_inquiries set status='received',received_at=now() where id=inquiry;exception when insufficient_privilege then failed:=sqlerrm='pharmacy_response_paused';end;if not failed then raise exception 'paused_response_bypass';end if;
+ perform public.admin_cancel_inquiry(inquiry,'합성 문제 문의 취소입니다.');if (select status from public.demo_inquiries where id=inquiry)<>'cancelled' then raise exception 'admin_cancel_failed';end if;
+ failed:=false;begin perform public.admin_set_pharmacy_operation(pid,2,false,false,'중복 운영 변경 검증');exception when serialization_failure then failed:=true;end;if not failed then raise exception 'operation_conflict';end if;
+ perform set_config('request.jwt.claim.sub',customer::text,true);req:=public.list_own_support_tickets();if req->0->>'reply'<>'후속 테스트 답변입니다.' or req->0->>'status'<>'closed' or jsonb_array_length(req->0->'replies')<>2 then raise exception 'support_reply_missing';end if;
+ if exists(select 1 from yakri_private.support_tickets where id=ticket and encode(body_cipher,'escape') like '%합성%') then raise exception 'support_not_encrypted';end if;
+ perform set_config('request.jwt.claim.sub',admin_id::text,true);if jsonb_array_length(public.admin_operation_events())<3 then raise exception 'audit_missing';end if;
+end; $$;
+rollback;
+select 'administrator access/customer isolation/encrypted CS/consent/reply/concurrency/intake-response stop/resume/cancel/audit passed and rolled back' as verification;
