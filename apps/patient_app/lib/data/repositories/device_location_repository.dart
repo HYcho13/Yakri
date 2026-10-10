@@ -5,11 +5,25 @@ import 'package:geolocator/geolocator.dart';
 import 'package:yakri_patient/data/repositories/location_repository.dart';
 import 'package:yakri_patient/domain/models/inquiry.dart';
 
-class DeviceLocationRepository implements LocationRepository {
+class DeviceLocationRepository implements LocationRepository, LocationPermissionReader {
   DeviceLocationRepository({Geocoding? geocoding})
     : _geocoding = geocoding ?? Geocoding(locale: const Locale('ko', 'KR'));
 
   final Geocoding _geocoding;
+
+  @override
+  Future<bool> hasLocationPermission() async {
+    final permission = await Geolocator.checkPermission();
+    return permission == LocationPermission.whileInUse || permission == LocationPermission.always;
+  }
+
+  @override
+  Future<List<LocationSearchResult>> searchPlaces(String query) => Future.error(
+    const LocationRepositoryException(
+      LocationFailureReason.unavailable,
+      '장소 검색 연결을 준비 중이에요. 잠시 후 다시 시도해 주세요.',
+    ),
+  );
 
   @override
   Future<EphemeralLocation> currentLocation() async {

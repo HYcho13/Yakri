@@ -1,3 +1,10 @@
+import 'package:yakri_patient/data/repositories/medicine_catalog_repository.dart';
+import 'package:yakri_patient/data/repositories/unavailable_medicine_catalog_repository.dart';
+import 'package:yakri_patient/domain/models/medicine_catalog_item.dart';
+import 'package:yakri_patient/ui/features/search/views/medicine_search_screen.dart';
+import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
+import 'package:yakri_patient/ui/core/widgets/yakri_content_switcher.dart';
+import 'package:yakri_patient/ui/core/widgets/medicine_photo_reference.dart';
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_app_bar.dart';
 import 'package:yakri_patient/data/repositories/agreement_repository.dart';
@@ -26,6 +33,7 @@ class PrescriptionFlowScreen extends StatefulWidget {
     super.key,
     this.inquiryRepository,
     this.locationRepository,
+    this.medicineCatalogRepository = const UnavailableMedicineCatalogRepository(),
   });
 
   final PrescriptionOcrRepository ocrRepository;
@@ -34,6 +42,7 @@ class PrescriptionFlowScreen extends StatefulWidget {
   final AgreementRepository agreementRepository;
   final InquiryRepository? inquiryRepository;
   final LocationRepository? locationRepository;
+  final MedicineCatalogRepository medicineCatalogRepository;
 
   @override
   State<PrescriptionFlowScreen> createState() => _PrescriptionFlowScreenState();
@@ -95,11 +104,13 @@ class _PrescriptionFlowScreenState extends State<PrescriptionFlowScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
+            onPressed: YakriButtonHaptics.tap(() => Navigator.of(dialogContext).pop()),
             child: const Text('취소'),
           ),
           FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(controller.text.trim()),
+            onPressed: YakriButtonHaptics.tap(
+              () => Navigator.of(dialogContext).pop(controller.text.trim()),
+            ),
             child: const Text('확인'),
           ),
         ],
@@ -119,9 +130,31 @@ class _PrescriptionFlowScreenState extends State<PrescriptionFlowScreen> {
 
   Future<void> _continue() async {
     if (_medicines.isEmpty) return;
-    final items = [
-      for (final name in _medicines) InquiryMedicineItem(displayName: name),
-    ];
+    final items = <InquiryMedicineItem>[];
+    for (final name in List<String>.of(_medicines)) {
+      final selected = await Navigator.of(context).push<MedicineCatalogItem>(
+        YakriRoute<MedicineCatalogItem>(
+          builder: (_) => MedicineSearchScreen(
+            repository: widget.pharmacyRepository,
+            authRepository: widget.authRepository,
+            agreementRepository: widget.agreementRepository,
+            medicineCatalogRepository: widget.medicineCatalogRepository,
+            initialMedicine: name,
+            selectionOnly: true,
+          ),
+        ),
+      );
+      if (!mounted || selected == null) return;
+      items.add(
+        InquiryMedicineItem(
+          displayName: selected.displayName,
+          productCode: selected.productCode,
+          ingredientCode: selected.ingredientCode,
+          dosageForm: selected.dosageForm,
+          strength: selected.strength,
+        ),
+      );
+    }
     await Navigator.of(context).push(
       YakriRoute<void>(
         builder: (_) => InquirySetupScreen(
@@ -144,14 +177,13 @@ class _PrescriptionFlowScreenState extends State<PrescriptionFlowScreen> {
       title: Text(switch (_stage) {
         PrescriptionFlowStage.intro => '처방전 촬영 안내',
         PrescriptionFlowStage.analyzing => '개인정보 보호 처리',
-        PrescriptionFlowStage.privacyReview => '마스킹 확인',
+        PrescriptionFlowStage.privacyReview => '개인정보 제외 확인',
         PrescriptionFlowStage.review => '인식 결과 확인',
         PrescriptionFlowStage.failed => '처방전 다시 확인',
       }),
     ),
     body: SafeArea(
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 260),
+      child: YakriContentSwitcher(
         child: switch (_stage) {
           PrescriptionFlowStage.intro => _Intro(onCapture: _capture),
           PrescriptionFlowStage.analyzing => const _Analyzing(),
@@ -220,7 +252,7 @@ class _Intro extends StatelessWidget {
         const SizedBox(height: 26),
         FilledButton.icon(
           key: const Key('start-prescription-camera-button'),
-          onPressed: onCapture,
+          onPressed: YakriButtonHaptics.tap(onCapture),
           icon: const Icon(LucideIcons.camera),
           label: const Text('카메라 열기'),
         ),
@@ -283,7 +315,7 @@ class _PrivacyCard extends StatelessWidget {
         SizedBox(width: 12),
         Expanded(
           child: Text(
-            '촬영 이미지는 기기 안에서만 읽고 즉시 삭제합니다. 이름·주민번호·주소 등 민감정보는 결과에서 제외합니다.',
+            '촬영 이미지는 기기 안에서만 읽고 즉시 삭제합니다. 이름·주민번호·주소 등으로 보이는 줄은 후보에서 제외합니다. 보내기 전에 결과를 직접 확인해 주세요.',
             style: TextStyle(height: 1.5),
           ),
         ),
@@ -333,7 +365,7 @@ class _PrivacyReview extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 24),
       children: [
         Text(
-          '개인정보 영역을\n제외했어요',
+          '개인정보로 보이는\n줄을 제외했어요',
           style: TextStyle(
             color: context.palette.textPrimary,
             fontSize: 30,
@@ -368,9 +400,9 @@ class _PrivacyReview extends StatelessWidget {
         const SizedBox(height: 26),
         FilledButton.icon(
           key: const Key('confirm-prescription-privacy-button'),
-          onPressed: onContinue,
+          onPressed: YakriButtonHaptics.tap(onContinue),
           icon: const Icon(LucideIcons.check),
-          label: const Text('마스킹 결과 확인하고 계속하기'),
+          label: const Text('약품명 후보 확인하기'),
         ),
       ],
     ),
@@ -439,9 +471,19 @@ class _Review extends StatelessWidget {
             child: ListTile(
               leading: CircleAvatar(child: Text('${index + 1}')),
               title: Text(medicines[index]),
-              subtitle: const Text('사용자 확인 필요'),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('사용자 확인 필요'),
+                  MedicinePhotoReference(name: medicines[index]),
+                ],
+              ),
               trailing: PopupMenuButton<String>(
-                onSelected: (value) => value == 'edit' ? onEdit(index) : onRemove(index),
+                onOpened: YakriButtonHaptics.activate,
+                enableFeedback: false,
+                onSelected: YakriButtonHaptics.selection(
+                  (value) => value == 'edit' ? onEdit(index) : onRemove(index),
+                ),
                 itemBuilder: (_) => const [
                   PopupMenuItem(value: 'edit', child: Text('약품명 수정')),
                   PopupMenuItem(value: 'remove', child: Text('이 약품 삭제')),
@@ -453,14 +495,14 @@ class _Review extends StatelessWidget {
         ],
         OutlinedButton.icon(
           key: const Key('add-prescription-medicine-button'),
-          onPressed: medicines.length >= 20 ? null : onAdd,
+          onPressed: YakriButtonHaptics.tap(medicines.length >= 20 ? null : onAdd),
           icon: const Icon(LucideIcons.plus),
           label: const Text('누락된 약품 추가'),
         ),
         const SizedBox(height: 20),
         FilledButton(
           key: const Key('confirm-prescription-list-button'),
-          onPressed: medicines.isEmpty ? null : onContinue,
+          onPressed: YakriButtonHaptics.tap(medicines.isEmpty ? null : onContinue),
           child: const Text('확인한 약품으로 계속하기'),
         ),
       ],
@@ -492,8 +534,8 @@ class _Failed extends StatelessWidget {
           const SizedBox(height: 8),
           Text(message, textAlign: TextAlign.center),
           const SizedBox(height: 22),
-          FilledButton(onPressed: onRetry, child: const Text('다시 촬영하기')),
-          TextButton(onPressed: onManual, child: const Text('약품명 직접 입력하기')),
+          FilledButton(onPressed: YakriButtonHaptics.tap(onRetry), child: const Text('다시 촬영하기')),
+          TextButton(onPressed: YakriButtonHaptics.tap(onManual), child: const Text('약품명 직접 입력하기')),
         ],
       ),
     ),

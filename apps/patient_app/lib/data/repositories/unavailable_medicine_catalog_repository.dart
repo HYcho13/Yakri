@@ -13,7 +13,7 @@ class UnavailableMedicineCatalogRepository implements MedicineCatalogRepository 
     int limit = 20,
   }) async {
     throw const MedicineCatalogRepositoryException(
-      '검색 서버가 연결되지 않았어요. 입력한 이름으로 계속 문의할 수 있어요.',
+      '검색 서버가 연결되지 않았어요. 연결을 확인한 뒤 기준정보를 다시 검색해 주세요.',
     );
   }
 }

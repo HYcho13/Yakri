@@ -11,16 +11,29 @@ class PrescriptionTextSanitizer {
 
   static final _sensitivePatterns = <RegExp>[
     RegExp(r'\d{6}\s*-\s*\d{7}'),
+    RegExp(r'\b\d{6}\s*[1-4]\d{6}\b'),
     RegExp(r'\b01[016789][\s-]?\d{3,4}[\s-]?\d{4}\b'),
+    RegExp(r'[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}'),
     RegExp(r'환자\s*명|성\s*명|주민\s*(?:등록)?\s*번호|생년\s*월일'),
-    RegExp(r'주소|전화\s*번호|휴대\s*전화|질병\s*분류|진단\s*명'),
+    RegExp(r'주소|전화\s*번호|휴대\s*전화|전자\s*우편|팩스\s*번호|질병\s*분류|진단\s*명|병록\s*번호|등록\s*번호'),
+    RegExp(r'병원|의원|약국|의사\s*명|면허\s*번호|요양\s*기관\s*기호|발급\s*연월일|처방\s*전\s*교부\s*번호'),
   ];
   static final _medicinePattern = RegExp(
-    r'(?:정|캡슐|캅셀|시럽|현탁액|액|산|과립|주사|주|크림|연고|겔|점안액|점이액|패치|mg|㎎|g|mcg|μg|ml|mL)',
+    r'[가-힣A-Za-z0-9]+(?:정|캡슐|캅셀|시럽|현탁액|액|산|과립|주사|주|크림|연고|겔|점안액|점이액|패치)(?=$|\s|\d)',
     caseSensitive: false,
   );
+  static final _addressPatterns = <RegExp>[
+    RegExp(r'(?:서울|부산|대구|인천|광주|대전|울산|세종)(?:특별시|광역시|특별자치시)?\s+\S+(?:구|군|시)(?:\s|$)'),
+    RegExp(r'\S+(?:대로|로|길)\s*\d+(?:-\d+)?'),
+    RegExp(r'\S+(?:동|읍|면|리)\s+\d+(?:-\d+)?'),
+    RegExp(r'\d+\s*동\s*\d+\s*호'),
+    RegExp(r'\S+(?:아파트|빌딩|상가)(?:\s|$)'),
+  ];
   static final _directionPattern = RegExp(
-    r'(?:1일|일\s*\d+\s*회|식전|식후|취침|투약|용법|용량|조제|총\s*투여)',
+    r'(?:1일|일\s*\d+\s*회|식전|식후|취침|투약|용법|용량|조제|총\s*투여|\d+\s*회\s*복용)',
+  );
+  static final _nonMedicinePattern = RegExp(
+    r'^(?:처방|약품명|의약품|제품명|성분명|투여|수량|일수|보험|본인부담|진료|발행|교부|유효기간|환자)',
   );
 
   PrescriptionScanResult sanitize(Iterable<String> lines) {
@@ -29,13 +42,25 @@ class PrescriptionTextSanitizer {
     for (final raw in lines) {
       final line = raw.replaceAll(RegExp(r'\s+'), ' ').trim();
       if (line.isEmpty) continue;
-      if (_sensitivePatterns.any((pattern) => pattern.hasMatch(line))) {
+      if (_sensitivePatterns.any((pattern) => pattern.hasMatch(line)) ||
+          _addressPatterns.any((pattern) => pattern.hasMatch(line))) {
         redacted++;
         continue;
       }
-      if (line.length < 2 || line.length > 120) continue;
-      if (!_medicinePattern.hasMatch(line) || _directionPattern.hasMatch(line)) continue;
-      final normalized = line.replaceFirst(RegExp(r'^\d+[.)]\s*'), '').trim();
+      if (line.length < 2 || line.length > 120 || _nonMedicinePattern.hasMatch(line)) continue;
+      final candidate = line
+          .replaceFirst(RegExp(r'^\d+[.)]\s*'), '')
+          .split(_directionPattern)
+          .first
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .trim();
+      // A leading personal name beside a product is ambiguous: discard the line.
+      if (RegExp(r'^[가-힣]{2,4}\s+[가-힣A-Za-z0-9]{2,}(?:정|캡슐|시럽)').hasMatch(candidate)) {
+        redacted++;
+        continue;
+      }
+      if (!_medicinePattern.hasMatch(candidate) || candidate.length < 2) continue;
+      final normalized = candidate.replaceAll(RegExp(r'[,;|]+$'), '').trim();
       if (normalized.isNotEmpty && !medicines.contains(normalized)) {
         medicines.add(normalized);
       }
@@ -51,9 +76,11 @@ class PrescriptionTextSanitizer {
 class DevicePrescriptionOcrRepository implements PrescriptionOcrRepository {
   DevicePrescriptionOcrRepository({
     ImagePicker? picker,
-    this._recognizer = const PrescriptionTextRecognizer(),
-    this._sanitizer = const PrescriptionTextSanitizer(),
-  }) : _picker = picker ?? ImagePicker();
+    PrescriptionTextRecognizer? recognizer,
+    PrescriptionTextSanitizer? sanitizer,
+  }) : _picker = picker ?? ImagePicker(),
+       _recognizer = recognizer ?? const PrescriptionTextRecognizer(),
+       _sanitizer = sanitizer ?? const PrescriptionTextSanitizer();
 
   final ImagePicker _picker;
   final PrescriptionTextRecognizer _recognizer;
@@ -61,15 +88,15 @@ class DevicePrescriptionOcrRepository implements PrescriptionOcrRepository {
 
   @override
   Future<PrescriptionScanResult?> captureAndRecognize() async {
-    final image = await _picker.pickImage(
-      source: ImageSource.camera,
-      maxWidth: 2048,
-      imageQuality: 92,
-      requestFullMetadata: false,
-    );
-    if (image == null) return null;
-
+    XFile? image;
     try {
+      image = await _picker.pickImage(
+        source: ImageSource.camera,
+        maxWidth: 2048,
+        imageQuality: 92,
+        requestFullMetadata: false,
+      );
+      if (image == null) return null;
       final lines = await _recognizer.recognizeLines(image.path);
       return _sanitizer.sanitize(lines);
     } on PlatformException {
@@ -81,10 +108,15 @@ class DevicePrescriptionOcrRepository implements PrescriptionOcrRepository {
         '이 기기에서는 처방전 촬영을 사용할 수 없어요.',
       );
     } finally {
-      try {
-        await File(image.path).delete();
-      } catch (_) {
-        // The picker may already have reclaimed its temporary capture file.
+      if (image != null) {
+        final temporaryImage = File(image.path);
+        try {
+          if (await temporaryImage.exists()) await temporaryImage.delete();
+        } on FileSystemException {
+          throw const PrescriptionOcrException(
+            '촬영 임시파일을 삭제하지 못했어요. 기기 저장 공간과 권한을 확인한 뒤 다시 시도해 주세요.',
+          );
+        }
       }
     }
   }

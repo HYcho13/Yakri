@@ -6,6 +6,34 @@ import 'package:yakri_patient/domain/models/pharmacy_inquiry_response.dart';
 
 void main() {
   group('SupabaseInquiryRepository', () {
+    test('public pharmacy positions remain available with zero inquiry members', () async {
+      final source = _FakeInquiryRemoteDataSource(
+        rpcResults: {
+          'count_nearby_participating_pharmacies': 0,
+          'list_nearby_participating_pharmacies': [
+            {
+              'pharmacy_id': 'public-pharmacy',
+              'display_name': '공개 약국',
+              'address': '공개 주소',
+              'phone_number': null,
+              'distance_meters': 210,
+            },
+          ],
+        },
+      );
+      final repository = SupabaseInquiryRepository(source);
+      const location = EphemeralLocation(latitude: 37.4, longitude: 126.9);
+      expect(
+        await repository.countNearbyParticipatingPharmacies(location: location, radiusMeters: 1000),
+        0,
+      );
+      final entries = await repository.fetchNearbyDirectory(location: location, radiusMeters: 1000);
+      expect(entries.single.displayName, '공개 약국');
+      expect(entries.single.hasMapLocation, isTrue);
+      expect(entries.single.latitude, closeTo(37.164166, 0.000001));
+      expect(source.rpcCalls.last.parameters['result_limit'], 50);
+    });
+
     test('counts nearby pharmacies with ephemeral coordinates', () async {
       final dataSource = _FakeInquiryRemoteDataSource(
         rpcResults: {'count_nearby_participating_pharmacies': 3},
@@ -187,6 +215,8 @@ void main() {
         PharmacyInquiryResponseStatus.allAvailable,
       );
       expect(responses.first.items.single.inquiryItemId, 11);
+      expect(responses.first.pharmacy.latitude, closeTo(37.164166, 0.000001));
+      expect(responses.first.pharmacy.longitude, closeTo(127.0620078, 0.000001));
       expect(
         responses.first.items.single.status,
         InquiryItemResponseStatus.available,
@@ -248,6 +278,7 @@ Map<String, dynamic> _targetRow({
     'display_name': name,
     'address': '서울특별시 테스트로',
     'phone_number': '02-0000-0000',
+    'location': '0101000020E6100000344690EFF7C35F40BD8E386403954240',
   },
 };
 
@@ -258,7 +289,16 @@ class _RpcCall {
   final Map<String, Object?> parameters;
 }
 
-class _FakeInquiryRemoteDataSource implements InquiryRemoteDataSource {
+class _FakeInquiryRemoteDataSource
+    implements InquiryRemoteDataSource, PharmacyDirectoryRemoteDataSource {
+  @override
+  Future<List<Map<String, dynamic>>> fetchDirectoryCoordinates(List<String> ids) async => [
+    for (final id in ids)
+      {
+        'id': id,
+        'location': '0101000020E6100000344690EFF7C35F40BD8E386403954240',
+      },
+  ];
   _FakeInquiryRemoteDataSource({
     this.rpcResults = const {},
     this.targetCount = 0,

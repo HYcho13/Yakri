@@ -1,9 +1,15 @@
+import 'package:yakri_patient/data/repositories/app_language_repository.dart';
+import 'package:yakri_patient/ui/core/localization/app_language_controller.dart';
 import 'package:flutter/material.dart';
+import 'package:yakri_patient/data/repositories/demo_inquiry_repository.dart';
+import 'package:kakao_map_sdk/kakao_map_sdk.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:yakri_patient/app/yakri_app.dart';
 import 'package:yakri_patient/data/repositories/agreement_repository.dart';
 import 'package:yakri_patient/data/repositories/auth_repository.dart';
 import 'package:yakri_patient/data/repositories/device_location_repository.dart';
+import 'package:yakri_patient/data/repositories/kakao_location_repository.dart';
+import 'package:yakri_patient/data/repositories/location_repository.dart';
 import 'package:yakri_patient/data/repositories/device_prescription_ocr_repository.dart';
 import 'package:yakri_patient/data/repositories/inquiry_repository.dart';
 import 'package:yakri_patient/data/repositories/medicine_catalog_repository.dart';
@@ -14,9 +20,11 @@ import 'package:yakri_patient/data/repositories/supabase_agreement_repository.da
 import 'package:yakri_patient/data/repositories/supabase_auth_repository.dart';
 import 'package:yakri_patient/data/repositories/supabase_inquiry_repository.dart';
 import 'package:yakri_patient/data/repositories/supabase_medicine_catalog_repository.dart';
+import 'package:yakri_patient/data/repositories/supabase_saved_medicine_repository.dart';
 import 'package:yakri_patient/data/repositories/unavailable_agreement_repository.dart';
 import 'package:yakri_patient/data/repositories/unavailable_auth_repository.dart';
 import 'package:yakri_patient/data/repositories/unavailable_medicine_catalog_repository.dart';
+import 'package:yakri_patient/ui/core/map/kakao_map_availability.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,11 +33,23 @@ Future<void> main() async {
   const supabasePublishableKey = String.fromEnvironment(
     'SUPABASE_PUBLISHABLE_KEY',
   );
+  const kakaoNativeAppKey = String.fromEnvironment('KAKAO_NATIVE_APP_KEY');
+  if (kakaoNativeAppKey.isNotEmpty) {
+    try {
+      await KakaoMapSdk.instance.initialize(kakaoNativeAppKey);
+      KakaoMapAvailability.ready = true;
+    } catch (_) {
+      // Keep the existing map available when the native key is not configured correctly.
+      KakaoMapAvailability.ready = false;
+    }
+  }
 
   final AuthRepository authRepository;
   final AgreementRepository agreementRepository;
   final MedicineCatalogRepository medicineCatalogRepository;
   final InquiryRepository? inquiryRepository;
+  final SavedMedicineRepository savedMedicineRepository;
+  final LocationRepository locationRepository;
   if (supabaseUrl.isNotEmpty && supabasePublishableKey.isNotEmpty) {
     await Supabase.initialize(
       url: supabaseUrl,
@@ -39,24 +59,37 @@ Future<void> main() async {
     authRepository = SupabaseAuthRepository(client);
     agreementRepository = SupabaseAgreementRepository(client);
     medicineCatalogRepository = SupabaseMedicineCatalogRepository(client);
-    inquiryRepository = SupabaseInquiryRepository.fromClient(client);
+    inquiryRepository = const bool.fromEnvironment('YAKRI_DEMO_MODE', defaultValue: true)
+        ? SupabaseDemoInquiryRepository(client)
+        : SupabaseInquiryRepository.fromClient(client);
+    savedMedicineRepository = SupabaseSavedMedicineRepository(client);
+    locationRepository = KakaoLocationRepository(DeviceLocationRepository(), client);
   } else {
     authRepository = const UnavailableAuthRepository();
     agreementRepository = const UnavailableAgreementRepository();
     medicineCatalogRepository = const UnavailableMedicineCatalogRepository();
     inquiryRepository = null;
+    savedMedicineRepository = const SharedPreferencesSavedMedicineRepository();
+    locationRepository = DeviceLocationRepository();
   }
 
+  final languageController = await AppLanguageController.load(
+    const SharedPreferencesAppLanguageRepository(),
+  );
   runApp(
     YakriApp(
+      languageController: languageController,
+      // Paused pending the legal review recorded in LEGAL_COMPLIANCE.md.
+      // A build flag must not reopen the symptom-to-product flow.
+      symptomSearchRepository: null,
       authRepository: authRepository,
       agreementRepository: agreementRepository,
       medicineCatalogRepository: medicineCatalogRepository,
-      savedMedicineRepository: SharedPreferencesSavedMedicineRepository(),
+      savedMedicineRepository: savedMedicineRepository,
       onboardingRepository: SharedPreferencesOnboardingRepository(),
       serviceScopeRepository: SharedPreferencesServiceScopeRepository(),
       inquiryRepository: inquiryRepository,
-      locationRepository: DeviceLocationRepository(),
+      locationRepository: locationRepository,
       prescriptionOcrRepository: DevicePrescriptionOcrRepository(),
     ),
   );

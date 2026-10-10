@@ -34,6 +34,8 @@ class LiveInquiryViewModel extends ChangeNotifier {
   StreamSubscription<void>? _realtimeSubscription;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
   Timer? _clock;
+  bool _disposed = false, _started = false;
+  int _generation = 0;
 
   InquiryRecord? get record => _record;
   List<PharmacyInquiryResponse> get responses => _responses;
@@ -61,11 +63,13 @@ class LiveInquiryViewModel extends ChangeNotifier {
   }
 
   Future<void> start() async {
+    if (_disposed || _started) return;
+    _started = true;
     _connectivitySubscription = _connectivity.onConnectivityChanged.listen(
       _handleConnectivity,
     );
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (_record != null) {
+      if (!_disposed && _stage != LiveInquiryStage.cancelled && _record != null) {
         if (_responses.isEmpty && remaining == Duration.zero) {
           _stage = LiveInquiryStage.results;
         }
@@ -76,15 +80,20 @@ class LiveInquiryViewModel extends ChangeNotifier {
   }
 
   Future<void> _create() async {
+    if (_disposed) return;
+    final generation = ++_generation;
     _stage = LiveInquiryStage.creating;
     _errorMessage = null;
     notifyListeners();
     try {
-      _record = await _repository.createInquiry(_draft);
+      final record = await _repository.createInquiry(_draft);
+      if (_disposed || generation != _generation) return;
+      _record = record;
       _stage = LiveInquiryStage.waiting;
       _subscribeToResponses();
       await refresh(silent: true);
     } on InquiryRepositoryException catch (error) {
+      if (_disposed || generation != _generation) return;
       _errorMessage = error.message;
       _stage = LiveInquiryStage.failed;
       notifyListeners();
@@ -93,7 +102,7 @@ class LiveInquiryViewModel extends ChangeNotifier {
 
   void _subscribeToResponses() {
     final inquiryId = _record?.id;
-    if (inquiryId == null || _repository is! RealtimeInquiryRepository) return;
+    if (_disposed || inquiryId == null || _repository is! RealtimeInquiryRepository) return;
     _realtimeSubscription?.cancel();
     _realtimeSubscription = (_repository as RealtimeInquiryRepository)
         .watchResponseChanges(inquiryId)
@@ -102,27 +111,36 @@ class LiveInquiryViewModel extends ChangeNotifier {
 
   Future<void> refresh({bool silent = false}) async {
     final inquiryId = _record?.id;
-    if (inquiryId == null || _isRefreshing) return;
+    if (_disposed || _stage == LiveInquiryStage.cancelled || inquiryId == null || _isRefreshing) {
+      return;
+    }
+    final generation = _generation;
     _isRefreshing = true;
     if (!silent) notifyListeners();
     try {
-      _responses = await _repository.fetchResponses(inquiryId);
+      final responses = await _repository.fetchResponses(inquiryId);
+      if (_disposed || generation != _generation) return;
+      _responses = responses;
       _stage = validResponses.isNotEmpty || _responses.isNotEmpty || remaining == Duration.zero
           ? LiveInquiryStage.results
           : LiveInquiryStage.waiting;
       _errorMessage = null;
     } on InquiryRepositoryException catch (error) {
+      if (_disposed || generation != _generation) return;
       if (_responses.isEmpty) {
         _errorMessage = error.message;
         _stage = LiveInquiryStage.failed;
       }
     } finally {
-      _isRefreshing = false;
-      notifyListeners();
+      if (!_disposed && generation == _generation) {
+        _isRefreshing = false;
+        notifyListeners();
+      }
     }
   }
 
   Future<void> retry() async {
+    if (_disposed) return;
     if (_record == null) {
       await _create();
     } else {
@@ -132,18 +150,24 @@ class LiveInquiryViewModel extends ChangeNotifier {
 
   Future<void> cancel() async {
     final inquiryId = _record?.id;
-    if (inquiryId == null) return;
+    if (_disposed || inquiryId == null) return;
+    final generation = ++_generation;
+    _isRefreshing = false;
     try {
-      _record = await _repository.cancelInquiry(inquiryId);
+      final record = await _repository.cancelInquiry(inquiryId);
+      if (_disposed || generation != _generation) return;
+      _record = record;
       _stage = LiveInquiryStage.cancelled;
       notifyListeners();
     } on InquiryRepositoryException catch (error) {
+      if (_disposed || generation != _generation) return;
       _errorMessage = error.message;
       notifyListeners();
     }
   }
 
   void _handleConnectivity(List<ConnectivityResult> results) {
+    if (_disposed) return;
     final wasOffline = _isOffline;
     _isOffline = results.isEmpty || results.every((value) => value == ConnectivityResult.none);
     notifyListeners();
@@ -152,6 +176,9 @@ class LiveInquiryViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    _generation++;
     _realtimeSubscription?.cancel();
     _connectivitySubscription?.cancel();
     _clock?.cancel();

@@ -35,7 +35,7 @@ class SupabaseMedicineCatalogRepository implements MedicineCatalogRepository {
       );
     } catch (_) {
       throw const MedicineCatalogRepositoryException(
-        '약품 기준정보를 불러오지 못했어요. 입력한 이름으로 계속 문의할 수 있어요.',
+        '약품 기준정보를 불러오지 못했어요. 연결을 확인한 뒤 기준정보를 다시 검색해 주세요.',
       );
     }
   }

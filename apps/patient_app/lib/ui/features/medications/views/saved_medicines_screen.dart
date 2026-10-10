@@ -1,3 +1,5 @@
+import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
+import 'package:yakri_patient/ui/core/widgets/medicine_photo_reference.dart';
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_app_bar.dart';
 import 'package:yakri_patient/data/repositories/saved_medicine_repository.dart';
@@ -17,14 +19,30 @@ class SavedMedicinesScreen extends StatefulWidget {
 }
 
 class _SavedMedicinesScreenState extends State<SavedMedicinesScreen> {
-  late final Future<List<SavedMedicine>> _load = widget.repository.fetchAll();
   List<SavedMedicine>? _medicines;
   String? _error;
+  bool? _syncEnabled;
+  int _legacyCount = 0;
+  bool _syncBusy = false;
 
   Future<void> _resolve() async {
     try {
-      final medicines = await _load;
-      if (mounted) setState(() => _medicines = medicines);
+      final repository = widget.repository;
+      final syncEnabled = repository is MedicationSyncRepository
+          ? await repository.isSyncEnabled()
+          : null;
+      final medicines = await repository.fetchAll();
+      final legacyCount = repository is MedicationSyncRepository
+          ? (await repository.previewLegacyMedicines()).length
+          : 0;
+      if (mounted) {
+        setState(() {
+          _medicines = medicines;
+          _syncEnabled = syncEnabled;
+          _legacyCount = legacyCount;
+          _error = null;
+        });
+      }
     } on Object {
       if (mounted) setState(() => _error = '복용 중인 약을 불러오지 못했어요.');
     }
@@ -59,14 +77,18 @@ class _SavedMedicinesScreenState extends State<SavedMedicinesScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('목록에서 삭제할까요?'),
-        content: Text('${medicine.displayName} 정보가 이 기기에서 삭제됩니다.'),
+        content: Text(
+          _syncEnabled == true
+              ? '${medicine.displayName} 정보가 연결된 기기에서 삭제됩니다.'
+              : '${medicine.displayName} 정보가 이 기기에서 삭제됩니다.',
+        ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
+            onPressed: YakriButtonHaptics.tap(() => Navigator.of(dialogContext).pop(false)),
             child: const Text('취소'),
           ),
           FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
+            onPressed: YakriButtonHaptics.tap(() => Navigator.of(dialogContext).pop(true)),
             child: const Text('삭제'),
           ),
         ],
@@ -80,6 +102,7 @@ class _SavedMedicinesScreenState extends State<SavedMedicinesScreen> {
   }
 
   Future<void> _save(List<SavedMedicine> medicines) async {
+    final previous = _medicines;
     setState(() {
       _medicines = medicines;
       _error = null;
@@ -87,7 +110,146 @@ class _SavedMedicinesScreenState extends State<SavedMedicinesScreen> {
     try {
       await widget.repository.saveAll(medicines);
     } on Object {
-      if (mounted) setState(() => _error = '변경 내용을 저장하지 못했어요. 다시 시도해 주세요.');
+      if (mounted) {
+        setState(() {
+          _medicines = previous;
+          _error = '변경 내용을 저장하지 못했어요. 다시 시도해 주세요.';
+        });
+      }
+    }
+  }
+
+  Future<void> _enableSync(MedicationSyncRepository repository) async {
+    List<SavedMedicine> legacy;
+    try {
+      legacy = await repository.previewLegacyMedicines();
+    } on Object {
+      legacy = const [];
+    }
+    if (!mounted) return;
+    var accepted = false;
+    var importLegacy = false;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, update) => AlertDialog(
+          title: const Text('복용약 목록 동기화'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  '저장한 약품명·함량·제형을 내 계정에 저장해 웹과 앱에서 볼 수 있습니다. '
+                  '약국에는 공유되지 않으며, 동기화를 끄면 서버 목록을 삭제합니다. '
+                  '이 기기에는 목록이 남습니다.',
+                ),
+                const SizedBox(height: 12),
+                CheckboxListTile(
+                  value: accepted,
+                  onChanged: (value) => update(() => accepted = value ?? false),
+                  title: const Text('건강정보의 계정 저장·동기화에 동의합니다'),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  contentPadding: EdgeInsets.zero,
+                ),
+                if (legacy.isNotEmpty)
+                  CheckboxListTile(
+                    value: importLegacy,
+                    onChanged: (value) => update(() => importLegacy = value ?? false),
+                    title: Text('이 기기의 기존 약 ${legacy.length}개도 계정에 가져오기'),
+                    controlAffinity: ListTileControlAffinity.leading,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: YakriButtonHaptics.tap(() => Navigator.pop(dialogContext, false)),
+              child: const Text('취소'),
+            ),
+            FilledButton(
+              onPressed: YakriButtonHaptics.tap(
+                accepted ? () => Navigator.pop(dialogContext, true) : null,
+              ),
+              child: const Text('동기화 켜기'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _syncBusy = true);
+    try {
+      await repository.enableSync(importLegacy: importLegacy);
+      await _resolve();
+    } on Object {
+      if (mounted) setState(() => _error = '동기화를 켜지 못했어요. 연결을 확인하고 다시 시도해 주세요.');
+    } finally {
+      if (mounted) setState(() => _syncBusy = false);
+    }
+  }
+
+  Future<void> _disableSync(MedicationSyncRepository repository) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('동기화를 끌까요?'),
+        content: const Text('계정의 복용약 목록이 서버에서 삭제됩니다. 이 기기에 저장된 목록은 남습니다.'),
+        actions: [
+          TextButton(
+            onPressed: YakriButtonHaptics.tap(() => Navigator.pop(dialogContext, false)),
+            child: const Text('취소'),
+          ),
+          FilledButton(
+            onPressed: YakriButtonHaptics.tap(() => Navigator.pop(dialogContext, true)),
+            child: const Text('끄고 서버 목록 삭제'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _syncBusy = true);
+    try {
+      await repository.disableSync();
+      await _resolve();
+    } on Object {
+      if (mounted) setState(() => _error = '서버 목록을 삭제하지 못했어요. 다시 시도해 주세요.');
+    } finally {
+      if (mounted) setState(() => _syncBusy = false);
+    }
+  }
+
+  Future<void> _importLegacy(MedicationSyncRepository repository) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('기존 목록 가져오기'),
+        content: Text(
+          _syncEnabled == true
+              ? '이 기기의 기존 약 $_legacyCount개를 현재 계정에 추가하고 웹·앱에 동기화할까요?'
+              : '이 기기의 기존 약 $_legacyCount개를 현재 계정의 보안 저장소로 옮길까요? 서버에는 보내지 않습니다.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: YakriButtonHaptics.tap(() => Navigator.pop(dialogContext, false)),
+            child: const Text('취소'),
+          ),
+          FilledButton(
+            onPressed: YakriButtonHaptics.tap(() => Navigator.pop(dialogContext, true)),
+            child: const Text('가져오기'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _syncBusy = true);
+    try {
+      await repository.importLegacyMedicines();
+      await _resolve();
+    } on Object {
+      if (mounted) setState(() => _error = '기존 목록을 가져오지 못했어요. 다시 시도해 주세요.');
+    } finally {
+      if (mounted) setState(() => _syncBusy = false);
     }
   }
 
@@ -95,15 +257,29 @@ class _SavedMedicinesScreenState extends State<SavedMedicinesScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: YakriAppBar(context: context, title: const Text('복용 중인 약')),
     floatingActionButton: FloatingActionButton.extended(
+      enableFeedback: false,
       key: const Key('add-saved-medicine-button'),
-      onPressed: _medicines == null ? null : _edit,
+      onPressed: YakriButtonHaptics.tap(_medicines == null || _syncBusy ? null : _edit),
       icon: const Icon(LucideIcons.plus),
       label: const Text('추가'),
     ),
     body: SafeArea(
       child: AdaptiveBody(
         child: _medicines == null
-            ? const Center(child: CircularProgressIndicator())
+            ? Center(
+                child: _error == null
+                    ? const CircularProgressIndicator()
+                    : Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(_error!),
+                          TextButton(
+                            onPressed: YakriButtonHaptics.tap(_resolve),
+                            child: const Text('다시 시도'),
+                          ),
+                        ],
+                      ),
+              )
             : ListView(
                 padding: const EdgeInsets.fromLTRB(0, 20, 0, 96),
                 children: [
@@ -120,6 +296,34 @@ class _SavedMedicinesScreenState extends State<SavedMedicinesScreen> {
                     const SizedBox(height: 16),
                     _MessageCard(icon: LucideIcons.circleAlert, text: _error!),
                   ],
+                  if (widget.repository case final MedicationSyncRepository syncRepository) ...[
+                    const SizedBox(height: 18),
+                    _MessageCard(
+                      icon: _syncEnabled == true ? LucideIcons.cloud : LucideIcons.smartphone,
+                      text: _syncEnabled == true
+                          ? '내 계정의 복용약 목록이 웹과 앱에 동기화됩니다.'
+                          : '현재 목록은 이 기기에만 저장됩니다.',
+                    ),
+                    const SizedBox(height: 10),
+                    TextButton(
+                      key: const Key('medication-sync-action'),
+                      onPressed: YakriButtonHaptics.tap(
+                        _syncBusy || _syncEnabled == null
+                            ? null
+                            : () => _syncEnabled == true
+                                  ? _disableSync(syncRepository)
+                                  : _enableSync(syncRepository),
+                      ),
+                      child: Text(_syncEnabled == true ? '동기화 끄기' : '웹·앱 동기화 켜기'),
+                    ),
+                    if (_legacyCount > 0)
+                      TextButton(
+                        onPressed: YakriButtonHaptics.tap(
+                          _syncBusy ? null : () => _importLegacy(syncRepository),
+                        ),
+                        child: Text('이 기기의 기존 약 $_legacyCount개 가져오기'),
+                      ),
+                  ],
                   const SizedBox(height: 24),
                   if (_medicines!.isEmpty)
                     const _EmptyMedicines()
@@ -133,16 +337,26 @@ class _SavedMedicinesScreenState extends State<SavedMedicinesScreen> {
                             medicine.displayName,
                             style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
-                          subtitle: Text(
-                            [
-                              medicine.strength,
-                              medicine.dosageForm,
-                            ].whereType<String>().join(' · '),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                [
+                                  medicine.strength,
+                                  medicine.dosageForm,
+                                ].whereType<String>().join(' · '),
+                              ),
+                              MedicinePhotoReference(name: medicine.displayName),
+                            ],
                           ),
                           trailing: PopupMenuButton<String>(
                             tooltip: '${medicine.displayName} 관리',
-                            onSelected: (value) =>
-                                value == 'edit' ? _edit(medicine: medicine) : _remove(medicine),
+                            onOpened: YakriButtonHaptics.activate,
+                            enableFeedback: false,
+                            onSelected: YakriButtonHaptics.selection(
+                              (value) =>
+                                  value == 'edit' ? _edit(medicine: medicine) : _remove(medicine),
+                            ),
                             itemBuilder: (_) => const [
                               PopupMenuItem(value: 'edit', child: Text('수정')),
                               PopupMenuItem(value: 'delete', child: Text('삭제')),
@@ -153,10 +367,11 @@ class _SavedMedicinesScreenState extends State<SavedMedicinesScreen> {
                       const SizedBox(height: 10),
                     ],
                   const SizedBox(height: 18),
-                  const _MessageCard(
-                    icon: LucideIcons.smartphone,
-                    text: '복용 중인 약 목록은 이 기기에만 저장되고 서버로 보내지 않습니다.',
-                  ),
+                  if (widget.repository is! MedicationSyncRepository)
+                    const _MessageCard(
+                      icon: LucideIcons.smartphone,
+                      text: '복용 중인 약 목록은 이 기기에만 저장되고 서버로 보내지 않습니다.',
+                    ),
                 ],
               ),
       ),
@@ -249,7 +464,7 @@ class _MedicineEditorSheetState extends State<_MedicineEditorSheet> {
           const SizedBox(height: 16),
           FilledButton(
             key: const Key('save-medicine-button'),
-            onPressed: _save,
+            onPressed: YakriButtonHaptics.tap(_save),
             child: const Text('저장하기'),
           ),
         ],

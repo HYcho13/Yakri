@@ -44,7 +44,7 @@ class YakriPalette extends ThemeExtension<YakriPalette> {
   final Color fillStrong;
   final Color onFillStrong;
 
-  /// 편집형 제목·번호의 강조색. 웹 `intro.css` 의 `--intro-green` 과 같은 값이다.
+  /// 제목·아이콘·포커스의 제한적인 청록 강조색.
   final Color accent;
 
   /// 두 모드 모두 어두운 브랜드 패널(안내 카드, 타이머, 개인정보 결과 등).
@@ -56,45 +56,45 @@ class YakriPalette extends ThemeExtension<YakriPalette> {
   final Color onBandMuted;
 
   static const light = YakriPalette(
-    canvas: Color(0xFFF5F7FB),
+    canvas: Color(0xFFF7F9FB),
     surface: Color(0xFFFFFFFF),
-    surfaceMuted: Color(0xFFEDF2F8),
+    surfaceMuted: Color(0xFFF1F5F7),
     roadIvory: Color(0xFFFFF8E8),
-    mintSoft: Color(0xFFE4F7F2),
-    navySoft: Color(0xFFE8F1FF),
-    textPrimary: Color(0xFF17212F),
-    textSecondary: Color(0xFF5C6B7B),
-    border: Color(0xFFDAE3EE),
+    mintSoft: Color(0xFFE8F1F3),
+    navySoft: Color(0xFFEAF0F4),
+    textPrimary: Color(0xFF10212B),
+    textSecondary: Color(0xFF566572),
+    border: Color(0xFFD5E0E5),
     success: Color(0xFF16875B),
     warning: Color(0xFFC46A09),
     danger: Color(0xFFCC3D4A),
-    fillStrong: Color(0xFF246CF6),
+    fillStrong: Color(0xFF183443),
     onFillStrong: Color(0xFFFFFFFF),
-    accent: Color(0xFF246CF6),
-    band: Color(0xFF14253D),
+    accent: Color(0xFF176F76),
+    band: Color(0xFF183443),
     onBand: Color(0xFFFFFFFF),
-    onBandMuted: Color(0xFFB9C8D9),
+    onBandMuted: Color(0xFFC2D0DD),
   );
 
   /// 단순 반전이 아니라 어두운 배경에서의 대비를 다시 맞춘 값이다.
   /// 조제 상태 배지가 success/warning/danger를 쓰므로 대비가 무너지면 안 된다.
   static const dark = YakriPalette(
-    canvas: Color(0xFF0B111C),
-    surface: Color(0xFF192436),
-    surfaceMuted: Color(0xFF223249),
-    roadIvory: Color(0xFF2A2417),
-    mintSoft: Color(0xFF14392F),
-    navySoft: Color(0xFF1A3353),
-    textPrimary: Color(0xFFF5F8FC),
-    textSecondary: Color(0xFFB2C2D3),
-    border: Color(0xFF32465D),
+    canvas: Color(0xFF0E1721),
+    surface: Color(0xFF1A2835),
+    surfaceMuted: Color(0xFF223242),
+    roadIvory: Color(0xFF241F14),
+    mintSoft: Color(0xFF1D3944),
+    navySoft: Color(0xFF25384A),
+    textPrimary: Color(0xFFF2F7FA),
+    textSecondary: Color(0xFFB7C6D0),
+    border: Color(0xFF40515F),
     success: Color(0xFF4ADE9B),
     warning: Color(0xFFF5A524),
     danger: Color(0xFFFF7A85),
-    fillStrong: Color(0xFF8CB7FF),
-    onFillStrong: Color(0xFF081A34),
-    accent: Color(0xFF8CB7FF),
-    band: Color(0xFF1B2C43),
+    fillStrong: Color(0xFFD8EAF1),
+    onFillStrong: Color(0xFF102633),
+    accent: Color(0xFF82DAD3),
+    band: Color(0xFF253B4B),
     onBand: Color(0xFFFFFFFF),
     onBandMuted: Color(0xFFC2D0DD),
   );

@@ -1,3 +1,5 @@
+import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
+import 'package:yakri_patient/ui/core/widgets/yakri_content_switcher.dart';
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_app_bar.dart';
 import 'package:yakri_patient/ui/core/widgets/adaptive_body.dart';
@@ -57,8 +59,7 @@ class _ResponseFeedbackScreenState extends State<ResponseFeedbackScreen> {
     appBar: YakriAppBar(context: context, title: const Text('응답 신고·정정')),
     body: SafeArea(
       child: AdaptiveBody(
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 220),
+        child: YakriContentSwitcher(
           child: _complete
               ? _FeedbackComplete(onDone: () => Navigator.of(context).pop())
               : ListView(
@@ -90,7 +91,9 @@ class _ResponseFeedbackScreenState extends State<ResponseFeedbackScreen> {
                     ]) ...[
                       Card(
                         child: ListTile(
-                          onTap: _submitting ? null : () => setState(() => _reason = option.$1),
+                          onTap: YakriButtonHaptics.tap(
+                            _submitting ? null : () => setState(() => _reason = option.$1),
+                          ),
                           leading: Icon(
                             _reason == option.$1 ? LucideIcons.circleDot : LucideIcons.circle,
                           ),
@@ -120,7 +123,9 @@ class _ResponseFeedbackScreenState extends State<ResponseFeedbackScreen> {
                     const SizedBox(height: 24),
                     FilledButton(
                       key: const Key('submit-response-feedback'),
-                      onPressed: _reason == null || _submitting ? null : _submit,
+                      onPressed: YakriButtonHaptics.tap(
+                        _reason == null || _submitting ? null : _submit,
+                      ),
                       child: Text(
                         _submitting
                             ? '보내는 중…'
@@ -158,7 +163,7 @@ class _FeedbackComplete extends StatelessWidget {
           style: TextStyle(color: context.palette.textSecondary),
         ),
         const SizedBox(height: 24),
-        FilledButton(onPressed: onDone, child: const Text('완료')),
+        FilledButton(onPressed: YakriButtonHaptics.tap(onDone), child: const Text('완료')),
       ],
     ),
   );

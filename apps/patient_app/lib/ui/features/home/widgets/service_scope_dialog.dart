@@ -1,3 +1,4 @@
+import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_palette.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -72,6 +73,7 @@ class _ServiceScopeDialogState extends State<ServiceScopeDialog> {
               ),
               const SizedBox(height: 20),
               InkWell(
+                enableFeedback: false,
                 borderRadius: BorderRadius.circular(YakriRadius.md),
                 onTap: () => setState(() => _acknowledged = !_acknowledged),
                 child: Padding(
@@ -113,7 +115,9 @@ class _ServiceScopeDialogState extends State<ServiceScopeDialog> {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              onPressed: _acknowledged ? () => Navigator.of(context).pop(true) : null,
+              onPressed: YakriButtonHaptics.tap(
+                _acknowledged ? () => Navigator.of(context).pop(true) : null,
+              ),
               child: const Text('확인'),
             ),
           ),

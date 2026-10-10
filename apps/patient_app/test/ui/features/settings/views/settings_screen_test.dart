@@ -27,6 +27,8 @@ void main() {
     expect(find.text('연결된 계정'), findsOneWidget);
     expect(find.text(FakeAuthRepository.testUser.email), findsOneWidget);
 
+    await tester.drag(find.byType(ListView).last, const Offset(0, -220));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('account-auth-action')));
     await tester.pumpAndSettle();
     expect(auth.currentUser, isNull);
@@ -106,6 +108,64 @@ void main() {
     expect(auth.deleteAccountCount, 1);
     expect(auth.deletedWithPassword, 'password');
     expect(savedMedicines.cleared, isTrue);
+  });
+
+  testWidgets('약관과 처리방침을 앱 안에서 읽는다', (tester) async {
+    final auth = FakeAuthRepository(signedIn: true);
+    addTearDown(auth.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SettingsScreen(
+          authRepository: auth,
+          agreementRepository: FakeAgreementRepository(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('서비스 이용약관'), 200);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('서비스 이용약관'));
+    await tester.pumpAndSettle();
+    expect(find.text('1. 서비스 목적'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('개인정보 처리방침'), 200);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('개인정보 처리방침'));
+    await tester.pumpAndSettle();
+    expect(find.text('2. 카메라·OCR'), findsOneWidget);
+  });
+
+  testWidgets('동의 내역을 확인하고 철회하면 설정 상태가 갱신된다', (tester) async {
+    final auth = FakeAuthRepository(signedIn: true);
+    final agreements = FakeAgreementRepository();
+    addTearDown(auth.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SettingsScreen(
+          authRepository: auth,
+          agreementRepository: agreements,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('동의 내역 보기 / 철회'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('버전 2026-09-17'), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const Key('withdraw-required-agreements')), 200);
+    await tester.tap(find.byKey(const Key('withdraw-required-agreements')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm-agreement-withdrawal')));
+    await tester.pumpAndSettle();
+    expect(agreements.withdrawalCount, 1);
+    expect(find.text('필수 동의 철회'), findsNothing);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('동의 전'), findsOneWidget);
   });
 }
 

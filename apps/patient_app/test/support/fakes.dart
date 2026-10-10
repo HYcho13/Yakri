@@ -5,8 +5,10 @@ import 'package:yakri_patient/data/repositories/agreement_repository.dart';
 import 'package:yakri_patient/data/repositories/auth_repository.dart';
 import 'package:yakri_patient/data/repositories/medicine_catalog_repository.dart';
 import 'package:yakri_patient/data/repositories/onboarding_repository.dart';
+import 'package:yakri_patient/data/repositories/profile_repository.dart';
 import 'package:yakri_patient/domain/models/auth_user.dart';
 import 'package:yakri_patient/domain/models/medicine_catalog_item.dart';
+import 'package:yakri_patient/domain/models/required_agreements.dart';
 
 class FakeMedicineCatalogRepository implements MedicineCatalogRepository {
   FakeMedicineCatalogRepository({
@@ -34,7 +36,7 @@ class FakeMedicineCatalogRepository implements MedicineCatalogRepository {
   }
 }
 
-class FakeAuthRepository implements AuthRepository, AccountDeletionRepository {
+class FakeAuthRepository implements AuthRepository, AccountDeletionRepository, ProfileRepository {
   FakeAuthRepository({bool signedIn = false, this.verificationRequired = false})
     : _currentUser = signedIn ? testUser : null;
 
@@ -50,6 +52,7 @@ class FakeAuthRepository implements AuthRepository, AccountDeletionRepository {
   int signUpCount = 0;
   int deleteAccountCount = 0;
   String? deletedWithPassword;
+  String displayName = '';
   AccountDeletionException? deletionError;
 
   @override
@@ -126,6 +129,14 @@ class FakeAuthRepository implements AuthRepository, AccountDeletionRepository {
   }
 
   Future<void> dispose() => _controller.close();
+
+  @override
+  Future<String> fetchDisplayName() async => displayName;
+
+  @override
+  Future<void> updateDisplayName(String name) async {
+    displayName = name.trim();
+  }
 }
 
 class FakeOnboardingRepository implements OnboardingRepository {
@@ -152,6 +163,7 @@ class FakeAgreementRepository implements AgreementRepository {
   bool accepted;
   int remainingAcceptanceFailures;
   int acceptanceCount = 0;
+  int withdrawalCount = 0;
 
   /// 실제 네트워크 호출처럼 여러 프레임에 걸친 지연을 재현한다(기본값은 지연 없음).
   /// 이 지연이 있어야 연속 탭 사이의 실제 경쟁 상태를 테스트로 재현할 수 있다.
@@ -171,5 +183,23 @@ class FakeAgreementRepository implements AgreementRepository {
   Future<bool> hasAcceptedRequiredAgreements() async {
     if (checkDelay > Duration.zero) await Future<void>.delayed(checkDelay);
     return accepted;
+  }
+
+  @override
+  Future<List<AgreementAcceptance>> fetchAgreementHistory() async => [
+    for (final entry in RequiredAgreementVersions.values.entries)
+      AgreementAcceptance(
+        document: entry.key,
+        version: entry.value,
+        isWithdrawn: !accepted,
+        agreedAt: DateTime.utc(2026, 9, 25),
+        withdrawnAt: accepted ? null : DateTime.utc(2026, 9, 26),
+      ),
+  ];
+
+  @override
+  Future<void> withdrawRequiredAgreements() async {
+    accepted = false;
+    withdrawalCount += 1;
   }
 }

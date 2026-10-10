@@ -4,6 +4,50 @@ import 'package:yakri_patient/ui/core/theme/yakri_theme.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_route.dart';
 
 void main() {
+  testWidgets('incoming text stays hidden until web exit phase completes', (tester) async {
+    await tester.pumpWidget(const _TransitionHarness(primaryValue: 0.2));
+    expect(tester.widget<Opacity>(find.byKey(const Key('yakri-route-opacity'))).opacity, 0);
+    await tester.pumpWidget(const _TransitionHarness(primaryValue: 0.4));
+    expect(
+      tester.widget<Opacity>(find.byKey(const Key('yakri-route-opacity'))).opacity,
+      greaterThan(0),
+    );
+  });
+
+  testWidgets('route blocks taps until transition completes', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: YakriTheme.light,
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context).push(
+              YakriRoute<void>(
+                builder: (_) => Scaffold(
+                  body: Center(
+                    child: TextButton(
+                      onPressed: () => taps++,
+                      child: const Text('new action'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.tap(find.text('new action'), warnIfMissed: false);
+    expect(taps, 0);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('new action'));
+    expect(taps, 1);
+  });
+
   testWidgets('route entry matches the web tab fade, rise, and scale', (
     tester,
   ) async {
@@ -100,10 +144,12 @@ class _TransitionHarness extends StatelessWidget {
     this.reverse = false,
     this.settled = false,
     this.secondaryAnimationValue = 0,
+    this.primaryValue = 0.5,
   });
 
   final bool reduceMotion;
   final bool reverse;
+  final double primaryValue;
 
   /// true면 이 라우트 자신의 등장 애니메이션이 이미 끝난(1.0) 상태로 고정한다.
   final bool settled;
@@ -112,7 +158,7 @@ class _TransitionHarness extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      theme: YakriTheme.light,
+      theme: YakriTheme.light.copyWith(pageTransitionsTheme: const PageTransitionsTheme()),
       home: MediaQuery(
         data: MediaQueryData(disableAnimations: reduceMotion),
         child: Builder(
@@ -120,7 +166,7 @@ class _TransitionHarness extends StatelessWidget {
             final route = YakriRoute<void>(builder: (_) => const SizedBox());
             final Animation<double> primary = reverse
                 ? const _ReverseAnimation(0.5)
-                : AlwaysStoppedAnimation<double>(settled ? 1 : 0.5);
+                : AlwaysStoppedAnimation<double>(settled ? 1 : primaryValue);
             return route.transitionsBuilder(
               context,
               primary,

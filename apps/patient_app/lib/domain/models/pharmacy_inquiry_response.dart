@@ -37,6 +37,8 @@ class InquiryPharmacy {
     required this.address,
     required this.distanceMeters,
     this.phoneNumber,
+    this.latitude,
+    this.longitude,
   });
 
   final String id;
@@ -44,6 +46,18 @@ class InquiryPharmacy {
   final String address;
   final String? phoneNumber;
   final int distanceMeters;
+  final double? latitude;
+  final double? longitude;
+
+  bool get hasMapLocation =>
+      latitude != null &&
+      longitude != null &&
+      latitude!.isFinite &&
+      longitude!.isFinite &&
+      latitude! >= -90 &&
+      latitude! <= 90 &&
+      longitude! >= -180 &&
+      longitude! <= 180;
 }
 
 class PharmacyInquiryResponseItem {

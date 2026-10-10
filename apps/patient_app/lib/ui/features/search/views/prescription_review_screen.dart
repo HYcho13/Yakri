@@ -1,3 +1,5 @@
+import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
+import 'package:yakri_patient/ui/core/widgets/medicine_photo_reference.dart';
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_app_bar.dart';
 import 'package:yakri_patient/data/repositories/agreement_repository.dart';
@@ -6,7 +8,6 @@ import 'package:yakri_patient/data/repositories/medicine_catalog_repository.dart
 import 'package:yakri_patient/data/repositories/pharmacy_repository.dart';
 import 'package:yakri_patient/ui/core/widgets/adaptive_body.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_route.dart';
-import 'package:yakri_patient/ui/features/search/views/inquiry_setup_screen.dart';
 import 'package:yakri_patient/ui/features/search/views/medicine_search_screen.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_palette.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -41,18 +42,7 @@ class PrescriptionReviewScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _startInquiry(BuildContext context) async {
-    Navigator.of(context).push(
-      YakriRoute<void>(
-        builder: (_) => InquirySetupScreen(
-          medicineName: medicineName,
-          repository: repository,
-          authRepository: authRepository,
-          agreementRepository: agreementRepository,
-        ),
-      ),
-    );
-  }
+  Future<void> _startInquiry(BuildContext context) async => _editMedicine(context);
 
   @override
   Widget build(BuildContext context) {
@@ -82,10 +72,11 @@ class PrescriptionReviewScreen extends StatelessWidget {
                 medicineName: medicineName,
                 onEdit: () => _editMedicine(context),
               ),
+              MedicinePhotoReference(name: medicineName),
               const SizedBox(height: 24),
               FilledButton.icon(
                 key: const Key('confirm-prescription-button'),
-                onPressed: () => _startInquiry(context),
+                onPressed: YakriButtonHaptics.tap(() => _startInquiry(context)),
                 icon: const Icon(LucideIcons.send),
                 label: const Text('이 약으로 주변 약국에 문의하기'),
               ),
@@ -153,7 +144,7 @@ class _PrescriptionMedicineRow extends StatelessWidget {
               key: const Key('edit-prescription-medicine-button'),
               icon: const Icon(LucideIcons.pencil),
               tooltip: '약품명 수정',
-              onPressed: onEdit,
+              onPressed: YakriButtonHaptics.tap(onEdit),
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             ),
           ],
