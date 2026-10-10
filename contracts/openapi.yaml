@@ -6,6 +6,567 @@ info:
 servers:
   - url: https://PROJECT_REF.supabase.co/functions/v1
 paths:
+  /rpc/admin_review_project_claim:
+    post:
+      summary: Version-checked manual approve/reject; rejection requires a reason and never grants access
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Successful manual decision, recorded with reviewer and reason}
+        '403': {description: Active administrator session required}
+        '409': {description: Application changed; refresh and review the latest version}
+  /rpc/read_own_project_claim_application:
+    post:
+      summary: Active applicant reads own encrypted draft for correction and resubmission
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Own latest application and private evidence references; no other owner accepted}
+  /rpc/submit_pharmacist_application_v2:
+    post:
+      summary: Official business-bound pharmacist application with encrypted contact and optional birth
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Pending application; contact_phone required, birth_date needs accepted_birth_consent; previous licence/evidence/business checks retained}
+        '403': {description: Active account and verified business/evidence ownership required}
+  /rpc/submit_project_claim_application:
+    post:
+      summary: Owner-bound complete project pharmacy application; encrypt private identity and validate evidence ownership
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pharmacy_name, pharmacy_address, applicant_name, contact_phone, business_number, license_number, license_object, affiliation_object, accepted_collection_consent]
+              properties:
+                pharmacy_name: {type: string}
+                pharmacy_address: {type: string}
+                applicant_name: {type: string}
+                contact_phone: {type: string}
+                business_number: {type: string, pattern: '^[0-9]{10}$'}
+                license_number: {type: string, pattern: '^[0-9]{4,12}$'}
+                license_object: {type: string}
+                affiliation_object: {type: string}
+                birth_date: {type: [string, 'null'], format: date}
+                accepted_birth_consent: {type: boolean}
+                accepted_collection_consent: {type: boolean, const: true}
+                application_note: {type: string}
+      responses:
+        '200': {description: Pending claim UUID; resubmission supplements caller pending application without approval}
+        '403': {description: Active account/evidence owner required}
+  /rpc/admin_read_project_claim_proof:
+    post:
+      summary: Audited explicit administrator identity/evidence detail; never included in list RPC
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Applicant name, account email, phone, optional birth, submitted business/license numbers and private evidence paths}
+        '403': {description: Active administrator session required}
+  /rpc/admin_approve_project_pharmacy:
+    post:
+      summary: Explicitly approve a reviewed project pharmacy; pending sites cannot send or receive
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [target_claim, confirm_project_review]
+              properties:
+                target_claim: {type: string, format: uuid}
+                confirm_project_review: {type: boolean, const: true}
+      responses:
+        '200': {description: Connected pharmacy UUID; repeat connection is idempotent}
+        '403': {description: Active administrator session required}
+  /rpc/list_project_pharmacies:
+    post:
+      summary: Caller-scoped virtual pharmacies independent of GPS; no real location or phone
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Array of pharmacy_id and display_name}
+  /rpc/create_project_inquiry:
+    post:
+      summary: Persist a verified medicine inquiry for an assigned project pharmacy
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [selected_pharmacy_id, medicine_items]
+              properties:
+                selected_pharmacy_id: {type: string, format: uuid}
+                medicine_items: {type: array, minItems: 1, maxItems: 20, items: {type: object}}
+      responses:
+        '200': {description: demo_inquiries row; existing owner status/poll/cancel and staff response APIs apply}
+        '403': {description: Assignment, active profile, required agreement or intake permission missing}
+  /rpc/admin_project_claims:
+    post:
+      summary: Latest legacy pharmacy claims and separate project connection state
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Claim ID, pharmacy name, project pharmacy ID; administrator session required}
+  /rpc/admin_dashboard:
+    post:
+      summary: Current server-derived operations counts; pending_registrations includes staff and pending project connection claims
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Successful request; owner/admin checks enforced in database}
+        '403': {description: Active profile or administrator/session required}
+        '409': {description: Conflict requires refresh where a version or state guard applies}
+
+  /rpc/admin_inquiry_list:
+    post:
+      summary: Latest 100 application inquiries without patient identifiers
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Successful request; owner/admin checks enforced in database}
+        '403': {description: Active profile or administrator/session required}
+        '409': {description: Conflict requires refresh where a version or state guard applies}
+
+  /rpc/admin_inquiry_detail:
+    post:
+      summary: Audited administrator inquiry detail
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: ["target_inquiry"]
+              properties:
+                target_inquiry: {"type": "string", "format": "uuid"}
+      responses:
+        '200': {description: Successful request; owner/admin checks enforced in database}
+        '403': {description: Active profile or administrator/session required}
+        '409': {description: Conflict requires refresh where a version or state guard applies}
+
+  /rpc/admin_cancel_inquiry:
+    post:
+      summary: Cancel queued or received inquiry with audit reason
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: ["target_inquiry", "reason"]
+              properties:
+                target_inquiry: {"type": "string", "format": "uuid"}
+                reason: {"type": "string", "minLength": 5, "maxLength": 500}
+      responses:
+        '200': {description: Successful request; owner/admin checks enforced in database}
+        '403': {description: Active profile or administrator/session required}
+        '409': {description: Conflict requires refresh where a version or state guard applies}
+
+  /rpc/admin_pharmacy_list:
+    post:
+      summary: Search current public pharmacies and private operating controls
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: ["search_text"]
+              properties:
+                search_text: {"type": "string", "maxLength": 100}
+      responses:
+        '200': {description: Successful request; owner/admin checks enforced in database}
+        '403': {description: Active profile or administrator/session required}
+        '409': {description: Conflict requires refresh where a version or state guard applies}
+
+  /rpc/admin_set_pharmacy_operation:
+    post:
+      summary: Restrict or resume intake and response with version conflict protection
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: ["target_pharmacy", "expected_version", "pause_intake", "pause_response", "reason"]
+              properties:
+                target_pharmacy: {"type": "string", "format": "uuid"}
+                expected_version: {"type": "integer", "minimum": 0}
+                pause_intake: {"type": "boolean"}
+                pause_response: {"type": "boolean"}
+                reason: {"type": "string", "minLength": 5, "maxLength": 500}
+      responses:
+        '200': {description: Successful request; owner/admin checks enforced in database}
+        '403': {description: Active profile or administrator/session required}
+        '409': {description: Conflict requires refresh where a version or state guard applies}
+
+  /rpc/admin_operation_events:
+    post:
+      summary: Latest 100 minimal operations audit events
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Successful request; owner/admin checks enforced in database}
+        '403': {description: Active profile or administrator/session required}
+        '409': {description: Conflict requires refresh where a version or state guard applies}
+
+  /rpc/create_support_ticket:
+    post:
+      summary: Owner creates encrypted support request with separate consent, maximum five per hour
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: ["category", "subject", "body", "consent"]
+              properties:
+                category: {"type": "string", "enum": ["account", "app", "pharmacy", "other"]}
+                subject: {"type": "string", "minLength": 2, "maxLength": 120}
+                body: {"type": "string", "minLength": 10, "maxLength": 2000}
+                consent: {"type": "boolean", "const": true}
+      responses:
+        '200': {description: Successful request; owner/admin checks enforced in database}
+        '403': {description: Active profile or administrator/session required}
+        '409': {description: Conflict requires refresh where a version or state guard applies}
+
+  /rpc/list_own_support_tickets:
+    post:
+      summary: Owner-only latest 50 support tickets and latest 20 replies per ticket
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Successful request; owner/admin checks enforced in database}
+        '403': {description: Active profile or administrator/session required}
+        '409': {description: Conflict requires refresh where a version or state guard applies}
+
+  /rpc/admin_support_list:
+    post:
+      summary: Administrator latest 100 support ticket headers
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Successful request; owner/admin checks enforced in database}
+        '403': {description: Active profile or administrator/session required}
+        '409': {description: Conflict requires refresh where a version or state guard applies}
+
+  /rpc/admin_support_detail:
+    post:
+      summary: Audited administrator support detail and reply history
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: ["target_ticket"]
+              properties:
+                target_ticket: {"type": "string", "format": "uuid"}
+      responses:
+        '200': {description: Successful request; owner/admin checks enforced in database}
+        '403': {description: Active profile or administrator/session required}
+        '409': {description: Conflict requires refresh where a version or state guard applies}
+
+  /rpc/admin_reply_support:
+    post:
+      summary: Append encrypted support reply and update processing status with version check
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: ["target_ticket", "expected_version", "reply_body", "next_status"]
+              properties:
+                target_ticket: {"type": "string", "format": "uuid"}
+                expected_version: {"type": "integer", "minimum": 0}
+                reply_body: {"type": "string", "minLength": 5, "maxLength": 2000}
+                next_status: {"type": "string", "enum": ["in_progress", "replied", "closed"]}
+      responses:
+        '200': {description: Successful request; owner/admin checks enforced in database}
+        '403': {description: Active profile or administrator/session required}
+        '409': {description: Conflict requires refresh where a version or state guard applies}
+
+  /rpc/submit_pharmacist_application:
+    post:
+      summary: Submit verified-business pharmacist application with private licence and affiliation evidence
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [pharmacy_name, pharmacy_address, applicant_name, license_number, license_object, affiliation_object, accepted_collection_consent]
+              properties:
+                pharmacy_name: {type: string, minLength: 1, maxLength: 120}
+                pharmacy_address: {type: string, minLength: 1, maxLength: 300}
+                applicant_name: {type: string, minLength: 2, maxLength: 80}
+                license_number: {type: string, pattern: '^[0-9][0-9-]{3,29}$'}
+                license_object: {type: string, description: Existing private Storage path owned by the caller}
+                affiliation_object: {type: string, description: Separate existing private Storage path owned by the caller}
+                accepted_collection_consent: {type: boolean, const: true}
+      responses:
+        '200': {description: Pending review only; no role is granted}
+        '403': {description: Confirmed email and fresh business verification required}
+  /rpc/list_staff_reviews:
+    post:
+      summary: Administrator-only masked application queue
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Latest 100 applications, excluding raw credentials}
+        '403': {description: Server administrator membership required}
+  /rpc/review_staff_application:
+    post:
+      summary: Administrator decision with evidence and affiliation attestations and optimistic concurrency
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [target_request, expected_version, decision, review_note, license_verified, identity_verified, affiliation_verified]
+              properties:
+                target_request: {type: string, format: uuid}
+                expected_version: {type: integer, minimum: 0}
+                decision: {type: string, enum: [approve, reject, revoke]}
+                review_note: {type: string, minLength: 5, maxLength: 500, description: Applicant-visible note without raw sensitive identifiers}
+                license_verified: {type: boolean}
+                identity_verified: {type: boolean}
+                affiliation_verified: {type: boolean}
+      responses:
+        '200': {description: Approve scoped pharmacy response access, reject or revoke; audit recorded}
+        '403': {description: Administrator required; cannot review own application}
+        '409': {description: Review state changed; refresh before retry}
+  /rpc/read_staff_review_proof:
+    post:
+      summary: Administrator-only explicit credential reveal with access audit
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [target_request]
+              properties:
+                target_request: {type: string, format: uuid}
+      responses:
+        '200': {description: Credential for manual verification, never logged in frontend}
+        '403': {description: Administrator required}
+
+  /rpc/is_review_admin:
+    post:
+      summary: Check server administrator membership, active profile and live authentication session
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Boolean only; no user-editable metadata grants}
+  /rpc/get_staff_account_context:
+    post:
+      servers: [{url: "https://PROJECT_REF.supabase.co/rest/v1"}]
+      security: [{bearerAuth: []}]
+      summary: Server-owned staff access, administrator flag, account_role, pharmacy names and registration review status
+      responses:
+        '200': {description: can_respond boolean; registration nullable with pharmacy_name,address,credential_kind,credential_last4,status,created_at. Never returns proof number.}
+  /rpc/submit_staff_registration:
+    post:
+      servers: [{url: "https://PROJECT_REF.supabase.co/rest/v1"}]
+      security: [{bearerAuth: []}]
+      summary: Authenticated account submits a pharmacy registration for manual verification
+      description: pharmacy_name (1-120), pharmacy_address (1-300), credential_kind (pharmacist_license/pharmacy_registration), credential_number (4-30 characters digits/hyphens), accepted_collection_consent true. Number encrypted server-side in private schema with Vault-managed key. Only masked last4 and pending status exposed. Does not grant any response permission. Active profile required, one pending application per account.
+      responses:
+        '200': {description: No content}
+        '400': {description: Invalid fields or consent missing}
+        '403': {description: Not authenticated or inactive profile}
+  /rpc/list_demo_operator_pharmacies:
+    post:
+      servers: [{url: "https://PROJECT_REF.supabase.co/rest/v1"}]
+      security: [{bearerAuth: []}]
+      summary: Approved project operator lists pharmacies with received inquiries
+      description: No parameters. Returns pharmacy_id, display_name, pending_count. Does not confer real pharmacy membership.
+      responses:
+        '200': {description: Up to 100 pharmacies with queued/received/responded project inquiries}
+        '403': {description: Operator authorization required}
+  /rpc/list_demo_operator_inquiries:
+    post:
+      servers: [{url: "https://PROJECT_REF.supabase.co/rest/v1"}]
+      security: [{bearerAuth: []}]
+      summary: Approved operator lists selected pharmacy inquiries
+      description: selected_pharmacy_id UUID required. Up to 50 inquiries without patient_id. Fields id,pharmacy_name,medicine_items,status,created_at,expires_at,received_at,response_items,responded_at,response_expires_at. Status adds responded. response_items contain displayName/status (available/unavailable/checking). All direct responses are project operator responses, not real pharmacy inventory guarantees.
+      responses:
+        '200': {description: Inquiry rows}
+        '403': {description: Operator authorization required}
+  /rpc/receive_demo_operator_inquiry:
+    post:
+      servers: [{url: "https://PROJECT_REF.supabase.co/rest/v1"}]
+      security: [{bearerAuth: []}]
+      summary: Approved operator acknowledges an unexpired queued/received inquiry
+      description: target_inquiry_id UUID required. Idempotent receipt, owner cannot cancel after receipt.
+      responses:
+        '200': {description: No content}
+  /rpc/respond_demo_inquiry:
+    post:
+      servers: [{url: "https://PROJECT_REF.supabase.co/rest/v1"}]
+      security: [{bearerAuth: []}]
+      summary: Approved operator manually responds to every medicine item
+      description: target_inquiry_id UUID and response_items array of item_position (zero-based integer) and status (available/unavailable/checking). Exactly one unique response per original item required. Transaction locks inquiry; cancelled/expired requests rejected. Writes server timestamps, response expiry 10 minutes, actor and status responded. User-supplied patient identifiers, pharmacy names, and arbitrary text are rejected.
+      responses:
+        '200': {description: No content; patient reads updated row through owner RLS}
+        '403': {description: Unauthorized or inactive inquiry}
+  /rpc/list_demo_pharmacies:
+    post:
+      servers: [{url: "https://PROJECT_REF.supabase.co/rest/v1"}]
+      summary: List up to 50 active demo pharmacies by distance and name
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [requested_latitude, requested_longitude, requested_radius_meters]
+              properties:
+                requested_latitude: {type: number, minimum: -90, maximum: 90}
+                requested_longitude: {type: number, minimum: -180, maximum: 180}
+                requested_radius_meters: {type: integer, minimum: 500, maximum: 5000}
+      responses:
+        '200':
+          description: Rows with pharmacy_id, display_name, address, phone_number, distance_meters, latitude, longitude. No actual membership assertion.
+  /rpc/count_demo_pharmacies:
+    post:
+      servers: [{url: "https://PROJECT_REF.supabase.co/rest/v1"}]
+      summary: Count all active demo pharmacies within the same validated radius
+      responses:
+        '200': {description: Integer count; same parameters as list_demo_pharmacies}
+  /rpc/create_demo_inquiry:
+    post:
+      servers: [{url: "https://PROJECT_REF.supabase.co/rest/v1"}]
+      summary: Save an authenticated user's demo inquiry for one explicitly selected pharmacy
+      description: Requires active profile and latest terms/privacy consent. Parameters medicine_items (1-20 existing InquiryMedicineItem camelCase objects; productCode and exact catalog displayName required; inactive/unknown/mismatched items rejected as unverified_medicine), selected_pharmacy_id (UUID), requested_latitude/longitude/radius_meters. Coordinates are used transiently, never stored. Returns a demo_inquiries row. No actual delivery or inventory response.
+      responses:
+        '200': {description: id, patient_id, pharmacy_id, pharmacy_name, medicine_items, radius_meters, status (queued/received/cancelled), created_at, expires_at, received_at}
+        '400': {description: Invalid input or out-of-range pharmacy}
+        '401': {description: Authentication required}
+        '403': {description: Current required consent missing}
+  /rpc/receive_demo_inquiry:
+    post:
+      servers: [{url: "https://PROJECT_REF.supabase.co/rest/v1"}]
+      deprecated: true
+      summary: Retired owner receipt endpoint
+      description: Client EXECUTE is revoked. General users can read their own inquiry status but cannot acknowledge receipt. Approved staff use receive_demo_operator_inquiry, which checks server-owned operator authorization.
+      responses:
+        '403': {description: Client access denied; use the approved staff receipt endpoint}
+  /rpc/cancel_demo_inquiry:
+    post:
+      servers: [{url: "https://PROJECT_REF.supabase.co/rest/v1"}]
+      summary: Owner cancels an unexpired queued demo inquiry
+      description: Parameter target_inquiry_id UUID. Received inquiries cannot be cancelled.
+      responses:
+        '200': {description: Updated demo_inquiries row}
+  /demo_inquiries:
+    get:
+      servers: [{url: "https://PROJECT_REF.supabase.co/rest/v1"}]
+      summary: Read own demo inbox under RLS
+      responses:
+        '200': {description: Own demo inquiry rows only; empty for anonymous callers}
+  /legal/{document}:
+    get:
+      summary: Read the canonical public legal document
+      description: Web clients request structured UTF-8 JSON; document text and versions are owned by the legal function, not duplicated in the web bundle.
+      parameters:
+        - in: path
+          name: document
+          required: true
+          schema:
+            type: string
+            enum: [terms, privacy]
+        - in: query
+          name: format
+          required: true
+          schema:
+            type: string
+            enum: [json]
+      responses:
+        '200':
+          description: Current document content and version
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [title, effectiveDate, version, notice, sections]
+                properties:
+                  title: {type: string}
+                  effectiveDate: {type: string}
+                  version: {type: string}
+                  notice: {type: string}
+                  sections:
+                    type: array
+                    items:
+                      type: object
+                      required: [heading, paragraphs, items]
+                      properties:
+                        heading: {type: string}
+                        paragraphs: {type: array, items: {type: string}}
+                        items: {type: array, items: {type: string}}
+        '404':
+          description: Unknown document
+        '405':
+          description: Read-only endpoint
+  /pharmacies/nearby:
+    post:
+      summary: Browse public pharmacy locations independently of YakRi inquiry membership
+      description: Logical app contract implemented with list_nearby_participating_pharmacies RPC and public location lookup. Historical RPC participation flags include directory demonstration records and do not mean real inquiry membership. Returns at most 50 nearest directory entries, not opening hours, stock or availability. Request coordinates are ephemeral.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NearbyPharmacyCountRequest'
+      responses:
+        '200':
+          description: Public directory entries, possibly empty; at most 50
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 50
+                items:
+                  $ref: '#/components/schemas/PharmacySummary'
+        '503':
+          description: Directory unavailable; never treated as zero pharmacies
+  /symptom-search:
+    get:
+      summary: Search MFDS e약은요 efficacy information using a fixed keyword
+      description: Temporarily paused pending legal review as of 2026-10-01. The deployed entrypoint returns 503 feature_under_review without fetching or exposing medicine results. The retained search implementation below is not currently available.
+      parameters:
+        - name: symptom
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [두통, 치통, 근육통, 생리통, 속쓰림, 변비, 발열, 콧물, 코막힘, 기침, 가래, 인후통, 소화불량, 복부팽만, 설사, 재채기, 가려움, 벌레 물림, 멀미, 구내염]
+      responses:
+        '200':
+          description: Retained result contract for a future separately reviewed reopening; not returned while paused
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SymptomSearchResult'
+        '400':
+          description: Unsupported keyword
+        '503':
+          description: Feature paused (JSON code feature_under_review); no results returned. Retained implementation may also use this status for missing configuration, upstream failure or incomplete data.
   /delete-account:
     post:
       summary: Permanently delete the authenticated user's account and associated data
@@ -197,6 +758,32 @@ paths:
       responses:
         '200':
           description: Visit plan status updated
+  /functions/v1/verify-staff-business:
+    post:
+      summary: Verify a pharmacy business before staff signup
+      description: Anonymous signup-only lookup, rate limited. Requires NTS identity match and active business plus active public pharmacy name/address. Grants no staff access. Creates a server-only receipt bound to email and pharmacy, valid for one hour. Raw number, representative name and opened date are never returned.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, pharmacy_name, address, business_number, representative_name, opened_on, accepted_collection_consent]
+              properties:
+                email: {type: string, format: email}
+                pharmacy_name: {type: string, maxLength: 120}
+                address: {type: string, maxLength: 300}
+                business_number: {type: string, description: 10 digits, optional dashes}
+                representative_name: {type: string, maxLength: 80}
+                opened_on: {type: string, description: YYYYMMDD}
+                accepted_collection_consent: {type: boolean, const: true}
+      responses:
+        '200': {description: verified=true and expires_at only}
+        '422': {description: Invalid input, unmatched pharmacy or business, suspended or closed business}
+        '429': {description: Lookup quota reached}
+        '503': {description: Official lookup unavailable or not configured; cannot proceed}
+
 components:
   securitySchemes:
     bearerAuth:
@@ -204,6 +791,92 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    SymptomSearchResult:
+      type: object
+      required: [symptom, fetchedAt, sourceUrl, items]
+      properties:
+        symptom:
+          type: string
+        fetchedAt:
+          type: string
+          format: date-time
+        sourceUrl:
+          type: string
+          format: uri
+        items:
+          type: array
+          items:
+            type: object
+            required: [itemSeq, itemName, manufacturer, efficacy, warning, precautions, interactions, sideEffects, updatedAt]
+            properties:
+              itemSeq:
+                type: string
+              itemName:
+                type: string
+              manufacturer:
+                type: string
+              efficacy:
+                type: string
+              warning:
+                type: string
+              precautions:
+                type: string
+              interactions:
+                type: string
+              sideEffects:
+                type: string
+              imageUrl:
+                type: string
+                description: Official MFDS HTTPS pill image URL; empty when unavailable.
+              updatedAt:
+                type: string
+    MedicinePhoto:
+      type: object
+      description: Bundled public MFDS reference snapshot; never match insurance and item codes by name.
+      required: [itemSeq, name, manufacturer, imageUrl, insuranceCodes]
+      properties:
+        itemSeq:
+          type: string
+          pattern: '^[0-9]{9}$'
+        name:
+          type: string
+        manufacturer:
+          type: string
+        imageUrl:
+          type: string
+          description: Official MFDS HTTPS image URL or empty when not provided.
+        packagePhotos:
+          type: array
+          items: {$ref: '#/components/schemas/MedicinePackagePhoto'}
+        photoStatus:
+          type: string
+          enum: [verified, pending, unavailable]
+          description: Pending preserves official URLs when verification is rate limited or interrupted.
+        insuranceCodes:
+          type: array
+          items:
+            type: string
+            pattern: '^[0-9]{9}$'
+          description: Official EDI_CODE only; ambiguous owners are excluded from automatic association.
+    MedicinePackagePhoto:
+      type: object
+      description: Reviewed package image, linked by exact MFDS item code; rights and crop are reviewed before publication.
+      required: [itemSeq, imageUrl, sourceUrl, rightsEvidence, reviewedAt, packageLabel, width, height]
+      properties:
+        itemSeq: {type: string, pattern: '^[0-9]{9}$'}
+        imageUrl: {type: string, format: uri}
+        sourceUrl: {type: string, format: uri}
+        rightsEvidence: {type: string, minLength: 1}
+        reviewedAt: {type: string, format: date}
+        packageLabel: {type: string, minLength: 1, description: 'Strength and package quantity shown on this exact package.'}
+        width: {type: integer, minimum: 1}
+        height: {type: integer, minimum: 1}
+        crop:
+          type: array
+          description: 'Reviewed normalized [left, top, width, height]; trim margins only, preserve product text. Original remains accessible.'
+          minItems: 4
+          maxItems: 4
+          items: {type: number, minimum: 0, maximum: 1}
     DeleteAccountRequest:
       type: object
       additionalProperties: false
@@ -314,8 +987,9 @@ components:
           maximum: 180
     MedicineItem:
       type: object
+      description: A user-selected active catalog item. productCode and exact displayName must match server catalog; free text, unknown and inactive items are rejected. This is catalog identity verification, not a live permit-status guarantee.
       additionalProperties: false
-      required: [displayName]
+      required: [displayName, productCode]
       properties:
         displayName:
           type: string
@@ -323,8 +997,16 @@ components:
           maxLength: 500
         productCode:
           type: string
+          minLength: 1
+          maxLength: 40
         ingredientCode:
           type: string
+        dosageForm:
+          type: string
+          maxLength: 120
+        strength:
+          type: string
+          maxLength: 120
     MedicineCatalogItem:
       type: object
       additionalProperties: false
@@ -518,6 +1200,43 @@ components:
         phoneNumber:
           type: [string, 'null']
           maxLength: 30
+        latitude:
+          type: [number, 'null']
+          minimum: -90
+          maximum: 90
+          description: 검증된 약국 위치. 사용자 위치가 아니며 좌표가 없으면 핀을 표시하지 않습니다.
+        longitude:
+          type: [number, 'null']
+          minimum: -180
+          maximum: 180
         distanceMeters:
           type: integer
           minimum: 0
+
+# Staff business verification: POST /functions/v1/verify-staff-business
+# Request: email, pharmacy_name, address, business_number, representative_name,
+# opened_on (YYYYMMDD), accepted_collection_consent=true.
+# Checks NTS validate(valid=01, active=01) AND active public pharmacy name/address.
+# Response: verified=true, expires_at; no raw number/name/date echoed.
+# Anonymous pre-signup endpoint is rate-limited. It grants no staff role.
+# submit_staff_registration requires matching, fresh, unused server verification
+# receipt bound to confirmed auth email and pharmacy. All results remain pending
+# official license/affiliation review; direct clients cannot create verification.
+
+# Native administrator client (2026-10-09): same list_staff_reviews,
+# read_staff_review_proof, review_staff_application RPCs as web.
+# Authenticated Storage download of staff-evidence paths returns bytes to memory
+# after audited proof reveal. Client accepts JPEG/PNG/PDF up to 5 MiB.
+# No filesystem caching or direct UI SDK access. Client clears proof on lifecycle
+# changes and 55-second timeout. review_version remains the concurrency token.
+
+# Admin operations 2026-10-09: authenticated administrator/session required for
+# admin_dashboard(), admin_inquiry_list(), admin_inquiry_detail(target_inquiry),
+# admin_cancel_inquiry(target_inquiry,reason), admin_pharmacy_list(search_text),
+# admin_set_pharmacy_operation(target_pharmacy,expected_version,pause_intake,
+# pause_response,reason), admin_support_list(), admin_reply_support(target_ticket,
+# expected_version,reply_body,next_status). No clinical responses fabricated.
+# Customer support: create_support_ticket(category,subject,body,consent),
+# list_own_support_tickets() only for active authenticated owner, encrypted content.
+# Pharmacy controls reject new inquiry inserts/receive-response mutations in DB
+# triggers. Public directory positions and official discontinued flags are unchanged.
