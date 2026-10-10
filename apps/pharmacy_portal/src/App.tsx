@@ -1,34 +1,104 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { RoadLoader } from './components/RoadLoader';
-import { IntroPage } from './pages/IntroPage';
-import { PatientWebPage } from './pages/PatientWebPage';
-import { DeleteAccountPage } from './pages/DeleteAccountPage';
+import {
+  useWebsiteLanguage,
+  type WebsiteLanguage,
+} from "./features/localization/websiteLanguage";
+import { RoleHomeLink } from "./components/account/RoleHomeLink";
+import {
+  useWebsiteTheme,
+  type WebsiteTheme,
+  type WebsiteThemeChoice,
+} from "./features/theme/websiteTheme";
+import { SiteAccountMenu } from "./components/account/SiteAccountMenu";
+import { EmailVerificationPage } from "./pages/EmailVerificationPage";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { RoadLoader } from "./components/RoadLoader";
+import { IntroPage } from "./pages/IntroPage";
+import { PatientWebPage } from "./pages/PatientWebPage";
+import { DeleteAccountPage } from "./pages/DeleteAccountPage";
+import { LegalDocumentPage } from "./pages/LegalDocumentPage";
+import { isAuthCallback } from "./features/patient/authCallback";
+
+const StaffWorkspacePage = lazy(async () => {
+  const module = await import("./pages/StaffWorkspacePage");
+  return { default: module.StaffWorkspacePage };
+});
+
+const DemoInboxPage = lazy(async () => {
+  const module = await import("./pages/DemoInboxPage");
+  return { default: module.DemoInboxPage };
+});
 
 const PharmacyPortalPage = lazy(async () => {
-  const module = await import('./pages/PharmacyPortalPage');
+  const module = await import("./pages/PharmacyPortalPage");
   return { default: module.PharmacyPortalPage };
 });
 
-type Route = 'intro' | 'web' | 'pharmacy' | 'delete-account';
+const AdminReviewPage = lazy(async () => {
+  const module = await import("./pages/AdminReviewPage");
+  return { default: module.AdminReviewPage };
+});
+
+type Route =
+  | "admin"
+  | "email-verification"
+  | "pharmacy-signup"
+  | "pharmacy-workspace"
+  | "demo-inbox"
+  | "intro"
+  | "nearby"
+  | "web"
+  | "pharmacy"
+  | "delete-account"
+  | "terms"
+  | "privacy";
 
 function routeFromHash(): Route {
-  if (window.location.hash.startsWith('#/delete-account')) return 'delete-account';
-  if (window.location.hash.startsWith('#/pharmacy')) return 'pharmacy';
-  if (window.location.hash.startsWith('#/web')) return 'web';
-  return 'intro';
+  if (window.location.hash === "#/admin") return "admin";
+  if (window.location.hash === "#/pharmacy-signup") return "pharmacy-signup";
+  if (window.location.hash === "#/pharmacy-workspace")
+    return "pharmacy-workspace";
+  if (
+    window.location.hash === "#/inbox" ||
+    window.location.hash === "#/demo-inbox"
+  )
+    return "demo-inbox";
+  if (window.location.hash === "#/legal/terms") return "terms";
+  if (window.location.hash === "#/legal/privacy") return "privacy";
+  if (window.location.hash.startsWith("#/delete-account"))
+    return "delete-account";
+  if (window.location.hash.startsWith("#/pharmacy")) return "pharmacy";
+  if (window.location.hash.startsWith("#/nearby")) return "nearby";
+  if (window.location.hash.startsWith("#/web")) return "web";
+  if (window.location.hash === "#/") return "intro";
+  if (isAuthCallback(window.location.search, window.location.hash))
+    return "email-verification";
+  return "intro";
 }
 
 const titles: Record<Route, string> = {
-  intro: 'YakRi | 약 찾는 길을 잇다',
-  web: 'YakRi 웹',
-  pharmacy: '약국포털',
-  'delete-account': 'YakRi 계정 삭제',
+  admin: "YakRi 운영자 · 약사 가입 검토",
+  "email-verification": "YakRi 이메일 인증 확인",
+  "pharmacy-signup": "YakRi 약국 담당자 회원가입",
+  "pharmacy-workspace": "YakRi 약국 업무",
+  "demo-inbox": "YakRi 문의 수신함",
+  intro: "YakRi | 약 찾는 길을 잇다",
+  nearby: "YakRi 주변 약국 찾기",
+  web: "YakRi 웹",
+  pharmacy: "약국포털",
+  "delete-account": "YakRi 계정 삭제",
+  terms: "YakRi 서비스 이용약관",
+  privacy: "YakRi 개인정보 처리방침",
 };
 
 export function App() {
+  const websiteTheme = useWebsiteTheme();
+  const websiteLanguage = useWebsiteLanguage();
+  const [staffAccess, setStaffAccess] = useState(false);
   const [route, setRoute] = useState<Route>(routeFromHash);
   const [displayedRoute, setDisplayedRoute] = useState<Route>(routeFromHash);
-  const [transitionState, setTransitionState] = useState<'idle' | 'leaving' | 'entering'>('idle');
+  const [transitionState, setTransitionState] = useState<
+    "idle" | "leaving" | "entering"
+  >("idle");
   const displayedRouteRef = useRef<Route>(routeFromHash());
   const exitTimer = useRef<number | undefined>(undefined);
   const enterTimer = useRef<number | undefined>(undefined);
@@ -36,28 +106,40 @@ export function App() {
 
   useEffect(() => {
     const handleRoute = () => setRoute(routeFromHash());
-    window.addEventListener('hashchange', handleRoute);
-    return () => window.removeEventListener('hashchange', handleRoute);
+    window.addEventListener("hashchange", handleRoute);
+    return () => window.removeEventListener("hashchange", handleRoute);
   }, []);
 
   useEffect(() => {
-    document.title = titles[displayedRoute];
-  }, [displayedRoute]);
+    document.title = titles[displayedRoute].replaceAll(
+      "YakRi",
+      websiteLanguage.brandName,
+    );
+  }, [displayedRoute, websiteLanguage.brandName]);
 
   useEffect(() => {
-    const sections = routeStageRef.current?.querySelectorAll<HTMLElement>('.scrollReveal, .introRevealItem');
+    const sections = routeStageRef.current?.querySelectorAll<HTMLElement>(
+      ".scrollReveal, .introRevealItem",
+    );
     if (!sections?.length) return;
-    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (
+      !("IntersectionObserver" in window) ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
 
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        entry.target.setAttribute('data-reveal', 'visible');
-        observer.unobserve(entry.target);
-      }
-    }, { threshold: 0.12, rootMargin: '0px 0px -48px 0px' });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.setAttribute("data-reveal", "visible");
+          observer.unobserve(entry.target);
+        }
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -48px 0px" },
+    );
     sections.forEach((section) => {
-      section.setAttribute('data-reveal', 'pending');
+      section.setAttribute("data-reveal", "pending");
       observer.observe(section);
     });
     return () => observer.disconnect();
@@ -68,17 +150,20 @@ export function App() {
 
     window.clearTimeout(exitTimer.current);
     window.clearTimeout(enterTimer.current);
-    setTransitionState('leaving');
+    setTransitionState("leaving");
 
     exitTimer.current = window.setTimeout(() => {
       displayedRouteRef.current = route;
       setDisplayedRoute(route);
-      document.title = titles[route];
-      window.scrollTo({ top: 0, behavior: 'auto' });
-      setTransitionState('entering');
+      document.title = titles[route].replaceAll(
+        "YakRi",
+        websiteLanguage.brandName,
+      );
+      window.scrollTo({ top: 0, behavior: "auto" });
+      setTransitionState("entering");
 
       enterTimer.current = window.setTimeout(() => {
-        setTransitionState('idle');
+        setTransitionState("idle");
       }, 420);
     }, 170);
 
@@ -89,19 +174,57 @@ export function App() {
   }, [route]);
 
   return (
-    <div className={`siteShell${displayedRoute === 'intro' ? ' siteShellIntro' : ''}`}>
-      <Header activeRoute={displayedRoute} />
-      <div ref={routeStageRef} className={`routeStage route-${transitionState}`}>
-        {displayedRoute === 'intro' && <IntroPage />}
-        {displayedRoute === 'web' && <PatientWebPage />}
-        {displayedRoute === 'delete-account' && <DeleteAccountPage />}
-        {displayedRoute === 'pharmacy' && (
+    <div
+      className={`siteShell${displayedRoute === "intro" ? " siteShellIntro" : ""}`}
+    >
+      <Header
+        activeRoute={displayedRoute}
+        staffAccess={staffAccess}
+        websiteTheme={websiteTheme}
+        websiteLanguage={websiteLanguage}
+      />
+      <div
+        ref={routeStageRef}
+        className={`routeStage route-${transitionState}`}
+      >
+        {displayedRoute === "admin" && (
+          <Suspense fallback={<PortalLoadingState />}>
+            <AdminReviewPage />
+          </Suspense>
+        )}
+        {displayedRoute === "email-verification" && <EmailVerificationPage />}
+        {displayedRoute === "intro" && <IntroPage />}
+        {displayedRoute === "pharmacy-signup" && (
+          <Suspense fallback={<PortalLoadingState />}>
+            <StaffWorkspacePage
+              initialMode="signup"
+              onAccessChange={setStaffAccess}
+            />
+          </Suspense>
+        )}
+        {displayedRoute === "pharmacy-workspace" && (
+          <Suspense fallback={<PortalLoadingState />}>
+            <StaffWorkspacePage onAccessChange={setStaffAccess} />
+          </Suspense>
+        )}
+        {displayedRoute === "demo-inbox" && (
+          <Suspense fallback={<PortalLoadingState />}>
+            <DemoInboxPage />
+          </Suspense>
+        )}
+        {displayedRoute === "nearby" && <PatientWebPage nearbyOnly />}
+        {displayedRoute === "web" && <PatientWebPage />}
+        {displayedRoute === "delete-account" && <DeleteAccountPage />}
+        {(displayedRoute === "terms" || displayedRoute === "privacy") && (
+          <LegalDocumentPage document={displayedRoute} />
+        )}
+        {displayedRoute === "pharmacy" && (
           <Suspense fallback={<PortalLoadingState />}>
             <PharmacyPortalPage />
           </Suspense>
         )}
       </div>
-      <Footer />
+      <Footer brandName={websiteLanguage.brandName} />
     </div>
   );
 }
@@ -117,41 +240,101 @@ function PortalLoadingState() {
   );
 }
 
-function Header({ activeRoute }: { activeRoute: Route }) {
+function Header({
+  activeRoute,
+  staffAccess,
+  websiteTheme,
+  websiteLanguage,
+}: {
+  activeRoute: Route;
+  staffAccess: boolean;
+  websiteLanguage: {
+    language: WebsiteLanguage;
+    brandName: string;
+    choose: (language: WebsiteLanguage) => void;
+  };
+  websiteTheme: {
+    choice: WebsiteThemeChoice;
+    theme: WebsiteTheme;
+    choose: (choice: WebsiteThemeChoice) => void;
+  };
+}) {
   return (
     <header className="siteHeader">
-      <a className="brand" href="#/" aria-label="YakRi 소개로 이동">
-        <BrandMark />
-        <span>YakRi</span>
-      </a>
+      <RoleHomeLink brandName={websiteLanguage.brandName}>
+        <BrandMark
+          theme={websiteTheme.theme}
+          brandName={websiteLanguage.brandName}
+        />
+      </RoleHomeLink>
       <nav aria-label="주요 메뉴">
-        <a className={activeRoute === 'intro' ? 'active' : ''} href="#/">서비스 소개</a>
-        <a className={activeRoute === 'web' ? 'active' : ''} href="#/web">웹으로 찾기</a>
-        <a className={activeRoute === 'pharmacy' ? 'active' : ''} href="#/pharmacy">약국포털</a>
+        <a className={activeRoute === "intro" ? "active" : ""} href="#/">
+          서비스 소개
+        </a>
+        <a
+          className={
+            activeRoute === "web" || activeRoute === "nearby" ? "active" : ""
+          }
+          href="#/web"
+        >
+          웹으로 찾기
+        </a>
+        <a
+          className={activeRoute === "pharmacy" ? "active" : ""}
+          href="#/pharmacy"
+        >
+          약국포털
+        </a>
+        <a
+          className={activeRoute === "demo-inbox" ? "active" : ""}
+          href="#/inbox"
+        >
+          내 문의
+        </a>
+        <SiteAccountMenu
+          staffAccess={staffAccess}
+          appearance={websiteTheme}
+          displayLanguage={websiteLanguage}
+        />
       </nav>
     </header>
   );
 }
 
-function BrandMark() {
+function BrandMark({
+  theme,
+  brandName,
+}: {
+  theme: WebsiteTheme;
+  brandName: string;
+}) {
   return (
-    <img
-      className="brandMark"
-      src="/yakri-brandmark.png"
-      width="48"
-      height="48"
-      alt="YakRi 캡슐 도로 로고"
-    />
+    <span className="brandMarkPicture">
+      <img
+        className="brandMark"
+        src={`/yakri-brandmark-${theme}.png`}
+        width="48"
+        height="48"
+        alt={`${brandName} 캡슐 도로 로고`}
+      />
+    </span>
   );
 }
 
-function Footer() {
+function Footer({ brandName }: { brandName: string }) {
   return (
     <footer className="footer">
-      <div><strong>YakRi</strong><p>약을 추천하는 서비스가 아닌, 약국 방문 전 확인을 돕는 연결 서비스입니다.</p></div>
+      <div>
+        <strong>{brandName}</strong>
+        <p>
+          약을 추천하는 서비스가 아닌, 약국 방문 전 확인을 돕는 연결
+          서비스입니다.
+        </p>
+      </div>
       <div className="footerLinks">
         <p>최종 조제와 대체조제 판단은 현장 약사에게 있습니다.</p>
         <a href="#/delete-account">계정 및 데이터 삭제</a>
+        <a href="#/admin">운영자 / 관리자 로그인</a>
       </div>
     </footer>
   );

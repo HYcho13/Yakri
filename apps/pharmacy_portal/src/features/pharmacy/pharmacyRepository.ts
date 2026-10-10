@@ -1,4 +1,6 @@
-import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
+import { SupabaseStaffWorkspaceRepository } from './staffWorkspaceRepository';
+import { sharedSupabaseClient } from '../../services/supabaseClient';
+import { type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
 import {
   aggregateResponseStatus,
   responseItemsForRpc,
@@ -21,6 +23,8 @@ export interface PharmacyRepository {
   fetchMemberships(): Promise<PharmacyMembership[]>;
   fetchPendingClaimRequest(): Promise<PharmacyClaimRequest | null>;
   submitClaimRequest(draft: PharmacyClaimRequestDraft): Promise<void>;
+  ownClaimDraft?():Promise<PharmacyClaimRequestDraft|null>;
+  uploadClaimEvidence?(file:File,kind:'license'|'affiliation'):Promise<string>;
   fetchInquiries(pharmacyId: string): Promise<PharmacyInquiry[]>;
   submitResponse(
     inquiry: PharmacyInquiry,
@@ -35,9 +39,7 @@ export function createConfiguredRepository(): PharmacyRepository | null {
   const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
   if (!url || !publishableKey) return null;
   return new SupabasePharmacyRepository(
-    createClient(url, publishableKey, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
-    }),
+    sharedSupabaseClient(url, publishableKey),
   );
 }
 
@@ -60,33 +62,36 @@ export class SupabasePharmacyRepository implements PharmacyRepository {
   }
 
   async fetchPendingClaimRequest(): Promise<PharmacyClaimRequest | null> {
-    const { data, error } = await this.client
-      .from('pharmacy_claim_requests')
-      .select('pharmacy_name, status, created_at')
-      .eq('status', 'pending')
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    const { data, error } = await this.client.rpc('own_pending_project_claim');
     if (error) throw friendlyError(error);
     if (!data) return null;
     return {
       pharmacyName: String(data.pharmacy_name),
       status: data.status as PharmacyClaimRequest['status'],
       createdAt: String(data.created_at),
+      address: data.address as string,
+      proofComplete: data.proof_complete===true,
+      projectApproved: data.project_approved===true,
+      reviewNote:data.review_note as string|null,reviewVersion:data.review_version as number,
     };
   }
 
+  async ownClaimDraft():Promise<PharmacyClaimRequestDraft|null>{
+    const {data,error}=await this.client.rpc('read_own_project_claim_application');
+    if(error)throw new PharmacyRepositoryError('기존 신청 자료를 불러오지 못했어요.');if(!data)return null;
+    return {pharmacyName:data.pharmacy_name,address:data.address,note:data.note??'',applicantName:data.applicant_name??'',phoneNumber:data.contact_phone??'',businessNumber:data.business_number??'',licenseNumber:data.license_number??'',birthDate:data.birth_date??undefined,licenseObject:data.license_path??undefined,affiliationObject:data.affiliation_path??undefined};
+  }
+  async uploadClaimEvidence(file:File,kind:'license'|'affiliation') {
+    return new SupabaseStaffWorkspaceRepository(this.client,'').uploadEvidence(file,kind);
+  }
   async submitClaimRequest(draft: PharmacyClaimRequestDraft) {
-    const { data: userData, error: userError } = await this.client.auth.getUser();
-    if (userError || !userData.user) throw new PharmacyRepositoryError('로그인이 만료됐어요. 다시 로그인해 주세요.');
-    const { error } = await this.client.from('pharmacy_claim_requests').insert({
-      user_id: userData.user.id,
-      pharmacy_name: draft.pharmacyName,
-      address: draft.address,
-      phone_number: draft.phoneNumber || null,
-      note: draft.note || null,
+    const {error}=await this.client.rpc('submit_project_claim_application',{
+      pharmacy_name:draft.pharmacyName,pharmacy_address:draft.address,applicant_name:draft.applicantName,
+      contact_phone:draft.phoneNumber,business_number:draft.businessNumber,license_number:draft.licenseNumber,
+      license_object:draft.licenseObject,affiliation_object:draft.affiliationObject,accepted_collection_consent:draft.collectionConsent===true,
+      birth_date:draft.birthDate||null,accepted_birth_consent:draft.birthConsent===true,application_note:draft.note||'',
     });
-    if (error) throw friendlyClaimError(error);
+    if(error) throw new PharmacyRepositoryError('신청을 저장하지 못했어요. 신청자 정보·번호·증빙·동의를 확인해 주세요.');
   }
 
   async fetchMemberships(): Promise<PharmacyMembership[]> {

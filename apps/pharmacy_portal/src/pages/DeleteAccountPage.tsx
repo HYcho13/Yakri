@@ -71,6 +71,7 @@ export function DeleteAccountPage({
           <ul>
             <li>YakRi 로그인 계정과 프로필</li>
             <li>약관 동의 기록과 문의·응답 관련 데이터</li>
+            <li>동기화에 동의해 서버에 저장한 복용약 목록</li>
             <li>방문 계획과 응답 신고 기록</li>
           </ul>
           <div className="localDataNotice">
