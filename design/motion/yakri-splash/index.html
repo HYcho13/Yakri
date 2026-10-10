@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YakRi — Ribbon continuity / Splash motion</title>
+<style>
+:root{color-scheme:dark;--bg:#061426;--ink:#f2f7fa;--muted:#94a8ba;--line:#233849;--mint:#82dad3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif}
+main{max-width:1280px;margin:auto;padding:34px 48px 38px}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:22px}
+.logo{font-size:26px;font-weight:800;letter-spacing:-1px}.edition{font:11px/1.5 ui-monospace,monospace;color:var(--muted);letter-spacing:2px}
+.layout{display:grid;grid-template-columns:.9fr 1.1fr;gap:76px;align-items:center;padding:36px 0}
+.kicker{font:11px ui-monospace,monospace;letter-spacing:2.5px;color:var(--mint)}h1{font-size:clamp(40px,4.5vw,62px);line-height:1.16;letter-spacing:-3px;margin:22px 0 20px;font-weight:750}h1 span{color:var(--mint)}
+p{max-width:380px;color:var(--muted);font-size:15px;line-height:1.9}
+.steps{margin-top:34px;border-top:1px solid var(--line)}.step{display:grid;grid-template-columns:60px 1fr;gap:10px;padding:14px 0;border-bottom:1px solid var(--line)}.step b{font-weight:500}.step small{display:block;color:var(--muted);font-size:12px}.time{font:11px ui-monospace,monospace;color:var(--mint);padding-top:5px}
+.devices{display:flex;gap:20px;justify-content:center;align-items:center}.device{width:48%;max-width:250px}.device>label{display:flex;justify-content:space-between;font:10px ui-monospace,monospace;letter-spacing:1.5px;margin-bottom:13px;color:var(--muted)}
+.screen{aspect-ratio:390/844;overflow:hidden;border-radius:30px;background:#061426;box-shadow:0 0 0 1px #334554,0 25px 70px #0004}
+canvas{width:100%;height:100%;display:block;object-fit:cover}.transport{display:flex;align-items:center;gap:16px;margin-top:10px;border-top:1px solid var(--line);padding-top:22px}
+button,select,a.download{border:1px solid var(--line);border-radius:100px;background:transparent;color:var(--ink);padding:10px 20px;font:inherit;cursor:pointer;text-decoration:none;white-space:nowrap}button.primary{background:var(--mint);color:#061426;border-color:var(--mint);font-weight:650}button:hover,a.download:hover{border-color:var(--mint)}button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--mint);outline-offset:4px}
+input[type=range]{accent-color:var(--mint);width:100%;cursor:pointer}.scrub{flex:1;min-width:80px}output{font:12px ui-monospace,monospace;color:var(--mint);width:130px}
+footer{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-top:24px;color:var(--muted);font-size:11px}.links{display:flex;gap:8px}.download{font-size:11px!important;padding:5px 13px!important}
+@media(max-width:850px){main{padding:22px}.layout{gap:28px;grid-template-columns:1fr}.devices{max-width:580px;margin:auto;width:100%}.steps{display:none}h1{font-size:40px;letter-spacing:-2px}.transport{flex-wrap:wrap}.scrub{order:3;flex-basis:75%}footer{align-items:flex-start;flex-direction:column}.edition{letter-spacing:1px}.layout p{max-width:100%}}
+.references{border-top:1px solid var(--line);margin-top:48px;padding-top:32px}.references h2{font-size:23px;letter-spacing:-.8px}.ref-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.ref-grid figure{margin:0;border:1px solid var(--line);border-radius:16px;overflow:hidden}.ref-grid img{width:100%;height:240px;object-fit:cover;display:block}.ref-grid figcaption{padding:20px}.references a{color:var(--mint)}.references p{font-size:13px;margin:10px 0 0;max-width:none}.ref-note{opacity:.75}@media(max-width:600px){.ref-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main>
+<header><div class="logo">YakRi<span style="color:var(--mint)">.</span></div><div class="edition">MOTION STUDY / 02<br>RIBBON CONTINUITY</div></header>
+<section class="layout">
+<div><div class="kicker">약리 · BRAND IN MOTION</div><h1>길이 이어지는<br><span>단 하나의 순간.</span></h1><p>가느다란 곡선이, 유려한 리본으로.<br>밝음과 어둠 각각의 표정을 가진 캡슐.<br>약을 찾는 길을 잇는 약리의 첫 1.5초.</p>
+<div class="steps">
+<div class="step"><div class="time">00—810</div><div><b>TRACE · 길을 그리다</b><small>곡선이 가늘게 출발해 점진적으로 넓어짐</small></div></div>
+<div class="step"><div class="time">390—900</div><div><b>CONNECT · 하나로 이어지다</b><small>동일한 곡선 위에서 연결부가 펼쳐짐 · 이미지 교체 없음</small></div></div>
+<div class="step"><div class="time">720—1230</div><div><b>IDENTITY · 이름을 남기다</b><small>YakRi 워드마크와 브랜드 문장</small></div></div>
+<div class="step"><div class="time">1230—1500</div><div><b>RELEASE · 앱으로 이어지다</b><small>배경은 유지하고 브랜드만 조용히 페이드</small></div></div>
+</div></div>
+<div class="devices">
+<div class="device"><label><span>01 / LIGHT</span><span>60 FPS</span></label><div class="screen"><canvas width="390" height="844" data-atlas="frames/original-light.png" role="img" aria-label="라이트 테마 Splash 영상" style="background-image:url('poster-light.png');background-size:100% 100%"><img src="poster-light.png" alt="라이트 테마 Splash 영상 완성 프레임"></canvas></div></div>
+<div class="device"><label><span>02 / DARK</span><span>60 FPS</span></label><div class="screen"><canvas width="390" height="844" data-atlas="frames/original-dark.png" role="img" aria-label="다크 테마 Splash 영상" style="background-image:url('poster-dark.png');background-size:100% 100%"><img src="poster-dark.png" alt="다크 테마 Splash 영상 완성 프레임"></canvas></div></div>
+</div></section>
+<div class="transport">
+<a class="download" href="compare.html">기존 / 두께 −20% 비교 ↗</a>
+<button class="primary" id="play">↻ 다시 재생</button><button id="pause">일시정지</button>
+<label for="speed" class="edition">SPEED</label><select id="speed" aria-label="재생 속도"><option value="1">1× 실제 속도</option><option value=".5">0.5× 슬로 모션</option><option value=".25">0.25× 프레임 확인</option></select><button id="still">완성 모습</button>
+<div class="scrub"><input id="seek" type="range" min="0" max="1500" step="1" value="1050" aria-label="프레임 탐색"></div><output id="clock">1050 / 1500</output>
+</div>
+<p id="player-status" role="status" aria-live="polite">프레임 준비 중…</p>
+<footer><span>실제 Flutter 렌더 · 780 × 1688 · 무음<br>앱에서는 1회 재생. 동작 줄이기에서는 280ms 정적 로고 페이드.</span><div class="links"><a class="download" href="yakri-splash-light.mp4" download>LIGHT MP4 ↓</a><a class="download" href="yakri-splash-dark.mp4" download>DARK MP4 ↓</a></div></footer>
+<section class="references" aria-label="디자인 레퍼런스">
+<div class="kicker">REFERENCE CROPS / 비교용 · 앱에 포함하지 않음</div>
+<h2>가져온 것은 로고가 아니라, 연출의 원칙.</h2>
+<div class="ref-grid">
+<figure><img src="references/maxew-crop.jpg" alt="MATEEFFECTS의 Maxew 로고 중심부 크롭"><figcaption><a href="https://dribbble.com/shots/24417404-Maxew-logo-animation" target="_blank" rel="noopener">Maxew · MATEEFFECTS ↗</a><p>곡선의 연속성과 겹침의 얇은 음영. 약리는 같은 벡터가 처음부터 끝까지 유지되도록 설계.</p></figcaption></figure>
+<figure><img src="references/wallet-crop.jpg" alt="Robinhood Wallet 시작 화면의 심벌 영역 크롭"><figcaption><a href="https://uiland.design/screens/robinhood%20wallet/screens/4a0c6dde-74b8-4616-a400-b38f4a1d0be0" target="_blank" rel="noopener">Robinhood Wallet · Uiland ↗</a><p>큰 여백과 하나의 선명한 심벌. 약리는 배경 타일을 제거하고 브랜드에 집중.</p></figcaption></figure>
+</div><p class="ref-note">위 이미지는 원작의 비교·비평용 크롭이며 원저작자에게 권리가 있습니다. 약리 로고나 배포 앱의 에셋이 아닙니다. 정지 이미지로부터 동작의 세부 타이밍을 추정하지 않았습니다. 속도 곡선 참고: <a href="https://m3.material.io/styles/motion/easing-and-duration/applying-easing-and-duration" target="_blank" rel="noopener">Material Motion</a>.</p>
+</section></main>
+<script src="frame-player.js?v=1"></script></body></html>

@@ -45,14 +45,15 @@ python3 scripts/medicine_catalog/import_medicines.py \
   --dry-run
 ```
 
-운영 DB 적재 (PostgreSQL 접속 환경):
+운영 DB 적재 (`PGSERVICE`에 등록한 PostgreSQL 연결 사용):
 ```bash
 python3 scripts/medicine_catalog/import_medicines.py \
-  scripts/medicine_catalog/output/hira_normalized_202609.csv \
-  --db-url "$DATABASE_URL"
+  scripts/medicine_catalog/output/hira_normalized_202609.csv
 ```
 
 ---
+
+연결 정보는 PostgreSQL service 파일과 `PGSERVICE` 환경변수로 지정합니다. CLI는 `--db-url`을 지원하지 않습니다. 비밀번호를 명령행에 넣지 마세요.
 
 ## 4. 테스트 픽스처
 - `scripts/medicine_catalog/fixtures/hira_sample_fixture.csv`: 2026-09-01 공식 원본에서 추출한 7행 검증 픽스처. 내복·주사·외용, 일반·전문, 복합성분, `산정불가`, 비고 값을 포함합니다.

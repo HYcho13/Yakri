@@ -1,0 +1,48 @@
+{
+  "inventoryItems": 27411,
+  "manufacturers": 335,
+  "manufacturerSearchAttempted": 335,
+  "manufacturersWithSearchReferences": 233,
+  "rawSearchReferences": 600,
+  "knownOfficialSources": 9,
+  "additionalUnverifiedWebsiteCandidates": 55,
+  "uniqueImageReferences": 2324,
+  "uniqueNameMatchedCandidates": 191,
+  "visuallyInspectedPackages": 57,
+  "boxesOrBoxesAndContents": 39,
+  "bottles": 16,
+  "approvedPublishedPackagePhotos": 0,
+  "pageChecks": {
+    "robots_disallowed": 9,
+    "read": 751,
+    "robots_error": 22,
+    "source_pass_complete": 98,
+    "request_failed": 8
+  },
+  "coverage": {
+    "denominatorScope": "local_shared_photo_index_provisional_not_live_service_export",
+    "uniqueInventoryItems": 27411,
+    "targetPercent": 95,
+    "targetItems": 26041,
+    "linkedCandidateItems": 191,
+    "visuallyInspectedItems": 57,
+    "publishedItems": 0,
+    "publishedPercent": 0.0,
+    "remainingToTarget": 26041
+  },
+  "visuallyInspectedReferences": 68,
+  "reviewedPhotoTypes": {
+    "box": 13,
+    "box_and_contents": 19,
+    "bottle": 16,
+    "mixed_product_family": 2,
+    "pill_only": 9,
+    "box_and_bottle": 7,
+    "box_and_tube": 1,
+    "pouch": 1
+  },
+  "imageChecks": {
+    "browser_load_failed": 123,
+    "browser_loaded": 14
+  }
+}
