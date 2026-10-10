@@ -1,0 +1,47 @@
+begin;
+do $$
+declare actor uuid; other_actor uuid; p public.pharmacies; mail text; expiry timestamptz; ctx jsonb; rejected boolean; cnt integer; cleanup_actor uuid:=gen_random_uuid();
+begin
+ if has_function_privilege('anon','public.record_staff_business_verification(text,uuid,text)','EXECUTE') or has_function_privilege('authenticated','public.record_staff_business_verification(text,uuid,text)','EXECUTE') then raise exception 'client_can_forge_verification'; end if;
+ if has_schema_privilege('authenticated','yakri_private','USAGE') then raise exception 'private_schema_visible'; end if;
+ select u.id,u.email into actor,mail from auth.users u join public.profiles prof on prof.id=u.id where u.email_confirmed_at is not null and prof.deleted_at is null order by prof.created_at limit 1;
+ select u.id into other_actor from auth.users u join public.profiles prof on prof.id=u.id where u.email_confirmed_at is not null and prof.deleted_at is null and u.id<>actor limit 1;
+ select * into p from public.pharmacies where discontinued_at is null limit 1;
+ if actor is null or p.id is null then raise exception 'fixture_missing'; end if;
+ delete from public.staff_registration_requests where user_id=actor;
+ delete from yakri_private.staff_business_tickets;
+ perform set_config('request.jwt.claim.sub',actor::text,true);
+ rejected:=false;
+ begin perform public.submit_staff_registration(p.display_name,p.address,'pharmacist_license','12345678',true); exception when insufficient_privilege then rejected:=sqlerrm='business_verification_required'; end;
+ if not rejected then raise exception 'unverified_number_accepted'; end if;
+ expiry:=public.record_staff_business_verification(mail,p.id,'1234567890');
+ if expiry<now()+interval '59 minutes' then raise exception 'wrong_expiry'; end if;
+ if other_actor is not null then
+  perform set_config('request.jwt.claim.sub',other_actor::text,true); rejected:=false;
+  begin perform public.submit_staff_registration(p.display_name,p.address,'pharmacist_license','12345678',true); exception when insufficient_privilege then rejected:=sqlerrm='business_verification_required'; end;
+  if not rejected then raise exception 'email_binding_bypassed'; end if;
+ end if;
+ perform set_config('request.jwt.claim.sub',actor::text,true);
+ ctx:=public.get_staff_account_context();
+ if ctx->'business_verification'->>'business_last4'<>'7890' or ctx::text like '%1234567890%' or ctx::text like '%'||mail||'%' then raise exception 'receipt_disclosure'; end if;
+ rejected:=false;
+ begin perform public.submit_staff_registration(p.display_name,p.address,'business_registration','9999999999',true); exception when invalid_parameter_value then rejected:=sqlerrm='business_number_mismatch'; end;
+ if not rejected then raise exception 'changed_number_accepted'; end if;
+ update yakri_private.staff_business_tickets set expires_at=now()-interval '1 second'; rejected:=false;
+ begin perform public.submit_staff_registration(p.display_name,p.address,'business_registration','1234567890',true); exception when insufficient_privilege then rejected:=sqlerrm='business_verification_required'; end;
+ if not rejected then raise exception 'expired_receipt_accepted'; end if;
+ delete from yakri_private.staff_business_tickets;
+ perform public.record_staff_business_verification(mail,p.id,'1234567890');
+ perform public.submit_staff_registration(p.display_name,p.address,'business_registration','1234567890',true);
+ ctx:=public.get_staff_account_context();
+ if ctx->'registration'->>'status'<>'pending' or ctx->'registration'->>'business_last4'<>'7890' or ctx->'registration'->>'business_verified_at' is null then raise exception 'verified_receipt_not_bound'; end if;
+ if exists(select 1 from yakri_private.staff_business_tickets) then raise exception 'receipt_not_consumed'; end if;
+ for cnt in 1..5 loop if not public.reserve_staff_business_lookup(repeat('a',64),repeat('b',64)) then raise exception 'quota_rejected_early'; end if; end loop;
+ if public.reserve_staff_business_lookup(repeat('a',64),repeat('b',64)) then raise exception 'quota_not_enforced'; end if;
+ insert into auth.users(id,email,email_confirmed_at) values(cleanup_actor,'cleanup-test@yakri.invalid',now());
+ perform public.record_staff_business_verification('cleanup-test@yakri.invalid',p.id,'1234567890');
+ delete from auth.users where id=cleanup_actor;
+ if exists(select 1 from yakri_private.staff_business_tickets) then raise exception 'account_delete_retained_receipt'; end if;
+end; $$;
+rollback;
+select 'ownership/masking/expiry/number binding/one-time receipt/pending only/private ACL/quota assertions passed and rolled back' as verification;
