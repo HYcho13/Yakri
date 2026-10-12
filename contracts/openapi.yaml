@@ -1,11 +1,51 @@
 openapi: 3.1.0
 info:
   title: Yakri API Contract
-  version: 0.4.0
+  version: 0.5.0
   description: Draft contract. Update this file before changing shared request or response fields.
 servers:
   - url: https://PROJECT_REF.supabase.co/functions/v1
 paths:
+  /consent-evidence:
+    post:
+      summary: Authenticated consent evidence; private PNG and immutable document snapshots
+      security: [{bearerAuth: []}]
+      description: |
+        Requires an email-confirmed user, active profile and live auth session.
+        manifest/list/save/read/delete_signature are owner operations. admin_list
+        requires review-admin access; administrator read also requires an access reason.
+        No client can supply the owner, server timestamp or storage path.
+        Signature storage is optional; consent_only receipts have no image.
+        Images are never public and are returned in memory without signed URLs.
+        Account deletion removes Storage objects before deleting the auth user.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: {type: string, enum: [manifest, list, save, read, delete_signature, admin_list]}
+                request_id: {type: string, format: uuid, description: Idempotency key for save}
+                document_set_hash: {type: string, pattern: '^[a-f0-9]{64}$'}
+                accepted_terms: {type: boolean}
+                accepted_privacy: {type: boolean}
+                accepted_signature_storage: {type: boolean, default: false}
+                signature_png_base64: {type: string, maxLength: 180000}
+                receipt_id: {type: string, format: uuid}
+                reason: {type: string, minLength: 5, maxLength: 200}
+      responses:
+        '200':
+          description: Manifest, receipts or selected receipt with document snapshots and optional signature_base64; Cache-Control no-store
+        '400': {description: Invalid payload, missing explicit consent or invalid PNG}
+        '401': {description: Missing/invalid authentication or inactive session}
+        '403': {description: Administrator permission required}
+        '404': {description: Receipt not available to this account}
+        '409': {description: Document changed or idempotency payload mismatch; refresh before retry}
+        '413': {description: Request or PNG too large}
+        '429': {description: Daily receipt limit reached}
+        '503': {description: Storage/database unavailable; retry with the same request ID}
   /rpc/admin_review_project_claim:
     post:
       summary: Version-checked manual approve/reject; rejection requires a reason and never grants access
@@ -1240,3 +1280,8 @@ components:
 # list_own_support_tickets() only for active authenticated owner, encrypted content.
 # Pharmacy controls reject new inquiry inserts/receive-response mutations in DB
 # triggers. Public directory positions and official discontinued flags are unchanged.
+
+# Consent evidence detail includes agreement_events (document_type, document_version,
+# action, source, occurred_at). No past events are fabricated. An hourly private
+# maintenance job removes only unlinked objects older than one hour, with a
+# five-minute purpose-bound Vault HMAC. It never exposes user images or Vault keys.

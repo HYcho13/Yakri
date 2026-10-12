@@ -1,0 +1,93 @@
+{
+  "date": "2026-10-12",
+  "environment": "deployed Supabase; designated synthetic QA accounts only",
+  "synthetic_signature_deleted": true,
+  "checks": [
+    {
+      "check": "QA general_user authentication",
+      "passed": true
+    },
+    {
+      "check": "QA project_test_operator authentication",
+      "passed": true
+    },
+    {
+      "check": "Anonymous blocked",
+      "passed": true
+    },
+    {
+      "check": "Authenticated manifest",
+      "passed": true
+    },
+    {
+      "check": "Three canonical document snapshots",
+      "passed": true
+    },
+    {
+      "check": "Signature upload without optional consent blocked",
+      "passed": true
+    },
+    {
+      "check": "Stale document hash blocked",
+      "passed": true
+    },
+    {
+      "check": "Synthetic QA signature saved",
+      "passed": true
+    },
+    {
+      "check": "No storage path in public response",
+      "passed": true
+    },
+    {
+      "check": "Retry is idempotent",
+      "passed": true
+    },
+    {
+      "check": "Owner reads exact synthetic PNG",
+      "passed": true
+    },
+    {
+      "check": "Owner reads original document snapshot",
+      "passed": true
+    },
+    {
+      "check": "Response is not cached",
+      "passed": true
+    },
+    {
+      "check": "Another pharmacy account cannot read",
+      "passed": true
+    },
+    {
+      "check": "Another pharmacy account cannot delete",
+      "passed": true
+    },
+    {
+      "check": "Pharmacy operator cannot list administrator records",
+      "passed": true
+    },
+    {
+      "check": "Owner cannot call privileged RPC directly",
+      "passed": true
+    },
+    {
+      "check": "Owner signature deletion",
+      "passed": true
+    },
+    {
+      "check": "Original no longer returned",
+      "passed": true
+    },
+    {
+      "check": "Consent-only works without signature",
+      "passed": true
+    },
+    {
+      "check": "Own receipt remains after original deletion",
+      "passed": true
+    }
+  ],
+  "passed": 21,
+  "failed": 0
+}

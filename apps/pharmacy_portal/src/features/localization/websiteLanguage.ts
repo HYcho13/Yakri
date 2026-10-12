@@ -1,38 +1,57 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 export type WebsiteLanguage = "ko" | "en";
 const storageKey = "yakri.website.language";
+const changeEvent = "yakri:language-change";
 const brandNames = { ko: "약리", en: "YakRi" } as const;
+let inMemoryLanguage: WebsiteLanguage = "ko";
 function readLanguage(): WebsiteLanguage {
   try {
     return localStorage.getItem(storageKey) === "en" ? "en" : "ko";
   } catch {
-    return "ko";
+    return inMemoryLanguage;
   }
 }
-/** Only brand/display language is currently localized; the main Korean content keeps its document language. */
+function applyLanguage(language: WebsiteLanguage) {
+  document.documentElement.dataset.language = language;
+  document.documentElement.lang = language;
+}
+function subscribe(notify: () => void) {
+  const sync = () => {
+    applyLanguage(readLanguage());
+    notify();
+  };
+  const storage = (event: StorageEvent) => {
+    if (event.key === storageKey || event.key === null) sync();
+  };
+  window.addEventListener(changeEvent, sync);
+  window.addEventListener("storage", storage);
+  return () => {
+    window.removeEventListener(changeEvent, sync);
+    window.removeEventListener("storage", storage);
+  };
+}
+/** One shared preference updates all render boundaries, including lazy routes. */
 export function initializeWebsiteLanguage() {
-  document.documentElement.dataset.language = readLanguage();
+  applyLanguage(readLanguage());
 }
 export function useWebsiteLanguage() {
-  const [language, setLanguage] = useState<WebsiteLanguage>(readLanguage);
-  useEffect(() => {
-    document.documentElement.dataset.language = language;
-  }, [language]);
-  useEffect(() => {
-    const sync = (event: StorageEvent) => {
-      if (event.key === storageKey || event.key === null)
-        setLanguage(readLanguage());
-    };
-    window.addEventListener("storage", sync);
-    return () => window.removeEventListener("storage", sync);
-  }, []);
+  const language = useSyncExternalStore(
+    subscribe,
+    readLanguage,
+    () => "ko" as const,
+  );
   const choose = useCallback((next: WebsiteLanguage) => {
+    inMemoryLanguage = next;
     try {
       localStorage.setItem(storageKey, next);
     } catch {
-      /* Keep the current selection usable when storage is blocked. */
+      /* Session-only preference. */
     }
-    setLanguage(next);
+    applyLanguage(next);
+    window.dispatchEvent(new Event(changeEvent));
   }, []);
   return { language, brandName: brandNames[language], choose };
+}
+export function websiteLocale() {
+  return readLanguage() === "en" ? "en-US" : "ko-KR";
 }

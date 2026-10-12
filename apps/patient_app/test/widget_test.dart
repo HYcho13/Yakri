@@ -278,6 +278,18 @@ void main() {
     await tester.tap(find.byKey(const Key('onboarding-next-button')));
     await tester.pumpAndSettle();
 
+    expect(onboardingRepository.completed, isFalse);
+    expect(find.byKey(const Key('onboarding-consent-screen')), findsOneWidget);
+    for (final key in [
+      'onboarding-consent-terms',
+      'onboarding-consent-privacy',
+      'onboarding-consent-submit',
+    ]) {
+      final finder = find.byKey(Key(key));
+      await tester.scrollUntilVisible(finder, 100, scrollable: find.byType(Scrollable).last);
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
     expect(onboardingRepository.completed, isTrue);
     expect(find.byKey(const Key('auth-screen')), findsOneWidget);
     expect(find.byKey(const Key('prescription-search-button')), findsNothing);

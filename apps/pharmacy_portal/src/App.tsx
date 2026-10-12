@@ -1,3 +1,9 @@
+import { LocalizedContent } from "./features/localization/LocalizedContent";
+import { translateUI } from "./features/localization/translateUI";
+import {
+  prefersReducedMotion,
+  websiteMotion,
+} from "./features/motion/websiteMotion";
 import {
   useWebsiteLanguage,
   type WebsiteLanguage,
@@ -111,10 +117,10 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    document.title = titles[displayedRoute].replaceAll(
-      "YakRi",
-      websiteLanguage.brandName,
-    );
+    document.title = translateUI(
+      titles[displayedRoute],
+      websiteLanguage.language,
+    ).replaceAll("YakRi", websiteLanguage.brandName);
   }, [displayedRoute, websiteLanguage.brandName]);
 
   useEffect(() => {
@@ -146,26 +152,35 @@ export function App() {
   }, [displayedRoute]);
 
   useEffect(() => {
-    if (route === displayedRouteRef.current) return;
-
     window.clearTimeout(exitTimer.current);
     window.clearTimeout(enterTimer.current);
+    if (route === displayedRouteRef.current) {
+      setTransitionState("idle");
+      return;
+    }
+    if (prefersReducedMotion()) {
+      displayedRouteRef.current = route;
+      setDisplayedRoute(route);
+      setTransitionState("idle");
+      window.scrollTo({ top: 0, behavior: "auto" });
+      return;
+    }
     setTransitionState("leaving");
 
     exitTimer.current = window.setTimeout(() => {
       displayedRouteRef.current = route;
       setDisplayedRoute(route);
-      document.title = titles[route].replaceAll(
-        "YakRi",
-        websiteLanguage.brandName,
-      );
+      document.title = translateUI(
+        titles[route],
+        websiteLanguage.language,
+      ).replaceAll("YakRi", websiteLanguage.brandName);
       window.scrollTo({ top: 0, behavior: "auto" });
       setTransitionState("entering");
 
       enterTimer.current = window.setTimeout(() => {
         setTransitionState("idle");
-      }, 420);
-    }, 170);
+      }, websiteMotion.routeEnter);
+    }, websiteMotion.routeExit);
 
     return () => {
       window.clearTimeout(exitTimer.current);
@@ -174,69 +189,79 @@ export function App() {
   }, [route]);
 
   return (
-    <div
-      className={`siteShell${displayedRoute === "intro" ? " siteShellIntro" : ""}`}
-    >
-      <Header
-        activeRoute={displayedRoute}
-        staffAccess={staffAccess}
-        websiteTheme={websiteTheme}
-        websiteLanguage={websiteLanguage}
-      />
-      <div
-        ref={routeStageRef}
-        className={`routeStage route-${transitionState}`}
-      >
-        {displayedRoute === "admin" && (
-          <Suspense fallback={<PortalLoadingState />}>
-            <AdminReviewPage />
-          </Suspense>
-        )}
-        {displayedRoute === "email-verification" && <EmailVerificationPage />}
-        {displayedRoute === "intro" && <IntroPage />}
-        {displayedRoute === "pharmacy-signup" && (
-          <Suspense fallback={<PortalLoadingState />}>
-            <StaffWorkspacePage
-              initialMode="signup"
-              onAccessChange={setStaffAccess}
-            />
-          </Suspense>
-        )}
-        {displayedRoute === "pharmacy-workspace" && (
-          <Suspense fallback={<PortalLoadingState />}>
-            <StaffWorkspacePage onAccessChange={setStaffAccess} />
-          </Suspense>
-        )}
-        {displayedRoute === "demo-inbox" && (
-          <Suspense fallback={<PortalLoadingState />}>
-            <DemoInboxPage />
-          </Suspense>
-        )}
-        {displayedRoute === "nearby" && <PatientWebPage nearbyOnly />}
-        {displayedRoute === "web" && <PatientWebPage />}
-        {displayedRoute === "delete-account" && <DeleteAccountPage />}
-        {(displayedRoute === "terms" || displayedRoute === "privacy") && (
-          <LegalDocumentPage document={displayedRoute} />
-        )}
-        {displayedRoute === "pharmacy" && (
-          <Suspense fallback={<PortalLoadingState />}>
-            <PharmacyPortalPage />
-          </Suspense>
-        )}
-      </div>
-      <Footer brandName={websiteLanguage.brandName} />
-    </div>
+    <LocalizedContent>
+      {
+        <div
+          className={`siteShell${displayedRoute === "intro" ? " siteShellIntro" : ""}`}
+        >
+          <Header
+            activeRoute={displayedRoute}
+            staffAccess={staffAccess}
+            websiteTheme={websiteTheme}
+            websiteLanguage={websiteLanguage}
+          />
+          <div
+            ref={routeStageRef}
+            className={`routeStage route-${transitionState}`}
+          >
+            {displayedRoute === "admin" && (
+              <Suspense fallback={<PortalLoadingState />}>
+                <AdminReviewPage />
+              </Suspense>
+            )}
+            {displayedRoute === "email-verification" && (
+              <EmailVerificationPage />
+            )}
+            {displayedRoute === "intro" && <IntroPage />}
+            {displayedRoute === "pharmacy-signup" && (
+              <Suspense fallback={<PortalLoadingState />}>
+                <StaffWorkspacePage
+                  initialMode="signup"
+                  onAccessChange={setStaffAccess}
+                />
+              </Suspense>
+            )}
+            {displayedRoute === "pharmacy-workspace" && (
+              <Suspense fallback={<PortalLoadingState />}>
+                <StaffWorkspacePage onAccessChange={setStaffAccess} />
+              </Suspense>
+            )}
+            {displayedRoute === "demo-inbox" && (
+              <Suspense fallback={<PortalLoadingState />}>
+                <DemoInboxPage />
+              </Suspense>
+            )}
+            {displayedRoute === "nearby" && <PatientWebPage nearbyOnly />}
+            {displayedRoute === "web" && <PatientWebPage />}
+            {displayedRoute === "delete-account" && <DeleteAccountPage />}
+            {(displayedRoute === "terms" || displayedRoute === "privacy") && (
+              <LegalDocumentPage document={displayedRoute} />
+            )}
+            {displayedRoute === "pharmacy" && (
+              <Suspense fallback={<PortalLoadingState />}>
+                <PharmacyPortalPage />
+              </Suspense>
+            )}
+          </div>
+          <Footer brandName={websiteLanguage.brandName} />
+        </div>
+      }
+    </LocalizedContent>
   );
 }
 
 function PortalLoadingState() {
   return (
-    <main className="portalPage contentWidth">
-      <section className="portalState" aria-live="polite" aria-busy="true">
-        <RoadLoader />
-        <h1>약국포털을 불러오는 중이에요</h1>
-      </section>
-    </main>
+    <LocalizedContent>
+      {
+        <main className="portalPage contentWidth">
+          <section className="portalState" aria-live="polite" aria-busy="true">
+            <RoadLoader />
+            <h1>약국포털을 불러오는 중이에요</h1>
+          </section>
+        </main>
+      }
+    </LocalizedContent>
   );
 }
 
@@ -260,44 +285,50 @@ function Header({
   };
 }) {
   return (
-    <header className="siteHeader">
-      <RoleHomeLink brandName={websiteLanguage.brandName}>
-        <BrandMark
-          theme={websiteTheme.theme}
-          brandName={websiteLanguage.brandName}
-        />
-      </RoleHomeLink>
-      <nav aria-label="주요 메뉴">
-        <a className={activeRoute === "intro" ? "active" : ""} href="#/">
-          서비스 소개
-        </a>
-        <a
-          className={
-            activeRoute === "web" || activeRoute === "nearby" ? "active" : ""
-          }
-          href="#/web"
-        >
-          웹으로 찾기
-        </a>
-        <a
-          className={activeRoute === "pharmacy" ? "active" : ""}
-          href="#/pharmacy"
-        >
-          약국포털
-        </a>
-        <a
-          className={activeRoute === "demo-inbox" ? "active" : ""}
-          href="#/inbox"
-        >
-          내 문의
-        </a>
-        <SiteAccountMenu
-          staffAccess={staffAccess}
-          appearance={websiteTheme}
-          displayLanguage={websiteLanguage}
-        />
-      </nav>
-    </header>
+    <LocalizedContent>
+      {
+        <header className="siteHeader">
+          <RoleHomeLink brandName={websiteLanguage.brandName}>
+            <BrandMark
+              theme={websiteTheme.theme}
+              brandName={websiteLanguage.brandName}
+            />
+          </RoleHomeLink>
+          <nav aria-label="주요 메뉴">
+            <a className={activeRoute === "intro" ? "active" : ""} href="#/">
+              서비스 소개
+            </a>
+            <a
+              className={
+                activeRoute === "web" || activeRoute === "nearby"
+                  ? "active"
+                  : ""
+              }
+              href="#/web"
+            >
+              웹으로 찾기
+            </a>
+            <a
+              className={activeRoute === "pharmacy" ? "active" : ""}
+              href="#/pharmacy"
+            >
+              약국포털
+            </a>
+            <a
+              className={activeRoute === "demo-inbox" ? "active" : ""}
+              href="#/inbox"
+            >
+              내 문의
+            </a>
+            <SiteAccountMenu
+              staffAccess={staffAccess}
+              appearance={websiteTheme}
+              displayLanguage={websiteLanguage}
+            />
+          </nav>
+        </header>
+      }
+    </LocalizedContent>
   );
 }
 
@@ -309,33 +340,41 @@ function BrandMark({
   brandName: string;
 }) {
   return (
-    <span className="brandMarkPicture">
-      <img
-        className="brandMark"
-        src={`/yakri-brandmark-${theme}.png`}
-        width="48"
-        height="48"
-        alt={`${brandName} 캡슐 도로 로고`}
-      />
-    </span>
+    <LocalizedContent>
+      {
+        <span className="brandMarkPicture">
+          <img
+            className="brandMark"
+            src={`/yakri-brandmark-${theme}.png`}
+            width="48"
+            height="48"
+            alt={`${brandName} 캡슐 도로 로고`}
+          />
+        </span>
+      }
+    </LocalizedContent>
   );
 }
 
 function Footer({ brandName }: { brandName: string }) {
   return (
-    <footer className="footer">
-      <div>
-        <strong>{brandName}</strong>
-        <p>
-          약을 추천하는 서비스가 아닌, 약국 방문 전 확인을 돕는 연결
-          서비스입니다.
-        </p>
-      </div>
-      <div className="footerLinks">
-        <p>최종 조제와 대체조제 판단은 현장 약사에게 있습니다.</p>
-        <a href="#/delete-account">계정 및 데이터 삭제</a>
-        <a href="#/admin">운영자 / 관리자 로그인</a>
-      </div>
-    </footer>
+    <LocalizedContent>
+      {
+        <footer className="footer">
+          <div>
+            <strong>{brandName}</strong>
+            <p>
+              약을 추천하는 서비스가 아닌, 약국 방문 전 확인을 돕는 연결
+              서비스입니다.
+            </p>
+          </div>
+          <div className="footerLinks">
+            <p>최종 조제와 대체조제 판단은 현장 약사에게 있습니다.</p>
+            <a href="#/delete-account">계정 및 데이터 삭제</a>
+            <a href="#/admin">운영자 / 관리자 로그인</a>
+          </div>
+        </footer>
+      }
+    </LocalizedContent>
   );
 }

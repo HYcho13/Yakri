@@ -1,3 +1,4 @@
+import { prefersReducedMotion, websiteMotion } from "../motion/websiteMotion";
 import { useCallback, useEffect, useState } from "react";
 export type WebsiteThemeChoice = "light" | "dark" | "system";
 export type WebsiteTheme = "light" | "dark";
@@ -18,8 +19,21 @@ function resolve(choice: WebsiteThemeChoice): WebsiteTheme {
       : "light"
     : choice;
 }
-function apply(theme: WebsiteTheme) {
+let transitionTimer: number | undefined;
+function apply(theme: WebsiteTheme, animate = true) {
   const root = document.documentElement;
+  if (!animate || prefersReducedMotion()) {
+    window.clearTimeout(transitionTimer);
+    root.classList.remove("theme-changing");
+  } else if (root.dataset.theme && root.dataset.theme !== theme) {
+    window.clearTimeout(transitionTimer);
+    root.classList.add("theme-changing");
+    void root.offsetWidth;
+    transitionTimer = window.setTimeout(
+      () => root.classList.remove("theme-changing"),
+      websiteMotion.theme + 80,
+    );
+  }
   root.dataset.theme = theme;
   root.style.colorScheme = theme;
   const color = getComputedStyle(root).getPropertyValue("--canvas").trim();
@@ -33,7 +47,7 @@ function apply(theme: WebsiteTheme) {
 }
 /** Apply the saved preference before React renders; new visitors start in white mode. */
 export function initializeWebsiteTheme() {
-  apply(resolve(readChoice()));
+  apply(resolve(readChoice()), false);
 }
 export function useWebsiteTheme() {
   const [choice, setChoice] = useState<WebsiteThemeChoice>(readChoice);

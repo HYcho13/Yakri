@@ -1,3 +1,4 @@
+import { LocalizedContent } from "../../features/localization/LocalizedContent";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   createConfiguredPatientAccountRepository,
@@ -104,45 +105,49 @@ export function RoleHomeLink({
     };
   }, [repo]);
   return (
-    <span className="brandHome">
-      <a
-        className="brand"
-        href={href}
-        aria-label={
-          href === "#/"
-            ? `${brandName} 소개로 이동`
-            : `${brandName} 내 기본 화면으로 이동`
-        }
-        aria-busy={busy}
-        onClick={async (event) => {
-          if (
-            event.button !== 0 ||
-            event.metaKey ||
-            event.ctrlKey ||
-            event.shiftKey ||
-            event.altKey
-          )
-            return;
-          event.preventDefault();
-          if (acting.current) return;
-          acting.current = true;
-          setBusy(true);
-          const generation = epoch.current,
-            home = await resolveHome(true);
-          if (alive.current && generation === epoch.current) {
-            if (home) window.location.hash = home;
-            acting.current = false;
-            setBusy(false);
-          }
-        }}
-      >
-        {children}
-      </a>
-      {error && (
-        <span className="brandHomeError" role="alert">
-          {error}
+    <LocalizedContent>
+      {
+        <span className="brandHome">
+          <a
+            className="brand"
+            href={href}
+            aria-label={
+              href === "#/"
+                ? `${brandName} 소개로 이동`
+                : `${brandName} 내 기본 화면으로 이동`
+            }
+            aria-busy={busy}
+            onClick={async (event) => {
+              if (
+                event.button !== 0 ||
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey
+              )
+                return;
+              event.preventDefault();
+              if (acting.current) return;
+              acting.current = true;
+              setBusy(true);
+              const generation = epoch.current,
+                home = await resolveHome(true);
+              if (alive.current && generation === epoch.current) {
+                if (home) window.location.hash = home;
+                acting.current = false;
+                setBusy(false);
+              }
+            }}
+          >
+            {children}
+          </a>
+          {error && (
+            <span className="brandHomeError" role="alert">
+              {error}
+            </span>
+          )}
         </span>
-      )}
-    </span>
+      }
+    </LocalizedContent>
   );
 }

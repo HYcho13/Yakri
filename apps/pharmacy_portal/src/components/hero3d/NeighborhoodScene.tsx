@@ -1,6 +1,7 @@
-import { useMemo, useRef, type RefObject } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
-import * as THREE from 'three';
+import { LocalizedContent } from "../../features/localization/LocalizedContent";
+import { useMemo, useRef, type RefObject } from "react";
+import { Canvas, useFrame } from "@react-three/fiber";
+import * as THREE from "three";
 
 /** 알약이 따라 굴러가는 길. 브랜드의 "약 찾는 길을 잇다"를 그대로 형상화한다. */
 const ROAD_POINTS = [
@@ -16,13 +17,16 @@ const PIN_STOPS = [0.36, 0.62, 0.85];
 
 type SceneProps = {
   progress: RefObject<number>;
-  quality: 'high' | 'low';
+  quality: "high" | "low";
   /** 페이지 배경과 안개 색을 맞추기 위한 값. */
   fogColor: string;
 };
 
 function useRoadCurve() {
-  return useMemo(() => new THREE.CatmullRomCurve3(ROAD_POINTS, false, 'catmullrom', 0.5), []);
+  return useMemo(
+    () => new THREE.CatmullRomCurve3(ROAD_POINTS, false, "catmullrom", 0.5),
+    [],
+  );
 }
 
 function Road({ curve }: { curve: THREE.CatmullRomCurve3 }) {
@@ -33,9 +37,17 @@ function Road({ curve }: { curve: THREE.CatmullRomCurve3 }) {
   }, [curve]);
 
   return (
-    <mesh geometry={geometry} position={[0, 0.02, 0]} receiveShadow>
-      <meshStandardMaterial color="#1d2b3e" roughness={0.9} metalness={0.05} />
-    </mesh>
+    <LocalizedContent>
+      {
+        <mesh geometry={geometry} position={[0, 0.02, 0]} receiveShadow>
+          <meshStandardMaterial
+            color="#1d2b3e"
+            roughness={0.9}
+            metalness={0.05}
+          />
+        </mesh>
+      }
+    </LocalizedContent>
   );
 }
 
@@ -56,30 +68,49 @@ function RoadDashes({ curve }: { curve: THREE.CatmullRomCurve3 }) {
   }, [curve]);
 
   return (
-    <group>
-      {dashes.map((dash, index) => (
-        <mesh key={index} position={dash.position} rotation={[-Math.PI / 2, 0, -dash.rotation]}>
-          <planeGeometry args={[0.1, 0.5]} />
-          <meshBasicMaterial color="#3d5470" />
-        </mesh>
-      ))}
-    </group>
+    <LocalizedContent>
+      {
+        <group>
+          {dashes.map((dash, index) => (
+            <mesh
+              key={index}
+              position={dash.position}
+              rotation={[-Math.PI / 2, 0, -dash.rotation]}
+            >
+              <planeGeometry args={[0.1, 0.5]} />
+              <meshBasicMaterial color="#3d5470" />
+            </mesh>
+          ))}
+        </group>
+      }
+    </LocalizedContent>
   );
 }
 
 /** 저폴리 동네 블록. 모델 파일 없이 박스만 쓴다. */
-function Blocks({ curve, quality }: { curve: THREE.CatmullRomCurve3; quality: 'high' | 'low' }) {
+function Blocks({
+  curve,
+  quality,
+}: {
+  curve: THREE.CatmullRomCurve3;
+  quality: "high" | "low";
+}) {
   const blocks = useMemo(() => {
-    const count = quality === 'high' ? 46 : 22;
+    const count = quality === "high" ? 46 : 22;
     const random = seeded(7);
-    const out: { position: [number, number, number]; scale: [number, number, number] }[] = [];
+    const out: {
+      position: [number, number, number];
+      scale: [number, number, number];
+    }[] = [];
     for (let i = 0; i < count; i++) {
       const t = random();
       const point = curve.getPointAt(t);
       const tangent = curve.getTangentAt(t);
       const side = random() > 0.5 ? 1 : -1;
       const away = 2.4 + random() * 4.2;
-      const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).multiplyScalar(side * away);
+      const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).multiplyScalar(
+        side * away,
+      );
       const height = 0.5 + random() * 2.6;
       out.push({
         position: [point.x + normal.x, height / 2, point.z + normal.z],
@@ -90,14 +121,23 @@ function Blocks({ curve, quality }: { curve: THREE.CatmullRomCurve3; quality: 'h
   }, [curve, quality]);
 
   return (
-    <group>
-      {blocks.map((block, index) => (
-        <mesh key={index} position={block.position} scale={block.scale} castShadow={quality === 'high'}>
-          <boxGeometry />
-          <meshStandardMaterial color="#16243a" roughness={0.85} />
-        </mesh>
-      ))}
-    </group>
+    <LocalizedContent>
+      {
+        <group>
+          {blocks.map((block, index) => (
+            <mesh
+              key={index}
+              position={block.position}
+              scale={block.scale}
+              castShadow={quality === "high"}
+            >
+              <boxGeometry />
+              <meshStandardMaterial color="#16243a" roughness={0.85} />
+            </mesh>
+          ))}
+        </group>
+      }
+    </LocalizedContent>
   );
 }
 
@@ -122,8 +162,12 @@ function Pin({
   const { position } = useMemo(() => {
     const point = curve.getPointAt(stop);
     const tangent = curve.getTangentAt(stop);
-    const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).multiplyScalar(1.9);
-    return { position: new THREE.Vector3(point.x + normal.x, 0, point.z + normal.z) };
+    const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).multiplyScalar(
+      1.9,
+    );
+    return {
+      position: new THREE.Vector3(point.x + normal.x, 0, point.z + normal.z),
+    };
   }, [curve, stop]);
 
   useFrame((state) => {
@@ -134,32 +178,61 @@ function Pin({
     group.current.scale.setScalar(eased);
     group.current.visible = appear > 0.001;
     if (halo.current) {
-      const pulse = 1 + Math.sin(state.clock.elapsedTime * 2.4 + stop * 9) * 0.16;
+      const pulse =
+        1 + Math.sin(state.clock.elapsedTime * 2.4 + stop * 9) * 0.16;
       halo.current.scale.setScalar(pulse * eased);
-      (halo.current.material as THREE.MeshBasicMaterial).opacity = 0.26 * appear;
+      (halo.current.material as THREE.MeshBasicMaterial).opacity =
+        0.26 * appear;
     }
   });
 
   return (
-    <group ref={group} position={position}>
-      <mesh ref={halo} position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.55, 0.95, 32]} />
-        <meshBasicMaterial color="#32e3b1" transparent opacity={0.26} side={THREE.DoubleSide} />
-      </mesh>
-      <mesh position={[0, 0.62, 0]} rotation={[Math.PI, 0, 0]} castShadow>
-        <coneGeometry args={[0.28, 0.72, 20]} />
-        <meshStandardMaterial color="#20cfa6" roughness={0.35} metalness={0.2} />
-      </mesh>
-      <mesh position={[0, 1.12, 0]}>
-        <sphereGeometry args={[0.2, 20, 20]} />
-        <meshStandardMaterial color="#eafff8" emissive="#32e3b1" emissiveIntensity={0.55} />
-      </mesh>
-    </group>
+    <LocalizedContent>
+      {
+        <group ref={group} position={position}>
+          <mesh
+            ref={halo}
+            position={[0, 0.06, 0]}
+            rotation={[-Math.PI / 2, 0, 0]}
+          >
+            <ringGeometry args={[0.55, 0.95, 32]} />
+            <meshBasicMaterial
+              color="#32e3b1"
+              transparent
+              opacity={0.26}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+          <mesh position={[0, 0.62, 0]} rotation={[Math.PI, 0, 0]} castShadow>
+            <coneGeometry args={[0.28, 0.72, 20]} />
+            <meshStandardMaterial
+              color="#20cfa6"
+              roughness={0.35}
+              metalness={0.2}
+            />
+          </mesh>
+          <mesh position={[0, 1.12, 0]}>
+            <sphereGeometry args={[0.2, 20, 20]} />
+            <meshStandardMaterial
+              color="#eafff8"
+              emissive="#32e3b1"
+              emissiveIntensity={0.55}
+            />
+          </mesh>
+        </group>
+      }
+    </LocalizedContent>
   );
 }
 
 /** 길을 따라 굴러가는 알약. 로더의 알약과 같은 은유를 크게 확대한 것이다. */
-function Pill({ curve, progress }: { curve: THREE.CatmullRomCurve3; progress: RefObject<number> }) {
+function Pill({
+  curve,
+  progress,
+}: {
+  curve: THREE.CatmullRomCurve3;
+  progress: RefObject<number>;
+}) {
   const group = useRef<THREE.Group>(null);
   const body = useRef<THREE.Mesh>(null);
   // 호의 길이는 곡선이 바뀌지 않는 한 상수다. 프레임마다 다시 재면 안 된다.
@@ -179,17 +252,31 @@ function Pill({ curve, progress }: { curve: THREE.CatmullRomCurve3; progress: Re
   });
 
   return (
-    <group ref={group}>
-      <mesh ref={body} castShadow>
-        <capsuleGeometry args={[0.42, 0.62, 8, 24]} />
-        <meshStandardMaterial color="#62d3ff" roughness={0.25} metalness={0.15} />
-      </mesh>
-    </group>
+    <LocalizedContent>
+      {
+        <group ref={group}>
+          <mesh ref={body} castShadow>
+            <capsuleGeometry args={[0.42, 0.62, 8, 24]} />
+            <meshStandardMaterial
+              color="#62d3ff"
+              roughness={0.25}
+              metalness={0.15}
+            />
+          </mesh>
+        </group>
+      }
+    </LocalizedContent>
   );
 }
 
 /** 스크롤에 따라 카메라가 길 위를 따라간다. 시점 이동이 곧 서비스 흐름 설명이다. */
-function CameraRig({ curve, progress }: { curve: THREE.CatmullRomCurve3; progress: RefObject<number> }) {
+function CameraRig({
+  curve,
+  progress,
+}: {
+  curve: THREE.CatmullRomCurve3;
+  progress: RefObject<number>;
+}) {
   const target = useMemo(() => new THREE.Vector3(), []);
   const desired = useMemo(() => new THREE.Vector3(), []);
 
@@ -212,38 +299,50 @@ function CameraRig({ curve, progress }: { curve: THREE.CatmullRomCurve3; progres
   return null;
 }
 
-export default function NeighborhoodScene({ progress, quality, fogColor }: SceneProps) {
+export default function NeighborhoodScene({
+  progress,
+  quality,
+  fogColor,
+}: SceneProps) {
   const curve = useRoadCurve();
-  const high = quality === 'high';
+  const high = quality === "high";
 
   return (
-    <Canvas
-      aria-hidden="true"
-      dpr={high ? [1, 1.75] : 1}
-      shadows={high}
-      camera={{ position: [-7, 3, 18], fov: 42 }}
-      gl={{ antialias: high, alpha: true }}
-      style={{ width: '100%', height: '100%' }}
-    >
-      <fog attach="fog" args={[fogColor, 16, 42]} />
-      <ambientLight intensity={0.7} />
-      <directionalLight
-        position={[6, 12, 6]}
-        intensity={1.5}
-        castShadow={high}
-        shadow-mapSize={high ? 1024 : 512}
-      />
-      <directionalLight position={[-8, 5, -6]} intensity={0.5} color="#62d3ff" />
+    <LocalizedContent>
+      {
+        <Canvas
+          aria-hidden="true"
+          dpr={high ? [1, 1.75] : 1}
+          shadows={high}
+          camera={{ position: [-7, 3, 18], fov: 42 }}
+          gl={{ antialias: high, alpha: true }}
+          style={{ width: "100%", height: "100%" }}
+        >
+          <fog attach="fog" args={[fogColor, 16, 42]} />
+          <ambientLight intensity={0.7} />
+          <directionalLight
+            position={[6, 12, 6]}
+            intensity={1.5}
+            castShadow={high}
+            shadow-mapSize={high ? 1024 : 512}
+          />
+          <directionalLight
+            position={[-8, 5, -6]}
+            intensity={0.5}
+            color="#62d3ff"
+          />
 
-      <CameraRig curve={curve} progress={progress} />
-      <Road curve={curve} />
-      <RoadDashes curve={curve} />
-      <Blocks curve={curve} quality={quality} />
-      {PIN_STOPS.map((stop) => (
-        <Pin key={stop} curve={curve} stop={stop} progress={progress} />
-      ))}
-      <Pill curve={curve} progress={progress} />
-    </Canvas>
+          <CameraRig curve={curve} progress={progress} />
+          <Road curve={curve} />
+          <RoadDashes curve={curve} />
+          <Blocks curve={curve} quality={quality} />
+          {PIN_STOPS.map((stop) => (
+            <Pin key={stop} curve={curve} stop={stop} progress={progress} />
+          ))}
+          <Pill curve={curve} progress={progress} />
+        </Canvas>
+      }
+    </LocalizedContent>
   );
 }
 

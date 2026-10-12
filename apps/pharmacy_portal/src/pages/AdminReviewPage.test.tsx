@@ -66,9 +66,12 @@ it("세 확인 항목과 사유가 있어야 승인하며 명시적으로 열람
   );
   await screen.findByText("제출 면허 번호: 00001234");
   for (const box of screen.getAllByRole("checkbox")) fireEvent.click(box);
-  fireEvent.change(screen.getByRole("textbox"), {
-    target: { value: "공식 자료 진위와 본인 소속 확인" },
-  });
+  fireEvent.change(
+    screen.getByRole("textbox", { name: "검토 결과 · 보완 안내" }),
+    {
+      target: { value: "공식 자료 진위와 본인 소속 확인" },
+    },
+  );
   expect(button.disabled).toBe(false);
   fireEvent.click(button);
   await waitFor(() =>
@@ -91,9 +94,12 @@ it("증빙이 누락된 이전 신청은 확인 항목을 체크해도 승인할
   render(<AdminReviewPage repository={repo} />);
   fireEvent.click(await screen.findByRole("button", { name: /검토 약국/ }));
   for (const box of screen.getAllByRole("checkbox")) fireEvent.click(box);
-  fireEvent.change(screen.getByRole("textbox"), {
-    target: { value: "검토 메모 테스트" },
-  });
+  fireEvent.change(
+    screen.getByRole("textbox", { name: "검토 결과 · 보완 안내" }),
+    {
+      target: { value: "검토 메모 테스트" },
+    },
+  );
   expect(
     (
       screen.getByRole("button", {

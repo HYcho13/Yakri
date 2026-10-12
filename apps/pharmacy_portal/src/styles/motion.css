@@ -1,0 +1,127 @@
+/* Matches web.interactionMotion. Auth content is replaced immediately, never cloned. */
+:root {
+  --motion-theme: 480ms;
+  --motion-state: 320ms;
+  --motion-input: 140ms;
+}
+:root.theme-changing,
+:root.theme-changing *,
+:root.theme-changing *::before,
+:root.theme-changing *::after {
+  transition:
+    background-color var(--motion-theme) ease,
+    color var(--motion-theme) ease,
+    border-color var(--motion-theme) ease,
+    outline-color var(--motion-theme) ease,
+    box-shadow var(--motion-theme) ease,
+    fill var(--motion-theme) ease,
+    stroke var(--motion-theme) ease !important;
+}
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select {
+  transition:
+    border-color var(--motion-input) ease,
+    background-color var(--motion-input) ease,
+    box-shadow var(--motion-input) ease,
+    color var(--motion-input) ease;
+}
+input[data-editing],
+textarea[data-editing] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+input[data-editing="delete"],
+textarea[data-editing="delete"] {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 7%, transparent);
+}
+button,
+a,
+summary {
+  transition:
+    color var(--motion-input) ease,
+    background-color var(--motion-input) ease,
+    border-color var(--motion-input) ease,
+    box-shadow var(--motion-input) ease,
+    opacity var(--motion-input) ease;
+}
+button:disabled {
+  transition:
+    opacity var(--motion-input) ease,
+    background-color var(--motion-input) ease;
+}
+.passwordFieldControl {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+}
+.passwordFieldControl > input {
+  width: 100%;
+  min-width: 0;
+  padding-inline-end: 58px !important;
+}
+.passwordFieldControl > .passwordVisibilityToggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 10px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    color var(--motion-input) ease,
+    background-color var(--motion-input) ease;
+}
+.passwordVisibilityToggle:hover,
+.passwordVisibilityToggle:focus-visible {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+.passwordVisibilityToggle svg {
+  transition:
+    transform var(--motion-input) ease,
+    opacity var(--motion-input) ease;
+}
+.passwordVisibilitySlash {
+  opacity: 0;
+  transition: opacity var(--motion-input) ease;
+}
+.passwordFieldControl[data-revealed="true"] .passwordVisibilityToggle {
+  color: var(--accent);
+}
+.passwordFieldControl[data-revealed="true"] .passwordVisibilityToggle svg {
+  transform: scale(0.94);
+}
+.passwordFieldControl[data-revealed="true"] .passwordVisibilitySlash {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root.theme-changing,
+  :root.theme-changing *,
+  :root.theme-changing *::before,
+  :root.theme-changing *::after,
+  input,
+  textarea,
+  select,
+  button,
+  a,
+  summary,
+  .passwordVisibilityToggle svg,
+  .passwordVisibilitySlash {
+    transition: none !important;
+    animation: none !important;
+  }
+}

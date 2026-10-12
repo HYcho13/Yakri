@@ -1,3 +1,4 @@
+import { LocalizedContent } from "../../features/localization/LocalizedContent";
 export type AccountMenuIconName =
   | "user"
   | "pharmacy"
@@ -22,17 +23,21 @@ const paths: Record<AccountMenuIconName, string> = {
 };
 export function AccountMenuIcon({ name }: { name: AccountMenuIconName }) {
   return (
-    <svg
-      className="accountMenuIcon"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d={paths[name]} />
-    </svg>
+    <LocalizedContent>
+      {
+        <svg
+          className="accountMenuIcon"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d={paths[name]} />
+        </svg>
+      }
+    </LocalizedContent>
   );
 }

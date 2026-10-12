@@ -1,0 +1,26 @@
+/* Semantic weights mirror design/tokens/tokens.json typography.roles. */
+body { font-weight: var(--weight-body); }
+:where(input, textarea, select, button) { font-family: inherit; }
+:where(input, textarea, select) { font-weight: var(--weight-body); }
+h1, h2, h3, h4, h5, h6 { font-weight: var(--weight-title); }
+strong, b { font-weight: var(--weight-title); }
+.button, .smallButton, .textLink, .patientGuestButton,
+.siteHeader nav a, .portalState .authForm button, .portalState > button,
+.patientAccount .smallButton, .patientAccount .textLink,
+.introHeroCta { font-weight: var(--weight-control); }
+.searchForm label, .authForm label,
+.patientAccountForm label, .patientAccountName label,
+.patientAccountMedicineForm label { font-weight: var(--weight-supporting); }
+.sectionLabel, .patientEntryCopy .sectionLabel,
+.patientAccountIntro small, .patientAccountIdentity small,
+.mockEyebrow, .introProcessNumber { font-weight: var(--weight-control); }
+.trustRow, .safeBadge, .prototypeBadge, .reviewStatus { font-weight: var(--weight-supporting); }
+.introTitle, .patientEntryCopy h1 { font-weight: var(--weight-hero); }
+.medicinePhotoCard figcaption, .introPrinciples dt { font-weight: var(--weight-control); }
+/* Sans-serif metrics need more space than the previous serif hero settings. */
+.webIntro h1, .portalTop h1, .portalHeroState h1,
+.introHero h1, .patientEntryCopy h1 {
+  font-weight: var(--weight-hero);
+  letter-spacing: -.04em;
+}
+.productMeta, .productHeroFoot { font-weight: var(--weight-control); }

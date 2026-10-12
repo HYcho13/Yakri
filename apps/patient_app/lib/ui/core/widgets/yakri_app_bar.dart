@@ -47,7 +47,7 @@ class YakriAppBar extends AppBar {
            color: context.palette.textPrimary,
            fontFamily: YakriTypography.primaryFamily,
            fontSize: 18,
-           fontWeight: FontWeight.w800,
+           fontWeight: FontWeight.w700,
            letterSpacing: -0.5,
          ),
        );

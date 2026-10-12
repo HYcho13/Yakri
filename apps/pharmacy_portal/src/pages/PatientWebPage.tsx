@@ -1,3 +1,4 @@
+import { LocalizedContent } from "../features/localization/LocalizedContent";
 import { ProjectInquiryPanel } from "../features/patient/ProjectInquiryPanel";
 import { createProjectPharmacyRepository } from "../features/patient/projectPharmacyRepository";
 import {
@@ -101,65 +102,69 @@ export function PatientWebPage({
   const [searchAccountId, setSearchAccountId] = useState<string | null>(null);
 
   return (
-    <main className="appPage patientLegacyPage contentWidth">
-      <section className="webIntro revealSection">
-        <div className="productMeta">
-          <span>YAKRI WEB</span>
-          <span>MEDICINE / PHARMACY SEARCH</span>
-        </div>
-        <div className="productHeroBody">
-          <h1>
-            {nearbyOnly ? (
-              <>
-                내 주변 <em>약국을 찾아보세요.</em>
-              </>
-            ) : (
-              <>
-                웹에서 약품과 <em>주변 약국을</em> 살펴보세요.
-              </>
-            )}
-          </h1>
-          <div className="productHeroDescription">
-            <p>
-              {nearbyOnly
-                ? "약품을 고르지 않고 현재 위치나 지역으로 약국을 찾아볼 수 있어요."
-                : "약품 검색에는 공식 의약품 데이터를 사용합니다."}
+    <LocalizedContent>
+      {
+        <main className="appPage patientLegacyPage contentWidth">
+          <section className="webIntro revealSection">
+            <div className="productMeta">
+              <span>YAKRI WEB</span>
+              <span>MEDICINE / PHARMACY SEARCH</span>
+            </div>
+            <div className="productHeroBody">
+              <h1>
+                {nearbyOnly ? (
+                  <>
+                    내 주변 <em>약국을 찾아보세요.</em>
+                  </>
+                ) : (
+                  <>
+                    웹에서 약품과 <em>주변 약국을</em> 살펴보세요.
+                  </>
+                )}
+              </h1>
+              <div className="productHeroDescription">
+                <p>
+                  {nearbyOnly
+                    ? "약품을 고르지 않고 현재 위치나 지역으로 약국을 찾아볼 수 있어요."
+                    : "약품 검색에는 공식 의약품 데이터를 사용합니다."}
+                </p>
+                <p>
+                  주변 약국 목록은 시연용이며, 표시된 약국이 YakRi에 가입하거나
+                  문의에 응답한다는 뜻은 아닙니다.
+                </p>
+              </div>
+            </div>
+            <div className="productHeroFoot">
+              <span>SEARCH WITH CARE</span>
+              <span>DEMO EXPERIENCE ↘</span>
+            </div>
+          </section>
+          <p className="privacyNote" role="note">
+            약국 목록은 해커톤 시연용입니다. 방문 전 영업 여부와 조제 상담 가능
+            여부를 해당 약국에 직접 확인해 주세요.
+          </p>
+          {accountRepository && (
+            <PatientAccountPanel
+              repository={accountRepository}
+              initialMessage={callbackMessage}
+              onSearchAccessChange={setSearchAccountId}
+            />
+          )}
+          {searchAccountId && (
+            <PatientSearchContent
+              key={searchAccountId}
+              repository={repository}
+              nearbyOnly={nearbyOnly}
+            />
+          )}
+          {!accountRepository && (
+            <p role="status">
+              계정 서비스를 연결하지 못했어요. 잠시 후 다시 시도해 주세요.
             </p>
-            <p>
-              주변 약국 목록은 시연용이며, 표시된 약국이 YakRi에 가입하거나
-              문의에 응답한다는 뜻은 아닙니다.
-            </p>
-          </div>
-        </div>
-        <div className="productHeroFoot">
-          <span>SEARCH WITH CARE</span>
-          <span>DEMO EXPERIENCE ↘</span>
-        </div>
-      </section>
-      <p className="privacyNote" role="note">
-        약국 목록은 해커톤 시연용입니다. 방문 전 영업 여부와 조제 상담 가능
-        여부를 해당 약국에 직접 확인해 주세요.
-      </p>
-      {accountRepository && (
-        <PatientAccountPanel
-          repository={accountRepository}
-          initialMessage={callbackMessage}
-          onSearchAccessChange={setSearchAccountId}
-        />
-      )}
-      {searchAccountId && (
-        <PatientSearchContent
-          key={searchAccountId}
-          repository={repository}
-          nearbyOnly={nearbyOnly}
-        />
-      )}
-      {!accountRepository && (
-        <p role="status">
-          계정 서비스를 연결하지 못했어요. 잠시 후 다시 시도해 주세요.
-        </p>
-      )}
-    </main>
+          )}
+        </main>
+      }
+    </LocalizedContent>
   );
 }
 
@@ -470,8 +475,8 @@ function PatientSearchContent({
               {pharmacies.map((pharmacy) => (
                 <li key={pharmacy.pharmacyId} className="staggerItem">
                   <div className="nearbyPharmacyMain">
-                    <strong>{pharmacy.displayName}</strong>
-                    <small>{pharmacy.address}</small>
+                    <strong translate="no">{pharmacy.displayName}</strong>
+                    <small translate="no">{pharmacy.address}</small>
                   </div>
                   <div className="nearbyPharmacyMeta">
                     <b>{formatDistance(pharmacy.distanceMeters)}</b>
@@ -502,241 +507,257 @@ function PatientSearchContent({
   );
   if (nearbyOnly)
     return (
-      <section className="nearbyHome" aria-label="주변 약국 찾기">
-        {!repository ? (
-          <p role="alert">
-            약국 조회 서비스를 연결하지 못했어요. 잠시 후 다시 시도해 주세요.
-          </p>
-        ) : (
-          directoryContent
-        )}
-        <a className="linkButton" href="#/web">
-          약품 이름으로 검색하기
-        </a>
-        <p className="privacyNote">
-          위치 조회는 ‘내 위치 사용하기’를 눌렀을 때만 시작해요. 약국 목록은
-          시연용이며 영업 여부는 방문 전에 확인해 주세요.
-        </p>
-      </section>
-    );
-  return (
-    <>
-      <div className="webLayout">
-        <section className="searchPanel panelReveal">
-          <div className="panelTitle">
-            <span className="iconTile" aria-hidden="true">
-              ⌕
-            </span>
-            <div>
-              <small>직접 검색</small>
-              <h2>어떤 약을 찾고 있나요?</h2>
-            </div>
-          </div>
-          <form className="searchForm" onSubmit={submit}>
-            <label htmlFor="medicine">처방전에서 확인한 약품명</label>
-            <div className="searchRow">
-              <div className="suggestField">
-                <input
-                  id="medicine"
-                  value={query}
-                  onChange={(event) => {
-                    setQuery(event.target.value);
-                    setSuggestOpen(true);
-                  }}
-                  onCompositionStart={() => {
-                    composingRef.current = true;
-                  }}
-                  onCompositionEnd={(event) => {
-                    composingRef.current = false;
-                    setQuery(event.currentTarget.value);
-                  }}
-                  onFocus={() => setSuggestOpen(true)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Escape") setSuggestOpen(false);
-                  }}
-                  placeholder="예: 타이레놀정 500mg"
-                  autoComplete="off"
-                  role="combobox"
-                  aria-expanded={suggestOpen && suggestions.length > 0}
-                  aria-controls="medicine-suggestions"
-                  aria-autocomplete="list"
-                />
-                {suggestOpen && suggestions.length > 0 && (
-                  <ul
-                    className="suggestList"
-                    id="medicine-suggestions"
-                    role="listbox"
-                  >
-                    {suggestions.map((medicine) => (
-                      <li
-                        key={medicine.productCode}
-                        role="option"
-                        aria-selected={false}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => applySuggestion(medicine)}
-                        >
-                          <strong>{medicineHeading(medicine).name}</strong>
-                          <small>
-                            {medicine.ingredientName ??
-                              medicineHeading(medicine).details ??
-                              ""}
-                          </small>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-              <button
-                className="button primaryButton"
-                type="submit"
-                disabled={!repository || searching}
-              >
-                약품 찾기
-              </button>
-            </div>
-          </form>
-          <div className="scanOption">
-            <span>▣</span>
-            <div>
-              <strong>처방전으로 찾기</strong>
-              <small>앱에서 촬영하고 인식 결과를 직접 확인해요</small>
-            </div>
-            <b>앱 전용</b>
-          </div>
-          <div className="privacyNote">
-            <strong>개인정보 보호</strong>
-            <p>
-              검색어와 대략적인 위치만 사용합니다. 정확한 위치는 약국에 제공하지
-              않습니다.
-            </p>
-          </div>
-        </section>
-        <section className="resultPanel panelReveal" aria-live="polite">
-          {!repository && (
-            <div className="emptyState resultContent">
-              <div className="emptyRoute">···</div>
-              <h2>Supabase 연결 설정이 필요해요</h2>
-              <p>
-                VITE_SUPABASE_URL과 VITE_SUPABASE_PUBLISHABLE_KEY를 설정해
+      <LocalizedContent>
+        {
+          <section className="nearbyHome" aria-label="주변 약국 찾기">
+            {!repository ? (
+              <p role="alert">
+                약국 조회 서비스를 연결하지 못했어요. 잠시 후 다시 시도해
                 주세요.
               </p>
-            </div>
-          )}
-          {repository && !searching && !searchError && results === null && (
-            <div className="emptyState resultContent">
-              <div className="emptyRoute">···</div>
-              <h2>검색 결과가 여기에 표시됩니다</h2>
-              <p>약품명을 입력하면 실제 공식 의약품 정보를 확인할 수 있어요.</p>
-            </div>
-          )}
-          {repository && searching && (
-            <div className="emptyState resultContent">
-              <RoadLoader />
-              <h2>약품을 찾는 중이에요</h2>
-            </div>
-          )}
-          {repository && !searching && searchError && (
-            <div className="portalAlert errorAlert" role="alert">
-              {searchError}
-            </div>
-          )}
-          {repository &&
-            !searching &&
-            results !== null &&
-            results.length === 0 && (
-              <div className="emptyState resultContent">
-                <div className="emptyRoute">···</div>
-                <h2>일치하는 약품을 찾지 못했어요</h2>
-                <p>제품명이나 성분명을 정확히 다시 입력해 주세요.</p>
-              </div>
+            ) : (
+              directoryContent
             )}
-          {repository &&
-            !searching &&
-            results !== null &&
-            results.length > 0 &&
-            !selected && (
-              <div className="resultContent" key={query}>
-                <div className="resultHeader">
-                  <div>
-                    <small>“{query}” 검색 결과</small>
-                    <h2>{results.length}개 약품을 찾았어요</h2>
-                  </div>
+            <a className="linkButton" href="#/web">
+              약품 이름으로 검색하기
+            </a>
+            <p className="privacyNote">
+              위치 조회는 ‘내 위치 사용하기’를 눌렀을 때만 시작해요. 약국 목록은
+              시연용이며 영업 여부는 방문 전에 확인해 주세요.
+            </p>
+          </section>
+        }
+      </LocalizedContent>
+    );
+  return (
+    <LocalizedContent>
+      {
+        <>
+          <div className="webLayout">
+            <section className="searchPanel panelReveal">
+              <div className="panelTitle">
+                <span className="iconTile" aria-hidden="true">
+                  ⌕
+                </span>
+                <div>
+                  <small>직접 검색</small>
+                  <h2>어떤 약을 찾고 있나요?</h2>
                 </div>
-                <div className="medicineList">
-                  {results.map((medicine) => (
-                    <article key={medicine.productCode}>
-                      <span>Rx</span>
-                      <div>
-                        <strong>{medicine.displayName}</strong>
-                        <small>
-                          {[
-                            medicine.strength,
-                            medicine.dosageForm,
-                            medicine.manufacturer,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ") || "규격 정보 없음"}
-                        </small>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => selectMedicine(medicine)}
+              </div>
+              <form className="searchForm" onSubmit={submit}>
+                <label htmlFor="medicine">처방전에서 확인한 약품명</label>
+                <div className="searchRow">
+                  <div className="suggestField">
+                    <input
+                      id="medicine"
+                      value={query}
+                      onChange={(event) => {
+                        setQuery(event.target.value);
+                        setSuggestOpen(true);
+                      }}
+                      onCompositionStart={() => {
+                        composingRef.current = true;
+                      }}
+                      onCompositionEnd={(event) => {
+                        composingRef.current = false;
+                        setQuery(event.currentTarget.value);
+                      }}
+                      onFocus={() => setSuggestOpen(true)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape") setSuggestOpen(false);
+                      }}
+                      placeholder="예: 타이레놀정 500mg"
+                      autoComplete="off"
+                      role="combobox"
+                      aria-expanded={suggestOpen && suggestions.length > 0}
+                      aria-controls="medicine-suggestions"
+                      aria-autocomplete="list"
+                    />
+                    {suggestOpen && suggestions.length > 0 && (
+                      <ul
+                        className="suggestList"
+                        id="medicine-suggestions"
+                        role="listbox"
                       >
-                        선택
-                      </button>
-                    </article>
-                  ))}
-                </div>
-              </div>
-            )}
-          {selected && selectedHeading && (
-            <div className="resultContent detailSwap">
-              <div className="resultHeader selectedMedicineHeader">
-                <div className="selectedMedicineInfo">
-                  <small>선택한 약품</small>
-                  <div className="selectedMedicineText">
-                    <span className="selectedMedicineLabel">약 이름</span>
-                    <h2>{selectedHeading.name}</h2>
-                    <span className="selectedMedicineLabel">세부 정보</span>
-                    <p>
-                      {selectedHeading.details || "등록된 세부 정보가 없어요"}
-                    </p>
+                        {suggestions.map((medicine) => (
+                          <li
+                            key={medicine.productCode}
+                            role="option"
+                            aria-selected={false}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => applySuggestion(medicine)}
+                            >
+                              <strong translate="no">
+                                {medicineHeading(medicine).name}
+                              </strong>
+                              <small>
+                                {medicine.ingredientName ??
+                                  medicineHeading(medicine).details ??
+                                  ""}
+                              </small>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
+                  <button
+                    className="button primaryButton"
+                    type="submit"
+                    disabled={!repository || searching}
+                  >
+                    약품 찾기
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  className="smallButton"
-                  onClick={() => setSelected(null)}
-                >
-                  다시 검색
-                </button>
+              </form>
+              <div className="scanOption">
+                <span>▣</span>
+                <div>
+                  <strong>처방전으로 찾기</strong>
+                  <small>앱에서 촬영하고 인식 결과를 직접 확인해요</small>
+                </div>
+                <b>앱 전용</b>
               </div>
-              <MedicinePhotos
-                code={selected.productCode}
-                name={selectedHeading.name}
-              />
-              {projectRepository && (
-                <ProjectInquiryPanel
-                  key={selected.productCode}
-                  repository={projectRepository}
-                  medicine={selected}
-                />
+              <div className="privacyNote">
+                <strong>개인정보 보호</strong>
+                <p>
+                  검색어와 대략적인 위치만 사용합니다. 정확한 위치는 약국에
+                  제공하지 않습니다.
+                </p>
+              </div>
+            </section>
+            <section className="resultPanel panelReveal" aria-live="polite">
+              {!repository && (
+                <div className="emptyState resultContent">
+                  <div className="emptyRoute">···</div>
+                  <h2>Supabase 연결 설정이 필요해요</h2>
+                  <p>
+                    VITE_SUPABASE_URL과 VITE_SUPABASE_PUBLISHABLE_KEY를 설정해
+                    주세요.
+                  </p>
+                </div>
               )}
-              {directoryContent}
-            </div>
-          )}
-        </section>
-      </div>
-      <aside className="patientSearchNotice" aria-label="이용 안내">
-        <strong>주변 약국은 시연용 목록이에요</strong>
-        <p>
-          YakRi 가입·문의 응답 여부를 뜻하지 않아요. 방문 전 영업 여부와 조제
-          상담 가능 여부를 약국에 직접 확인해 주세요.
-        </p>
-      </aside>
-    </>
+              {repository && !searching && !searchError && results === null && (
+                <div className="emptyState resultContent">
+                  <div className="emptyRoute">···</div>
+                  <h2>검색 결과가 여기에 표시됩니다</h2>
+                  <p>
+                    약품명을 입력하면 실제 공식 의약품 정보를 확인할 수 있어요.
+                  </p>
+                </div>
+              )}
+              {repository && searching && (
+                <div className="emptyState resultContent">
+                  <RoadLoader />
+                  <h2>약품을 찾는 중이에요</h2>
+                </div>
+              )}
+              {repository && !searching && searchError && (
+                <div className="portalAlert errorAlert" role="alert">
+                  {searchError}
+                </div>
+              )}
+              {repository &&
+                !searching &&
+                results !== null &&
+                results.length === 0 && (
+                  <div className="emptyState resultContent">
+                    <div className="emptyRoute">···</div>
+                    <h2>일치하는 약품을 찾지 못했어요</h2>
+                    <p>제품명이나 성분명을 정확히 다시 입력해 주세요.</p>
+                  </div>
+                )}
+              {repository &&
+                !searching &&
+                results !== null &&
+                results.length > 0 &&
+                !selected && (
+                  <div className="resultContent" key={query}>
+                    <div className="resultHeader">
+                      <div>
+                        <small>“{query}” 검색 결과</small>
+                        <h2>{results.length}개 약품을 찾았어요</h2>
+                      </div>
+                    </div>
+                    <div className="medicineList">
+                      {results.map((medicine) => (
+                        <article key={medicine.productCode}>
+                          <span>Rx</span>
+                          <div>
+                            <strong translate="no">
+                              {medicine.displayName}
+                            </strong>
+                            <small>
+                              {[
+                                medicine.strength,
+                                medicine.dosageForm,
+                                medicine.manufacturer,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ") || "규격 정보 없음"}
+                            </small>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => selectMedicine(medicine)}
+                          >
+                            선택
+                          </button>
+                        </article>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              {selected && selectedHeading && (
+                <div className="resultContent detailSwap">
+                  <div className="resultHeader selectedMedicineHeader">
+                    <div className="selectedMedicineInfo">
+                      <small>선택한 약품</small>
+                      <div className="selectedMedicineText">
+                        <span className="selectedMedicineLabel">약 이름</span>
+                        <h2 translate="no">{selectedHeading.name}</h2>
+                        <span className="selectedMedicineLabel">세부 정보</span>
+                        <p>
+                          {selectedHeading.details ||
+                            "등록된 세부 정보가 없어요"}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="smallButton"
+                      onClick={() => setSelected(null)}
+                    >
+                      다시 검색
+                    </button>
+                  </div>
+                  <MedicinePhotos
+                    code={selected.productCode}
+                    name={selectedHeading.name}
+                  />
+                  {projectRepository && (
+                    <ProjectInquiryPanel
+                      key={selected.productCode}
+                      repository={projectRepository}
+                      medicine={selected}
+                    />
+                  )}
+                  {directoryContent}
+                </div>
+              )}
+            </section>
+          </div>
+          <aside className="patientSearchNotice" aria-label="이용 안내">
+            <strong>주변 약국은 시연용 목록이에요</strong>
+            <p>
+              YakRi 가입·문의 응답 여부를 뜻하지 않아요. 방문 전 영업 여부와
+              조제 상담 가능 여부를 약국에 직접 확인해 주세요.
+            </p>
+          </aside>
+        </>
+      }
+    </LocalizedContent>
   );
 }

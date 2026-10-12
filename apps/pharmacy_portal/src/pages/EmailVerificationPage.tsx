@@ -1,3 +1,4 @@
+import { LocalizedContent } from "../features/localization/LocalizedContent";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   createEmailVerificationRepository,
@@ -87,81 +88,90 @@ export function EmailVerificationPage({
   }[phase];
   const next = context.staff ? "#/pharmacy-workspace" : "#/web";
   return (
-    <main className="contentWidth emailVerificationPage">
-      <section
-        className={`emailVerificationPanel emailVerification-${phase}`}
-        aria-busy={phase === "checking"}
-      >
-        <p className="eyebrow">YAKRI · EMAIL VERIFICATION</p>
-        <div className="emailVerificationSymbol" aria-hidden="true">
-          {phase === "checking" ? (
-            <span className="emailVerificationSpinner" />
-          ) : complete ? (
-            <svg viewBox="0 0 48 48">
-              <path
-                d="m12 25 8 8 16-18"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          ) : (
-            <span>!</span>
-          )}
-        </div>
-        <div role="status" aria-live="polite">
-          <h1 ref={titleRef} tabIndex={-1}>
-            {title}
-          </h1>
-          <p className="emailVerificationDescription">{description}</p>
-        </div>
-        {complete && (
-          <ol className="emailVerificationSteps" aria-label="가입 진행 상태">
-            <li>계정 생성</li>
-            <li aria-current="step">이메일 인증 완료</li>
-            <li>{context.staff ? "약국 정보 등록" : "약리 이용"}</li>
-          </ol>
-        )}
-        {phase !== "checking" && (
-          <div className="emailVerificationActions">
-            {complete ? (
-              <a className="button primaryButton" href={next}>
-                {context.staff ? "약국 정보 등록하기" : "약리 시작하기"}
-                <span aria-hidden="true"> →</span>
-              </a>
-            ) : (
-              <>
-                {phase === "failed" && (
-                  <button
-                    className="button primaryButton"
-                    onClick={() => setAttempt((n) => n + 1)}
-                  >
-                    인증 상태 다시 확인
-                  </button>
-                )}
-                <a
-                  className={
-                    phase === "failed" ? "smallButton" : "button primaryButton"
-                  }
-                  href={next}
-                >
-                  로그인 · 인증 메일 다시 받기
-                </a>
-              </>
+    <LocalizedContent>
+      {
+        <main className="contentWidth emailVerificationPage">
+          <section
+            className={`emailVerificationPanel emailVerification-${phase}`}
+            aria-busy={phase === "checking"}
+          >
+            <p className="eyebrow">YAKRI · EMAIL VERIFICATION</p>
+            <div className="emailVerificationSymbol" aria-hidden="true">
+              {phase === "checking" ? (
+                <span className="emailVerificationSpinner" />
+              ) : complete ? (
+                <svg viewBox="0 0 48 48">
+                  <path
+                    d="m12 25 8 8 16-18"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              ) : (
+                <span>!</span>
+              )}
+            </div>
+            <div role="status" aria-live="polite">
+              <h1 ref={titleRef} tabIndex={-1}>
+                {title}
+              </h1>
+              <p className="emailVerificationDescription">{description}</p>
+            </div>
+            {complete && (
+              <ol
+                className="emailVerificationSteps"
+                aria-label="가입 진행 상태"
+              >
+                <li>계정 생성</li>
+                <li aria-current="step">이메일 인증 완료</li>
+                <li>{context.staff ? "약국 정보 등록" : "약리 이용"}</li>
+              </ol>
             )}
-          </div>
-        )}
-        {complete && context.staff && (
-          <p className="emailVerificationNote">
-            이메일 인증과 약국 담당자 승인은 별도 단계입니다.
-          </p>
-        )}
-        <a className="emailVerificationHome" href="#/">
-          약리 소개로 돌아가기
-        </a>
-      </section>
-    </main>
+            {phase !== "checking" && (
+              <div className="emailVerificationActions">
+                {complete ? (
+                  <a className="button primaryButton" href={next}>
+                    {context.staff ? "약국 정보 등록하기" : "약리 시작하기"}
+                    <span aria-hidden="true"> →</span>
+                  </a>
+                ) : (
+                  <>
+                    {phase === "failed" && (
+                      <button
+                        className="button primaryButton"
+                        onClick={() => setAttempt((n) => n + 1)}
+                      >
+                        인증 상태 다시 확인
+                      </button>
+                    )}
+                    <a
+                      className={
+                        phase === "failed"
+                          ? "smallButton"
+                          : "button primaryButton"
+                      }
+                      href={next}
+                    >
+                      로그인 · 인증 메일 다시 받기
+                    </a>
+                  </>
+                )}
+              </div>
+            )}
+            {complete && context.staff && (
+              <p className="emailVerificationNote">
+                이메일 인증과 약국 담당자 승인은 별도 단계입니다.
+              </p>
+            )}
+            <a className="emailVerificationHome" href="#/">
+              약리 소개로 돌아가기
+            </a>
+          </section>
+        </main>
+      }
+    </LocalizedContent>
   );
 }

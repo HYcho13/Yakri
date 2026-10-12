@@ -1,3 +1,5 @@
+import 'package:yakri_patient/data/repositories/consent_evidence_repository.dart';
+import 'package:yakri_patient/ui/features/consent/views/consent_evidence_history_screen.dart';
 import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/data/repositories/agreement_repository.dart';
@@ -98,6 +100,23 @@ class _AgreementHistoryScreenState extends State<AgreementHistoryScreen> {
                   style: TextStyle(color: context.palette.textSecondary),
                 ),
                 const SizedBox(height: 24),
+                if (widget.repository is ConsentEvidenceProvider)
+                  OutlinedButton(
+                    key: const Key('stored-consent-evidence'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ConsentEvidenceHistoryScreen(
+                          repository:
+                              (widget.repository as ConsentEvidenceProvider).consentEvidence,
+                        ),
+                      ),
+                    ),
+                    child: Text(
+                      Localizations.localeOf(context).languageCode == 'en'
+                          ? 'Stored consent records and signatures'
+                          : '보관된 동의·서명 확인',
+                    ),
+                  ),
                 if (history.isEmpty) const Text('기록된 동의 내역이 없습니다.'),
                 for (final item in history)
                   Card(

@@ -219,3 +219,53 @@ it("서버 역할 조회에 실패하면 일반 검색 접근도 열지 않는�
   );
   expect(access.mock.calls.some(([id]) => id === "role-user")).toBe(false);
 });
+
+it("Login/logout replaces account content immediately and never restores the previous password", async () => {
+  let user: PatientAccount | null = null;
+  let listener: (user: PatientAccount | null) => void = () => {};
+  const repository: PatientAccountRepository = {
+    currentUser: async () => user,
+    watchAuth: (fn) => {
+      listener = fn;
+      return () => {};
+    },
+    signIn: async () => {
+      user = { id: "motion-qa", email: "motion@example.test" };
+      listener(user);
+    },
+    signUp: async () => "verify-email",
+    resendConfirmation: async () => {},
+    signOut: async () => {
+      user = null;
+      listener(null);
+    },
+    displayName: async () => "",
+    updateDisplayName: async () => {},
+    hasRequiredAgreements: async () => true,
+    acceptRequiredAgreements: async () => {},
+    hasMedicationSyncConsent: async () => false,
+    enableMedicationSync: async () => {},
+    disableMedicationSync: async () => {},
+    listMedicines: async () => [],
+    replaceMedicines: async () => {},
+    legalUrl: () => "#",
+  };
+  render(<PatientAccountPanel repository={repository} />);
+  fireEvent.change(await screen.findByLabelText("이메일"), {
+    target: { value: "motion@example.test" },
+  });
+  fireEvent.change(screen.getByLabelText("비밀번호"), {
+    target: { value: "qa-motion-password" },
+  });
+  fireEvent.submit(
+    screen.getByRole("button", { name: "로그인" }).closest("form")!,
+  );
+  await screen.findByText("motion@example.test");
+  fireEvent.click(screen.getByRole("button", { name: "로그아웃" }));
+  const password = (await screen.findByLabelText(
+    "비밀번호",
+  )) as HTMLInputElement;
+  expect(password.value).toBe("");
+  expect(password.type).toBe("password");
+  expect(screen.queryByText("motion@example.test")).toBeNull();
+});

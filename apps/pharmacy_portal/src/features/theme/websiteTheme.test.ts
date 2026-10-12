@@ -3,14 +3,16 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { initializeWebsiteTheme, useWebsiteTheme } from "./websiteTheme";
 let dark = true;
+let reduced = false;
 const listeners = new Set<() => void>();
 beforeEach(() => {
   localStorage.clear();
   dark = true;
+  reduced = false;
   listeners.clear();
-  vi.stubGlobal("matchMedia", () => ({
+  vi.stubGlobal("matchMedia", (query: string) => ({
     get matches() {
-      return dark;
+      return query.includes("reduced-motion") ? reduced : dark;
     },
     addEventListener: (_event: string, callback: () => void) =>
       listeners.add(callback),
@@ -20,10 +22,12 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   localStorage.clear();
   document.documentElement.removeAttribute("data-theme");
+  document.documentElement.classList.remove("theme-changing");
   document.documentElement.style.colorScheme = "";
 });
 it("starts in white mode even when the OS is dark", () => {
@@ -88,4 +92,36 @@ it("works in memory when browser storage is blocked", () => {
   expect(result.current.theme).toBe("light");
   act(() => result.current.choose("dark"));
   expect(result.current.theme).toBe("dark");
+});
+
+it("Skips first-paint animation but smoothly retargets rapid theme changes and cleans up", () => {
+  vi.useFakeTimers();
+  initializeWebsiteTheme();
+  expect(document.documentElement.classList.contains("theme-changing")).toBe(
+    false,
+  );
+  const { result } = renderHook(useWebsiteTheme);
+  act(() => result.current.choose("dark"));
+  expect(document.documentElement.classList.contains("theme-changing")).toBe(
+    true,
+  );
+  act(() => {
+    vi.advanceTimersByTime(200);
+    result.current.choose("light");
+  });
+  expect(document.documentElement.dataset.theme).toBe("light");
+  act(() => vi.advanceTimersByTime(560));
+  expect(document.documentElement.classList.contains("theme-changing")).toBe(
+    false,
+  );
+});
+it("Reduced-motion theme selection updates immediately without transition markers", () => {
+  reduced = true;
+  initializeWebsiteTheme();
+  const { result } = renderHook(useWebsiteTheme);
+  act(() => result.current.choose("dark"));
+  expect(document.documentElement.dataset.theme).toBe("dark");
+  expect(document.documentElement.classList.contains("theme-changing")).toBe(
+    false,
+  );
 });

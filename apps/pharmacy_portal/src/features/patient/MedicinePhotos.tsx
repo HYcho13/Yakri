@@ -1,3 +1,4 @@
+import { LocalizedContent } from "../localization/LocalizedContent";
 import { useEffect, useState } from "react";
 import {
   loadMedicinePhotos,
@@ -35,54 +36,58 @@ function PhotoCard({
     return () => clearTimeout(timer);
   }, [url, loaded, failed, attempt]);
   return (
-    <figure className="medicinePhotoCard">
-      <figcaption>{title}</figcaption>
-      <div className="medicinePhotoFrame">
-        {url && !failed ? (
-          <div
-            className="medicinePhotoCrop"
-            style={{ aspectRatio: (naturalRatio * crop[2]) / crop[3] }}
-          >
-            <img
-              key={`${url}-${attempt}`}
-              src={url}
-              alt={`${name} ${title}`}
-              decoding="async"
-              referrerPolicy="no-referrer"
-              onError={() => setFailed(true)}
-              onLoad={(event) => {
-                setLoaded(true);
-                if (
-                  event.currentTarget.naturalWidth > 0 &&
-                  event.currentTarget.naturalHeight > 0
-                )
-                  setNaturalRatio(
-                    event.currentTarget.naturalWidth /
-                      event.currentTarget.naturalHeight,
-                  );
-              }}
-              style={{
-                width: `${100 / crop[2]}%`,
-                left: `${(-100 * crop[0]) / crop[2]}%`,
-                top: `${(-100 * crop[1]) / crop[3]}%`,
-              }}
-            />
-          </div>
-        ) : (
-          <div>
-            <p>{failed ? "사진을 불러오지 못했어요." : empty}</p>
-            {failed && (
-              <button
-                className="smallButton"
-                onClick={() => setAttempt((value) => value + 1)}
+    <LocalizedContent>
+      {
+        <figure className="medicinePhotoCard">
+          <figcaption>{title}</figcaption>
+          <div className="medicinePhotoFrame">
+            {url && !failed ? (
+              <div
+                className="medicinePhotoCrop"
+                style={{ aspectRatio: (naturalRatio * crop[2]) / crop[3] }}
               >
-                {title} 다시 불러오기
-              </button>
+                <img
+                  key={`${url}-${attempt}`}
+                  src={url}
+                  alt={`${name} ${title}`}
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  onError={() => setFailed(true)}
+                  onLoad={(event) => {
+                    setLoaded(true);
+                    if (
+                      event.currentTarget.naturalWidth > 0 &&
+                      event.currentTarget.naturalHeight > 0
+                    )
+                      setNaturalRatio(
+                        event.currentTarget.naturalWidth /
+                          event.currentTarget.naturalHeight,
+                      );
+                  }}
+                  style={{
+                    width: `${100 / crop[2]}%`,
+                    left: `${(-100 * crop[0]) / crop[2]}%`,
+                    top: `${(-100 * crop[1]) / crop[3]}%`,
+                  }}
+                />
+              </div>
+            ) : (
+              <div>
+                <p>{failed ? "사진을 불러오지 못했어요." : empty}</p>
+                {failed && (
+                  <button
+                    className="smallButton"
+                    onClick={() => setAttempt((value) => value + 1)}
+                  >
+                    {title} 다시 불러오기
+                  </button>
+                )}
+              </div>
             )}
           </div>
-        )}
-      </div>
-    </figure>
+        </figure>
+      }
+    </LocalizedContent>
   );
 }
 
@@ -115,40 +120,48 @@ export function MedicinePhotos({ code, name }: { code: string; name: string }) {
         ? "사진 확인 중…"
         : "제공된 낱알 사진이 없어요.";
   return (
-    <section className="medicinePhotos" aria-label="약품 사진">
-      <div className="medicinePhotoGrid">
-        <PhotoCard
-          title="낱알 사진"
-          url={pair?.pill ?? null}
-          name={name}
-          empty={empty}
-        />
-        <PhotoCard
-          title="박스 사진"
-          url={pair?.box?.imageUrl ?? null}
-          name={name}
-          empty={pair ? "확인된 박스 사진을 준비 중이에요." : empty}
-          crop={pair?.box?.crop}
-          ratio={pair?.box ? pair.box.width / pair.box.height : 1}
-        />
-      </div>
-      {state.code === code && state.error && (
-        <button
-          className="smallButton"
-          onClick={() => setAttempt((value) => value + 1)}
-        >
-          사진 목록 다시 불러오기
-        </button>
-      )}
-      <p className="medicinePhotoNote">
-        낱알 사진 출처: 식품의약품안전처 공식 자료. 사진만으로 약을 식별하거나
-        복용하지 마세요.
-      </p>
-      {pair?.box && (
-        <a href={pair.box.sourceUrl} target="_blank" rel="noopener noreferrer">
-          박스 사진 출처 · {pair.box.packageLabel}
-        </a>
-      )}
-    </section>
+    <LocalizedContent>
+      {
+        <section className="medicinePhotos" aria-label="약품 사진">
+          <div className="medicinePhotoGrid">
+            <PhotoCard
+              title="낱알 사진"
+              url={pair?.pill ?? null}
+              name={name}
+              empty={empty}
+            />
+            <PhotoCard
+              title="박스 사진"
+              url={pair?.box?.imageUrl ?? null}
+              name={name}
+              empty={pair ? "확인된 박스 사진을 준비 중이에요." : empty}
+              crop={pair?.box?.crop}
+              ratio={pair?.box ? pair.box.width / pair.box.height : 1}
+            />
+          </div>
+          {state.code === code && state.error && (
+            <button
+              className="smallButton"
+              onClick={() => setAttempt((value) => value + 1)}
+            >
+              사진 목록 다시 불러오기
+            </button>
+          )}
+          <p className="medicinePhotoNote">
+            낱알 사진 출처: 식품의약품안전처 공식 자료. 사진만으로 약을
+            식별하거나 복용하지 마세요.
+          </p>
+          {pair?.box && (
+            <a
+              href={pair.box.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              박스 사진 출처 · {pair.box.packageLabel}
+            </a>
+          )}
+        </section>
+      }
+    </LocalizedContent>
   );
 }

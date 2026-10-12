@@ -4,7 +4,7 @@ Deno.test("public legal JSON preserves Korean content, versions and section stru
   for (
     const [name, title, version, sections] of [
       ["terms", "YakRi 서비스 이용약관", "2026-09-17", 6],
-      ["privacy", "YakRi 개인정보 처리방침", "2026-09-25", 9],
+      ["privacy", "YakRi 개인정보 처리방침", "2026-09-25", 10],
     ] as const
   ) {
     const response = handleLegalRequest(

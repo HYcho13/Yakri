@@ -1,3 +1,5 @@
+import 'package:yakri_patient/data/repositories/consent_evidence_repository.dart';
+import 'package:yakri_patient/ui/features/consent/views/consent_evidence_gate.dart';
 import 'package:yakri_patient/l10n/app_localizations.dart';
 import 'package:yakri_patient/ui/core/localization/app_language_controller.dart';
 import 'package:yakri_patient/data/repositories/app_language_repository.dart';
@@ -139,9 +141,13 @@ class _LaunchGateState extends State<_LaunchGate> {
   @override
   void initState() {
     super.initState();
+    var identity = widget.authRepository.currentUser?.id;
     _authSubscription = widget.authRepository.authStateChanges.listen(
       (user) {
-        if (!mounted || user != null) return;
+        if (!mounted || user?.id == identity) return;
+        final previous = identity;
+        identity = user?.id;
+        if (previous == null && user != null) return;
         Navigator.of(context).popUntil((route) => route.isFirst);
         setState(() {});
       },
@@ -177,6 +183,14 @@ class _LaunchGateState extends State<_LaunchGate> {
   }
 
   Widget _withStaffAccount(Widget child) {
+    final agreements = widget.agreementRepository;
+    if (agreements is ConsentEvidenceProvider) {
+      child = ConsentEvidenceGate(
+        key: ValueKey('consent-${widget.authRepository.currentUser?.id}'),
+        repository: (agreements as ConsentEvidenceProvider).consentEvidence,
+        child: child,
+      );
+    }
     final repository = widget.authRepository;
     if (repository is! StaffAccountProvider) return child;
     return StaffAccountGate(

@@ -87,7 +87,7 @@ flutter:
 
   assets:
     - assets/fonts/GowunBatang-OFL.txt
-    - assets/fonts/MaruBuri-LICENSE.txt
+    - assets/fonts/Pretendard-OFL.txt
     - assets/data/medicine_photos.json
     - assets/data/medicine_package_photos.json
     - assets/images/mfds-source-logo.gif
@@ -96,7 +96,7 @@ flutter:
     - assets/images/app_icon_dark.png
     - assets/images/app_icon_source.png
 
-  # 기본 UI는 마루 부리, 로그인 브랜드 이름은 고운바탕. 각 라이선스를 assets로 포함한다.
+  # 기본 UI는 Pretendard, 로그인 브랜드 이름은 고운바탕. 각 라이선스를 assets로 포함한다.
   fonts:
     # 로그인 브랜드 이름 전용 서브셋('약리'와 ASCII만 포함, 8.4MB→28KB). 앱 이름이 바뀌면 원본에서 다시 만든다:
     # python3 -m fontTools.subset 원본.ttf --text="약리" --unicodes="U+0020-007E" --layout-features='*' --name-IDs='*'
@@ -104,18 +104,20 @@ flutter:
       fonts:
         - asset: assets/fonts/GowunBatang-Regular.ttf
           weight: 400
-    - family: MaruBuri
+    - family: Pretendard
       fonts:
-        - asset: assets/fonts/MaruBuri-ExtraLight.otf
-          weight: 200
-        - asset: assets/fonts/MaruBuri-Light.otf
-          weight: 300
-        - asset: assets/fonts/MaruBuri-Regular.otf
+        - asset: assets/fonts/Pretendard-Regular.ttf
           weight: 400
-        - asset: assets/fonts/MaruBuri-SemiBold.otf
+        - asset: assets/fonts/Pretendard-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Pretendard-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/MaruBuri-Bold.otf
+        - asset: assets/fonts/Pretendard-Bold.ttf
           weight: 700
+        - asset: assets/fonts/Pretendard-ExtraBold.ttf
+          weight: 800
+        - asset: assets/fonts/Pretendard-Black.ttf
+          weight: 900
 
   # To add assets to your application, add an assets section, like this:
   # assets:
