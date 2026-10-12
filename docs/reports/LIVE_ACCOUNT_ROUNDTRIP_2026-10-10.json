@@ -1,0 +1,191 @@
+{
+  "date": "2026-10-10",
+  "scope": "authorized synthetic project pharmacy only; live API, not device QA",
+  "cases": [
+    {
+      "case": "user_login",
+      "passed": true,
+      "http": 200,
+      "detail": null
+    },
+    {
+      "case": "staff_login",
+      "passed": true,
+      "http": 200,
+      "detail": null
+    },
+    {
+      "case": "approved_QA_sender_link",
+      "passed": true,
+      "http": 200,
+      "detail": null
+    },
+    {
+      "case": "staff_assigned_QA_pharmacy",
+      "passed": true,
+      "http": 200,
+      "detail": null
+    },
+    {
+      "case": "1_items_create",
+      "passed": true,
+      "http": 200,
+      "detail": null
+    },
+    {
+      "case": "1_items_staff_list",
+      "passed": true,
+      "http": 200,
+      "detail": null
+    },
+    {
+      "case": "1_items_receipt",
+      "passed": true,
+      "http": 204,
+      "detail": null
+    },
+    {
+      "case": "1_items_response",
+      "passed": true,
+      "http": 204,
+      "detail": null
+    },
+    {
+      "case": "1_items_user_read",
+      "passed": true,
+      "http": 200,
+      "detail": null
+    },
+    {
+      "case": "1_items_staff_owner_RLS",
+      "passed": true,
+      "http": 200,
+      "detail": null
+    },
+    {
+      "case": "3_items_create",
+      "passed": true,
+      "http": 200,
+      "detail": null
+    },
+    {
+      "case": "3_items_staff_list",
+      "passed": true,
+      "http": 200,
+      "detail": null
+    },
+    {
+      "case": "3_items_receipt",
+      "passed": true,
+      "http": 204,
+      "detail": null
+    },
+    {
+      "case": "partial_response_rejected",
+      "passed": true,
+      "http": 400,
+      "detail": null
+    },
+    {
+      "case": "3_items_response",
+      "passed": true,
+      "http": 204,
+      "detail": null
+    },
+    {
+      "case": "3_items_user_read",
+      "passed": true,
+      "http": 200,
+      "detail": null
+    },
+    {
+      "case": "3_items_staff_owner_RLS",
+      "passed": true,
+      "http": 200,
+      "detail": null
+    },
+    {
+      "case": "ordinary_user_staff_denied",
+      "passed": true,
+      "http": 403,
+      "detail": null
+    },
+    {
+      "case": "user_admin_denied",
+      "passed": true,
+      "http": 403,
+      "detail": null
+    },
+    {
+      "case": "staff_admin_denied",
+      "passed": true,
+      "http": 403,
+      "detail": null
+    },
+    {
+      "case": "response_persists_relogin_1",
+      "passed": true,
+      "http": 200,
+      "detail": null
+    },
+    {
+      "case": "response_persists_relogin_2",
+      "passed": true,
+      "http": 200,
+      "detail": null
+    },
+    {
+      "case": "staff_logout",
+      "passed": true,
+      "http": 204,
+      "detail": null
+    },
+    {
+      "case": "user_logout",
+      "passed": true,
+      "http": 204,
+      "detail": null
+    }
+  ],
+  "created_qa_inquiry_ids": [
+    "a050fe54-9e3b-4fb5-8f96-9be4361fd34c",
+    "b137fce5-8e60-492d-bfb1-023b092da572"
+  ],
+  "passed": 24,
+  "total": 24,
+  "authorization": {
+    "claim_id": "ffb4dfe3-6851-49f7-9a09-c0facd705714",
+    "name": "약리 QA 전용 모의 약국 1010",
+    "terms": "2026-09-17",
+    "privacy": "2026-09-25",
+    "method": "existing administrator session, normal approval UI"
+  },
+  "all_created_qa_inquiry_ids": [
+    "0f932be3-1e75-4daf-8435-aec5ffb5145e",
+    "37aed1f9-ce62-4b46-8394-5aa3c1057004",
+    "a050fe54-9e3b-4fb5-8f96-9be4361fd34c",
+    "b137fce5-8e60-492d-bfb1-023b092da572"
+  ],
+  "first_run_note": "The initial 1-item and 3-item roundtrips completed. The checker incorrectly expected HTTP200 for void RPCs returning HTTP204; assertions were corrected and both roundtrips repeated successfully.",
+  "database_audit": {
+    "source": "yakri_project_test",
+    "claim_status": "approved",
+    "review_version": 1,
+    "reviewer_recorded": true,
+    "required_agreements": 2,
+    "qa_pharmacist_grants": 0,
+    "other_application_pending": 1,
+    "qa_responded_inquiries": 4
+  },
+  "live_api_dom_tests": {
+    "passed": 2,
+    "total": 2,
+    "scope": "isolated JSDOM, actual SDK/repositories and QA sessions; not physical device or browser roundtrip"
+  },
+  "local_pgtap": {
+    "files": 5,
+    "passed": 105,
+    "inquiry_suite_passed": 35,
+    "scope": "tests/database only; manual SQL scenarios excluded"
+  }
+}

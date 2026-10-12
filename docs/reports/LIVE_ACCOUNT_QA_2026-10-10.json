@@ -1,0 +1,168 @@
+{
+  "date": "2026-10-10",
+  "cases": [
+    {
+      "case": "user_password_login",
+      "passed": true,
+      "http": 200,
+      "detail": null
+    },
+    {
+      "case": "user_server_role",
+      "passed": true,
+      "http": 200,
+      "detail": "user"
+    },
+    {
+      "case": "user_workspace_access",
+      "passed": true,
+      "http": 403,
+      "detail": null
+    },
+    {
+      "case": "user_admin_review_denied",
+      "passed": true,
+      "http": 403,
+      "detail": null
+    },
+    {
+      "case": "user_project_list_readable",
+      "passed": true,
+      "http": 200,
+      "detail": {
+        "linked_count": 0
+      }
+    },
+    {
+      "case": "staff_password_login",
+      "passed": true,
+      "http": 200,
+      "detail": null
+    },
+    {
+      "case": "staff_server_role",
+      "passed": true,
+      "http": 200,
+      "detail": "project_operator"
+    },
+    {
+      "case": "staff_workspace_access",
+      "passed": true,
+      "http": 200,
+      "detail": null
+    },
+    {
+      "case": "staff_admin_review_denied",
+      "passed": true,
+      "http": 403,
+      "detail": null
+    },
+    {
+      "case": "staff_project_list_readable",
+      "passed": true,
+      "http": 200,
+      "detail": {
+        "linked_count": 0
+      }
+    },
+    {
+      "case": "user_catalog_search",
+      "passed": true,
+      "http": 200,
+      "detail": null
+    },
+    {
+      "case": "user_demo_pharmacy_browse",
+      "passed": true,
+      "http": 200,
+      "detail": null
+    },
+    {
+      "case": "user_region_browse",
+      "passed": true,
+      "http": 200,
+      "detail": null
+    },
+    {
+      "case": "guest_staff_workspace_denied",
+      "passed": true,
+      "http": 401,
+      "detail": null
+    },
+    {
+      "case": "retired_owner_receipt_denied",
+      "passed": true,
+      "http": 403,
+      "detail": null
+    },
+    {
+      "case": "ordinary_user_response_denied",
+      "passed": true,
+      "http": 403,
+      "detail": null
+    },
+    {
+      "case": "missing_agreement_gate",
+      "passed": true,
+      "http": 403,
+      "detail": "required_agreements_missing"
+    },
+    {
+      "case": "real_account_roundtrip_ready",
+      "passed": false,
+      "http": 403,
+      "detail": "blocked: real QA user has no required agreement records"
+    },
+    {
+      "case": "user_first_logout",
+      "passed": true,
+      "http": 204,
+      "detail": null
+    },
+    {
+      "case": "user_relogin",
+      "passed": true,
+      "http": 200,
+      "detail": null
+    },
+    {
+      "case": "user_role_after_relogin",
+      "passed": true,
+      "http": 200,
+      "detail": null
+    },
+    {
+      "case": "staff_first_logout",
+      "passed": true,
+      "http": 204,
+      "detail": null
+    },
+    {
+      "case": "staff_relogin",
+      "passed": true,
+      "http": 200,
+      "detail": null
+    },
+    {
+      "case": "staff_role_after_relogin",
+      "passed": true,
+      "http": 200,
+      "detail": null
+    },
+    {
+      "case": "user_final_logout",
+      "passed": true,
+      "http": 204,
+      "detail": null
+    },
+    {
+      "case": "staff_final_logout",
+      "passed": true,
+      "http": 204,
+      "detail": null
+    }
+  ],
+  "created_qa_inquiry_ids": [],
+  "agreement_or_approval_mutations": false,
+  "all_probe_sessions_signed_out": true
+}
