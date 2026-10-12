@@ -7,7 +7,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DemoInboxPage } from "./DemoInboxPage";
 import type {
   DemoRepository,
@@ -45,6 +45,11 @@ class FakeDemo implements DemoRepository {
   async list() {
     if (this.fail) throw new Error("offline");
     return this.pending ?? [...this.rows];
+  }
+  async cancel(id: string) {
+    const row = this.rows.find((row) => row.id === id)!;
+    row.status = "cancelled";
+    return { ...row };
   }
 }
 describe("Owner inquiry status", () => {
@@ -117,4 +122,44 @@ describe("Owner inquiry status", () => {
     await act(async () => resolve(fake.rows));
     expect(screen.queryByText("시연 약국")).toBeNull();
   });
+});
+
+it("Cancels queued inquiries once, refreshes the owner state and hides cancellation after receipt", async () => {
+  const fake = new FakeDemo();
+  const cancel = vi.spyOn(fake, "cancel");
+  render(<DemoInboxPage repository={fake} />);
+  const button = await screen.findByRole("button", { name: "문의 취소" });
+  fireEvent.click(button);
+  fireEvent.click(button);
+  await screen.findByText("취소된 문의");
+  expect(cancel).toHaveBeenCalledOnce();
+  expect(screen.queryByText("문의 취소")).toBeNull();
+  fake.rows[0].status = "received";
+  fireEvent.click(screen.getByText("내 문의 새로고침"));
+  await screen.findByText("수신 확인 완료 · 응답 대기");
+  expect(screen.queryByText("문의 취소")).toBeNull();
+});
+it("Refreshes a staff-receipt race without falsely reporting cancellation", async () => {
+  const fake = new FakeDemo();
+  fake.cancel = async () => {
+    fake.rows[0].status = "received";
+    throw new Error("담당자 수신으로 취소하지 못했어요.");
+  };
+  render(<DemoInboxPage repository={fake} />);
+  fireEvent.click(await screen.findByText("문의 취소"));
+  await screen.findByText("수신 확인 완료 · 응답 대기");
+  await screen.findByText("담당자 수신으로 취소하지 못했어요.");
+  expect(screen.queryByText("취소된 문의")).toBeNull();
+});
+it("Displays the response expiry alongside its response time", async () => {
+  const fake = new FakeDemo();
+  fake.rows[0] = {
+    ...fake.rows[0],
+    status: "responded",
+    responded_at: "2026-10-11T06:00:00Z",
+    response_expires_at: "2099-10-11T06:10:00Z",
+  };
+  render(<DemoInboxPage repository={fake} />);
+  expect(await screen.findByText(/응답 유효 시각:/)).toBeTruthy();
+  expect(screen.queryByText("문의 취소")).toBeNull();
 });

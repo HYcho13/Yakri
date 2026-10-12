@@ -1,4 +1,4 @@
-import { withDeadline } from '../services/supabaseClient';
+import { withDeadline } from "../services/supabaseClient";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   createDemoRepository,
@@ -19,9 +19,10 @@ export function DemoInboxPage({ repository }: { repository?: DemoRepository }) {
     [password, setPassword] = useState("");
   const active = useRef(true),
     generation = useRef(0),
-    request = useRef(0);
+    request = useRef(0),
+    cancelling = useRef(false);
   const load = useCallback(async () => {
-    if (!repo) return;
+    if (!repo || cancelling.current) return;
     const version = generation.current,
       run = ++request.current;
     setBusy(true);
@@ -67,6 +68,7 @@ export function DemoInboxPage({ repository }: { repository?: DemoRepository }) {
     let timer: number | undefined;
     const unsubscribe = repo?.watchAuth(() => {
       generation.current++;
+      cancelling.current = false;
       setRows([]);
       setSignedIn(false);
       setPassword("");
@@ -108,18 +110,44 @@ export function DemoInboxPage({ repository }: { repository?: DemoRepository }) {
       }
     }
   }
+  async function cancel(id: string) {
+    if (!repo || busy || cancelling.current) return;
+    const version = generation.current;
+    cancelling.current = true;
+    request.current++;
+    setBusy(true);
+    setError("");
+    let failure = "";
+    try {
+      await withDeadline(repo.cancel(id));
+    } catch (caught) {
+      failure =
+        caught instanceof Error
+          ? caught.message
+          : "취소 결과를 확인하지 못했어요.";
+    }
+    if (!active.current || version !== generation.current) return;
+    cancelling.current = false;
+    await load();
+    if (active.current && version === generation.current && failure)
+      setError(failure);
+  }
   return (
     <main className="portalPage inboxPage contentWidth">
       <section className="portalState">
         <p className="eyebrow">MY INQUIRIES</p>
         <h1>내 문의</h1>
-        <a className="smallButton" href="#/pharmacy-workspace">약국 담당자 문의함 열기</a>
+        <a className="smallButton" href="#/pharmacy-workspace">
+          약국 담당자 문의함 열기
+        </a>
         <p>
           앱과 같은 계정으로 로그인해 본인이 보낸 문의와 담당자의 응답을
           확인하세요.
         </p>
         <p>약국으로 들어온 문의는 담당자 문의함에서 확인합니다.</p>
-        {busy && !signedIn && <p role="status">로그인 상태와 문의를 확인하고 있어요…</p>}
+        {busy && !signedIn && (
+          <p role="status">로그인 상태와 문의를 확인하고 있어요…</p>
+        )}
         {!repo && <p role="alert">서버 연결 설정이 필요합니다.</p>}
         {!signedIn && repo && !busy && (
           <form
@@ -149,7 +177,11 @@ export function DemoInboxPage({ repository }: { repository?: DemoRepository }) {
                 required
               />
             </label>
-            <button className="button primaryButton" disabled={busy} type="submit">
+            <button
+              className="button primaryButton"
+              disabled={busy}
+              type="submit"
+            >
               내 문의 로그인
             </button>
           </form>
@@ -157,7 +189,11 @@ export function DemoInboxPage({ repository }: { repository?: DemoRepository }) {
         {error && <p role="alert">{error}</p>}
         {signedIn && (
           <>
-            <button className="smallButton" disabled={busy} onClick={() => void load()}>
+            <button
+              className="smallButton"
+              disabled={busy}
+              onClick={() => void load()}
+            >
               내 문의 새로고침
             </button>
             {!busy && !error && !rows.length && (
@@ -219,11 +255,31 @@ export function DemoInboxPage({ repository }: { repository?: DemoRepository }) {
                         {new Date(row.responded_at).toLocaleString("ko-KR")}
                       </p>
                     )}
+                    {row.response_expires_at && (
+                      <p>
+                        응답 유효 시각:{" "}
+                        {new Date(row.response_expires_at).toLocaleString(
+                          "ko-KR",
+                        )}
+                      </p>
+                    )}
                     <p>
                       접수: {new Date(row.created_at).toLocaleString("ko-KR")}
                     </p>
                     <small>문의 번호: {row.id}</small>
                     <div className="inquiryOwnerActions">
+                      {row.status === "queued" && !expired && (
+                        <button
+                          className="smallButton"
+                          disabled={busy}
+                          onClick={() => void cancel(row.id)}
+                        >
+                          문의 취소
+                        </button>
+                      )}
+                      {row.status === "received" && !expired && (
+                        <p>담당자가 수신한 문의는 취소할 수 없어요.</p>
+                      )}
                       {waiting && !expired && (
                         <p>
                           기다리기 어려우면 약국에 전화로 직접 확인해 주세요.

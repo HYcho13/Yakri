@@ -1,18 +1,93 @@
 // @vitest-environment jsdom
-import { cleanup,fireEvent,render,screen,within } from '@testing-library/react';
-import { afterEach,expect,it,vi } from 'vitest';
-import { ProjectClaimsPanel } from './ProjectClaimsPanel';
-import type { ProjectPharmacyRepository } from '../patient/projectPharmacyRepository';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { ProjectClaimsPanel } from "./ProjectClaimsPanel";
+import type { ProjectPharmacyRepository } from "../patient/projectPharmacyRepository";
 afterEach(cleanup);
-it('changing application clears the previous review confirmation',async()=>{
- const repo={claims:async()=>[{id:'one',pharmacy_name:'첫 약국',pharmacy_id:null,address:'첫 주소'},{id:'two',pharmacy_name:'두번째 약국',pharmacy_id:null,address:'둘 주소'}],connect:vi.fn(async()=>{}),list:async()=>[],send:vi.fn(),fetch:vi.fn()} satisfies ProjectPharmacyRepository;
- render(<ProjectClaimsPanel repository={repo}/>);await screen.findByText('첫 주소',{selector:'dd'});
- fireEvent.click(screen.getByRole('checkbox'));expect((screen.getByRole('button',{name:'검토 완료 · 승인'}) as HTMLButtonElement).disabled).toBe(false);
- fireEvent.click(within(screen.getByRole('region',{name:'계정 연결 신청 목록'})).getByRole('button',{name:/두번째 약국/}));
- expect(screen.getByText('둘 주소',{selector:'dd'})).toBeTruthy();expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(false);expect((screen.getByRole('button',{name:'검토 완료 · 승인'}) as HTMLButtonElement).disabled).toBe(true);expect(repo.connect).not.toHaveBeenCalled();
+it("changing application clears the previous review confirmation", async () => {
+  const repo = {
+    claims: async () => [
+      {
+        id: "one",
+        pharmacy_name: "첫 약국",
+        pharmacy_id: null,
+        address: "첫 주소",
+      },
+      {
+        id: "two",
+        pharmacy_name: "두번째 약국",
+        pharmacy_id: null,
+        address: "둘 주소",
+      },
+    ],
+    connect: vi.fn(async () => {}),
+    list: async () => [],
+    send: vi.fn(),
+    fetch: vi.fn(),
+    cancel: vi.fn(),
+  } satisfies ProjectPharmacyRepository;
+  render(<ProjectClaimsPanel repository={repo} />);
+  await screen.findByText("첫 주소", { selector: "dd" });
+  fireEvent.click(screen.getByRole("checkbox"));
+  expect(
+    (
+      screen.getByRole("button", {
+        name: "검토 완료 · 승인",
+      }) as HTMLButtonElement
+    ).disabled,
+  ).toBe(false);
+  fireEvent.click(
+    within(
+      screen.getByRole("region", { name: "계정 연결 신청 목록" }),
+    ).getByRole("button", { name: /두번째 약국/ }),
+  );
+  expect(screen.getByText("둘 주소", { selector: "dd" })).toBeTruthy();
+  expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(
+    false,
+  );
+  expect(
+    (
+      screen.getByRole("button", {
+        name: "검토 완료 · 승인",
+      }) as HTMLButtonElement
+    ).disabled,
+  ).toBe(true);
+  expect(repo.connect).not.toHaveBeenCalled();
 });
 
-it('legacy incomplete applications remain blocked until evidence is supplemented',async()=>{
- const repo={claims:async()=>[{id:'legacy',pharmacy_name:'기존 신청',pharmacy_id:null,proof_complete:false}],connect:vi.fn(async()=>{}),list:async()=>[],send:vi.fn(),fetch:vi.fn()} satisfies ProjectPharmacyRepository;
- render(<ProjectClaimsPanel repository={repo}/>);await screen.findByText('자료 보완 필요');expect((screen.getByRole('checkbox') as HTMLInputElement).disabled).toBe(true);expect((screen.getByRole('button',{name:'검토 완료 · 승인'}) as HTMLButtonElement).disabled).toBe(true);expect(repo.connect).not.toHaveBeenCalled();
+it("legacy incomplete applications remain blocked until evidence is supplemented", async () => {
+  const repo = {
+    claims: async () => [
+      {
+        id: "legacy",
+        pharmacy_name: "기존 신청",
+        pharmacy_id: null,
+        proof_complete: false,
+      },
+    ],
+    connect: vi.fn(async () => {}),
+    list: async () => [],
+    send: vi.fn(),
+    fetch: vi.fn(),
+    cancel: vi.fn(),
+  } satisfies ProjectPharmacyRepository;
+  render(<ProjectClaimsPanel repository={repo} />);
+  await screen.findByText("자료 보완 필요");
+  expect((screen.getByRole("checkbox") as HTMLInputElement).disabled).toBe(
+    true,
+  );
+  expect(
+    (
+      screen.getByRole("button", {
+        name: "검토 완료 · 승인",
+      }) as HTMLButtonElement
+    ).disabled,
+  ).toBe(true);
+  expect(repo.connect).not.toHaveBeenCalled();
 });

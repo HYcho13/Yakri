@@ -334,9 +334,18 @@ export function StaffWorkspacePage({
           <div className="demoInboxList">
             {visibleRows.map((row) => {
               const enabled =
-                row.status !== "cancelled" &&
+                (row.status === "queued" || row.status === "received") &&
                 Date.parse(row.expires_at) > Date.now();
-              const draft = drafts[row.id] ?? {};
+              // Completed records always show the saved response, never a local draft.
+              const draft: Record<number, ResponseStatus> =
+                row.status === "responded"
+                  ? Object.fromEntries(
+                      row.medicine_items.map((_, i) => [
+                        i,
+                        row.response_items?.[i]?.status as ResponseStatus,
+                      ]),
+                    )
+                  : (drafts[row.id] ?? {});
               const complete =
                 row.medicine_items.length > 0 &&
                 row.medicine_items.every((_, i) => !!draft[i]);
@@ -394,9 +403,9 @@ export function StaffWorkspacePage({
                     </fieldset>
                   ))}
                   <p className="staffSelectionCount">
-                    {row.medicine_items.filter((_, i) => !!draft[i]).length}/
-                    {row.medicine_items.length}개 품목 상태 선택 · 전체 선택 후
-                    전송
+                    {row.status === "responded"
+                      ? `저장된 응답 ${row.medicine_items.filter((_, i) => !!draft[i]).length}/${row.medicine_items.length}개 · 응답 완료`
+                      : `${row.medicine_items.filter((_, i) => !!draft[i]).length}/${row.medicine_items.length}개 품목 상태 선택 · 전체 선택 후 전송`}
                   </p>
                   {row.status === "queued" && enabled && (
                     <button

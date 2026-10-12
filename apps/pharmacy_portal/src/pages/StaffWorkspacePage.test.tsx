@@ -257,7 +257,9 @@ it("Proof requires separate consent, clears raw number, and remains pending with
       files: [new File(["mock"], "affiliation.png", { type: "image/png" })],
     },
   });
-  fireEvent.change(screen.getByLabelText('연락처'),{target:{value:'01000000000'}});
+  fireEvent.change(screen.getByLabelText("연락처"), {
+    target: { value: "01000000000" },
+  });
   fireEvent.click(screen.getByLabelText(/이름·연락처/));
   fireEvent.submit(button.closest("form")!);
   await screen.findByText("약국 담당자 신청 검토 중");
@@ -359,4 +361,37 @@ it("A rapid double submit sends one manually selected all-item response", async 
   fireEvent.click(send);
   await waitFor(() => expect(respond).toHaveBeenCalledOnce());
   expect(fake.sent).toEqual(["available", "checking"]);
+});
+
+it("Restores persisted response choices and keeps completed inquiries read-only after refresh", async () => {
+  const fake = new FakeStaff();
+  fake.row = {
+    ...fake.row,
+    status: "responded",
+    response_items: [
+      { displayName: "약 A", status: "available" },
+      { displayName: "약 B", status: "checking" },
+    ],
+  };
+  render(<StaffWorkspacePage repository={fake} />);
+  const a = await screen.findByRole("group", { name: "약 A 상태" });
+  expect(
+    within(a)
+      .getByRole("button", { name: "확인됨" })
+      .getAttribute("aria-pressed"),
+  ).toBe("true");
+  expect(
+    (within(a).getByRole("button", { name: "확인됨" }) as HTMLButtonElement)
+      .disabled,
+  ).toBe(true);
+  expect(screen.getByText("저장된 응답 2/2개 · 응답 완료")).toBeTruthy();
+  expect(screen.queryByText("사용자에게 응답 보내기")).toBeNull();
+  fireEvent.click(screen.getByText("문의함 새로고침"));
+  await waitFor(() =>
+    expect(
+      within(screen.getByRole("group", { name: "약 B 상태" }))
+        .getByRole("button", { name: "추가 확인 필요" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true"),
+  );
 });
