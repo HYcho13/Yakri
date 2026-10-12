@@ -143,9 +143,9 @@
 .introScrollLink span { font-size: 24px; font-weight: 400; transition: transform 250ms ease; }
 .introScrollLink:hover span { transform: translateY(5px); }
 
-.introProblem { min-height: 730px; padding-block: 70px 110px; background: var(--intro-dark); color: #f5fbf8; }
+.introProblem { min-height: 640px; padding-block: 70px 96px; background: var(--intro-dark); color: #f5fbf8; }
 .introProblem .introSectionMeta { padding-bottom: 24px; border-bottom: 1px solid rgba(245, 251, 248, .32); }
-.introProblemGrid { display: grid; grid-template-columns: 1.1fr .9fr; gap: clamp(48px, 8vw, 140px); align-items: end; margin-top: clamp(94px, 15vw, 220px); }
+.introProblemGrid { display: grid; grid-template-columns: 1.1fr .9fr; gap: clamp(40px, 6vw, 96px); align-items: start; margin-top: clamp(48px, 6vw, 96px); }
 .introProblem h2, .introProcess h2, .introPrinciples h2, .introFinal h2 {
   font-size: clamp(58px, 7vw, 112px);
   font-weight: 850;
@@ -153,6 +153,7 @@
   letter-spacing: -.075em;
   word-break: keep-all;
 }
+.introProblem h2 { font-size: clamp(48px, 6vw, 96px); }
 .introProblem h2 em { color: #91e4c5; }
 .introProblemList { border-top: 1px solid rgba(245, 251, 248, .45); }
 .introProblemItem { display: grid; grid-template-columns: 42px 1fr; gap: 18px; padding: 25px 0; border-bottom: 1px solid rgba(245, 251, 248, .45); }
@@ -220,7 +221,7 @@
 .introExperience .introPrinciplesGrid > div,
 .introExperience .introFinal h2,
 .introExperience .introFinal > p {
-  transition: opacity 850ms cubic-bezier(.16, 1, .3, 1), transform 850ms cubic-bezier(.16, 1, .3, 1), clip-path 850ms cubic-bezier(.16, 1, .3, 1);
+  transition: opacity 1150ms cubic-bezier(.16, 1, .3, 1), transform 1150ms cubic-bezier(.16, 1, .3, 1), clip-path 1150ms cubic-bezier(.16, 1, .3, 1);
 }
 .introExperience .scrollReveal[data-reveal="pending"] .introSectionMeta,
 .introExperience .introProblem[data-reveal="pending"] h2,
@@ -244,7 +245,7 @@
 }
 .introExperience .scrollReveal h2 { transition-delay: 100ms; }
 .introExperience .introRevealItem {
-  transition: opacity 700ms cubic-bezier(.16, 1, .3, 1), transform 700ms cubic-bezier(.16, 1, .3, 1), padding 350ms cubic-bezier(.16, 1, .3, 1), background-color 350ms ease, color 250ms ease;
+  transition: opacity 1000ms cubic-bezier(.16, 1, .3, 1), transform 1000ms cubic-bezier(.16, 1, .3, 1), padding 350ms cubic-bezier(.16, 1, .3, 1), background-color 350ms ease, color 250ms ease;
 }
 .introExperience .introRevealItem[data-reveal="pending"] { opacity: 0; transform: translate3d(0, 36px, 0); }
 .introExperience .introRevealItem[data-reveal="visible"] { opacity: 1; transform: translate3d(0, 0, 0); }
@@ -256,6 +257,7 @@
   .introTitleOffset { margin-left: 7vw; }
   .introProblemGrid, .introPrinciplesGrid { grid-template-columns: 1fr; gap: 72px; margin-top: 115px; }
   .introProblem { min-height: 0; }
+  .introProblemGrid { margin-top: 64px; gap: 40px; }
   .introProcessHeading { align-items: start; flex-direction: column; margin-block: 110px 75px; }
   .introProcessHeading p { width: min(430px, 100%); }
   .introProcessList li { grid-template-columns: 50px 1fr 1fr 28px; gap: 16px; }

@@ -1,3 +1,5 @@
+import 'package:yakri_patient/ui/core/theme/yakri_typography.dart';
+
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -43,7 +45,7 @@ class YakriAppBar extends AppBar {
          surfaceTintColor: Colors.transparent,
          titleTextStyle: TextStyle(
            color: context.palette.textPrimary,
-           fontFamily: 'Pretendard',
+           fontFamily: YakriTypography.primaryFamily,
            fontSize: 18,
            fontWeight: FontWeight.w800,
            letterSpacing: -0.5,

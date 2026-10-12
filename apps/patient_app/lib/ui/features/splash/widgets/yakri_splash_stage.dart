@@ -1,3 +1,4 @@
+import 'package:yakri_patient/ui/core/theme/yakri_typography.dart';
 import 'package:yakri_patient/ui/core/localization/yakri_localization.dart';
 
 import 'dart:math' as math;
@@ -90,7 +91,7 @@ class YakriSplashStage extends StatelessWidget {
                                   context.l10n.appName,
                                   key: const Key('splash-wordmark'),
                                   style: TextStyle(
-                                    fontFamily: 'Pretendard',
+                                    fontFamily: YakriTypography.primaryFamily,
                                     color: palette.textPrimary,
                                     fontSize: YakriSplashStyle.wordSize,
                                     fontWeight: FontWeight.w800,

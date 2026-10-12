@@ -43,7 +43,9 @@ Future<void> mountSignup(
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('auth-mode-link')));
   await tester.pumpAndSettle();
-  final controller = tester.widget<ListView>(find.byKey(const Key('auth-scroll'))).controller!;
+  final controller = tester
+      .widget<SingleChildScrollView>(find.byKey(const Key('auth-scroll')))
+      .controller!;
   controller.jumpTo(0);
   await tester.pumpAndSettle();
 }
@@ -65,7 +67,9 @@ void main() {
         findsOneWidget,
       );
       expect(compactOpacity(tester).opacity, 0);
-      final controller = tester.widget<ListView>(find.byKey(const Key('auth-scroll'))).controller!;
+      final controller = tester
+          .widget<SingleChildScrollView>(find.byKey(const Key('auth-scroll')))
+          .controller!;
       controller.jumpTo(100);
       await tester.pump();
       expect(compactOpacity(tester).opacity, 1);
@@ -98,7 +102,9 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       await mountSignup(tester, dark: dark, scale: 2);
-      final controller = tester.widget<ListView>(find.byKey(const Key('auth-scroll'))).controller!;
+      final controller = tester
+          .widget<SingleChildScrollView>(find.byKey(const Key('auth-scroll')))
+          .controller!;
       controller.jumpTo(120);
       await tester.pumpAndSettle();
       expect(compactOpacity(tester).opacity, 1);
@@ -117,7 +123,9 @@ void main() {
 
   testWidgets('Reduced motion removes the brand transition duration', (tester) async {
     await mountSignup(tester, reduced: true);
-    final controller = tester.widget<ListView>(find.byKey(const Key('auth-scroll'))).controller!;
+    final controller = tester
+        .widget<SingleChildScrollView>(find.byKey(const Key('auth-scroll')))
+        .controller!;
     controller.jumpTo(100);
     await tester.pumpAndSettle();
     expect(compactOpacity(tester).opacity, 1);

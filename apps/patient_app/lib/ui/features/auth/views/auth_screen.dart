@@ -5,6 +5,7 @@ import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:yakri_patient/ui/core/theme/yakri_auth_style.dart';
 import 'package:flutter/rendering.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_brand_lockup.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_expandable_panel.dart';
@@ -300,246 +301,264 @@ class _AuthScreenState extends State<AuthScreen> {
             ),
             Expanded(
               child: AdaptiveBody(
-                maxWidth: 480,
-                child: ListView(
-                  key: const Key('auth-scroll'),
-                  controller: _scrollController,
-                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 36),
-                  children: [
-                    TweenAnimationBuilder<double>(
-                      tween: Tween(
-                        begin: isSignUp || canPop ? 28 : 56,
-                        end: isSignUp || canPop ? 28 : 56,
-                      ),
-                      duration: MediaQuery.disableAnimationsOf(context)
-                          ? Duration.zero
-                          : YakriMotion.contentSwap,
-                      curve: const Cubic(.16, 1, .3, 1),
-                      builder: (_, height, _) => SizedBox(height: height),
+                maxWidth: YakriAuthStyle.maxFormWidth,
+                child: LayoutBuilder(
+                  builder: (context, constraints) => SingleChildScrollView(
+                    key: const Key('auth-scroll'),
+                    controller: _scrollController,
+                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: YakriAuthStyle.horizontalInset,
+                      vertical: YakriAuthStyle.verticalInset,
                     ),
-                    _AuthHeading(isSignUp: isSignUp, brandAnchor: _brandAnchor),
-                    const SizedBox(height: 20),
-                    if (widget.repository is StaffAccountProvider) ...[
-                      Wrap(
-                        spacing: 12,
-                        children: [
-                          ChoiceChip(
-                            label: const Text('일반 사용자'),
-                            selected: !_staffMode,
-                            onSelected: _viewModel.isSubmitting || _preparingStaffSignup
-                                ? null
-                                : (_) => setState(() {
-                                    _staffMode = false;
-                                    _businessVerifiedUntil = null;
-                                  }),
-                          ),
-                          ChoiceChip(
-                            label: const Text('약국 담당자'),
-                            selected: _staffMode,
-                            onSelected: _viewModel.isSubmitting || _preparingStaffSignup
-                                ? null
-                                : (_) => setState(() {
-                                    _staffMode = true;
-                                    _businessVerifiedUntil = null;
-                                  }),
-                          ),
-                        ],
-                      ),
-                      if (_staffMode)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 12),
-                          child: Text('로그인 후 약국 정보와 면허·등록 증빙을 제출해 주세요. 승인 상태는 서버에서 확인합니다.'),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: (constraints.maxHeight - YakriAuthStyle.verticalInset * 2).clamp(
+                          0,
+                          double.infinity,
                         ),
-                    ],
-                    const SizedBox(height: 20),
-                    if (!widget.repository.isConfigured) ...[
-                      const _ConfigurationNotice(),
-                      const SizedBox(height: 22),
-                    ],
-                    AutofillGroup(
+                      ),
                       child: Column(
-                        key: const Key('auth-form'),
                         crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisAlignment: isSignUp
+                            ? MainAxisAlignment.start
+                            : MainAxisAlignment.center,
                         children: [
-                          const _FieldLabel('이메일'),
-                          const SizedBox(height: 8),
-                          TextField(
-                            key: const Key('auth-email-field'),
-                            controller: _emailController,
-                            onChanged: (_) => setState(() => _businessVerifiedUntil = null),
-                            enabled: !_viewModel.isSubmitting && !_preparingStaffSignup,
-                            keyboardType: TextInputType.emailAddress,
-                            textInputAction: TextInputAction.next,
-                            autofillHints: const [AutofillHints.email],
-                            decoration: InputDecoration(
-                              hintText: '이메일 주소',
-                              errorText: _viewModel.emailError,
+                          _AuthHeading(isSignUp: isSignUp, brandAnchor: _brandAnchor),
+                          const SizedBox(height: 20),
+                          if (widget.repository is StaffAccountProvider) ...[
+                            Wrap(
+                              spacing: 12,
+                              children: [
+                                ChoiceChip(
+                                  label: const Text('일반 사용자'),
+                                  selected: !_staffMode,
+                                  onSelected: _viewModel.isSubmitting || _preparingStaffSignup
+                                      ? null
+                                      : (_) => setState(() {
+                                          _staffMode = false;
+                                          _businessVerifiedUntil = null;
+                                        }),
+                                ),
+                                ChoiceChip(
+                                  label: const Text('약국 담당자'),
+                                  selected: _staffMode,
+                                  onSelected: _viewModel.isSubmitting || _preparingStaffSignup
+                                      ? null
+                                      : (_) => setState(() {
+                                          _staffMode = true;
+                                          _businessVerifiedUntil = null;
+                                        }),
+                                ),
+                              ],
                             ),
-                          ),
-                          const SizedBox(height: 24),
-                          const _FieldLabel('비밀번호'),
-                          const SizedBox(height: 8),
-                          TextField(
-                            key: const Key('auth-password-field'),
-                            controller: _passwordController,
-                            enabled: !_viewModel.isSubmitting && !_preparingStaffSignup,
-                            obscureText: _obscurePassword,
-                            textInputAction: isSignUp ? TextInputAction.next : TextInputAction.done,
-                            autofillHints: isSignUp
-                                ? const [AutofillHints.newPassword]
-                                : const [AutofillHints.password],
-                            decoration: InputDecoration(
-                              hintText: isSignUp ? '8자 이상 입력' : '비밀번호',
-                              errorText: _viewModel.passwordError,
-                              suffixIcon: IconButton(
-                                tooltip: _obscurePassword ? '비밀번호 보기' : '비밀번호 숨기기',
-                                onPressed: YakriButtonHaptics.tap(
-                                  () => setState(() => _obscurePassword = !_obscurePassword),
-                                ),
-                                icon: Icon(
-                                  _obscurePassword ? LucideIcons.eye : LucideIcons.eyeOff,
-                                  size: 20,
-                                ),
+                            if (_staffMode)
+                              const Padding(
+                                padding: EdgeInsets.only(top: 12),
+                                child: Text('로그인 후 약국 정보와 면허·등록 증빙을 제출해 주세요. 승인 상태는 서버에서 확인합니다.'),
                               ),
-                            ),
-                          ),
-                          YakriExpandablePanel(
-                            key: const Key('auth-sign-up-panel'),
-                            expanded: isSignUp,
+                          ],
+                          const SizedBox(height: 20),
+                          if (!widget.repository.isConfigured) ...[
+                            const _ConfigurationNotice(),
+                            const SizedBox(height: 22),
+                          ],
+                          AutofillGroup(
                             child: Column(
+                              key: const Key('auth-form'),
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                if (_staffMode) ...[
-                                  const SizedBox(height: 24),
-                                  StaffBusinessVerification(
-                                    key: ValueKey('signup-business-$isSignUp'),
-                                    repository: staffRepository is StaffBusinessVerifier
-                                        ? staffRepository as StaffBusinessVerifier
-                                        : null,
-                                    email: _emailController.text,
-                                    onChanged: (expires, name, address, number) {
-                                      if (mounted) setState(() => _businessVerifiedUntil = expires);
-                                    },
-                                  ),
-                                ],
-                                const SizedBox(height: 24),
-                                const _FieldLabel('비밀번호 확인'),
+                                const _FieldLabel('이메일'),
                                 const SizedBox(height: 8),
                                 TextField(
-                                  key: const Key('auth-password-confirmation-field'),
-                                  controller: _confirmationController,
+                                  key: const Key('auth-email-field'),
+                                  controller: _emailController,
+                                  onChanged: (_) => setState(() => _businessVerifiedUntil = null),
                                   enabled: !_viewModel.isSubmitting && !_preparingStaffSignup,
-                                  obscureText: _obscurePassword,
-                                  textInputAction: TextInputAction.done,
-                                  autofillHints: const [AutofillHints.newPassword],
+                                  keyboardType: TextInputType.emailAddress,
+                                  textInputAction: TextInputAction.next,
+                                  autofillHints: const [AutofillHints.email],
                                   decoration: InputDecoration(
-                                    hintText: '비밀번호 다시 입력',
-                                    errorText: _viewModel.passwordConfirmationError,
+                                    hintText: '이메일 주소',
+                                    errorText: _viewModel.emailError,
                                   ),
                                 ),
-                                const SizedBox(height: 26),
-                                Container(
-                                  key: const Key('sign-up-extra-fields'),
-                                  padding: const EdgeInsets.symmetric(vertical: 4),
-                                  decoration: BoxDecoration(
-                                    border: Border(
-                                      top: BorderSide(color: context.palette.border),
-                                      bottom: BorderSide(color: context.palette.border),
+                                const SizedBox(height: 24),
+                                const _FieldLabel('비밀번호'),
+                                const SizedBox(height: 8),
+                                TextField(
+                                  key: const Key('auth-password-field'),
+                                  controller: _passwordController,
+                                  enabled: !_viewModel.isSubmitting && !_preparingStaffSignup,
+                                  obscureText: _obscurePassword,
+                                  textInputAction: isSignUp
+                                      ? TextInputAction.next
+                                      : TextInputAction.done,
+                                  autofillHints: isSignUp
+                                      ? const [AutofillHints.newPassword]
+                                      : const [AutofillHints.password],
+                                  decoration: InputDecoration(
+                                    hintText: isSignUp ? '8자 이상 입력' : '비밀번호',
+                                    errorText: _viewModel.passwordError,
+                                    suffixIcon: IconButton(
+                                      tooltip: _obscurePassword ? '비밀번호 보기' : '비밀번호 숨기기',
+                                      onPressed: YakriButtonHaptics.tap(
+                                        () => setState(() => _obscurePassword = !_obscurePassword),
+                                      ),
+                                      icon: Icon(
+                                        _obscurePassword ? LucideIcons.eye : LucideIcons.eyeOff,
+                                        size: 20,
+                                      ),
                                     ),
                                   ),
+                                ),
+                                YakriExpandablePanel(
+                                  key: const Key('auth-sign-up-panel'),
+                                  expanded: isSignUp,
                                   child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
                                     children: [
-                                      _AgreementTile(
-                                        key: const Key('service-terms-checkbox'),
-                                        value: _acceptedServiceTerms,
-                                        label: '[필수] 서비스 이용약관',
-                                        onChanged: (value) =>
-                                            setState(() => _acceptedServiceTerms = value),
-                                        onOpen: () => _showPolicy(LegalDocument.terms),
+                                      if (_staffMode) ...[
+                                        const SizedBox(height: 24),
+                                        StaffBusinessVerification(
+                                          key: ValueKey('signup-business-$isSignUp'),
+                                          repository: staffRepository is StaffBusinessVerifier
+                                              ? staffRepository as StaffBusinessVerifier
+                                              : null,
+                                          email: _emailController.text,
+                                          onChanged: (expires, name, address, number) {
+                                            if (mounted) {
+                                              setState(() => _businessVerifiedUntil = expires);
+                                            }
+                                          },
+                                        ),
+                                      ],
+                                      const SizedBox(height: 24),
+                                      const _FieldLabel('비밀번호 확인'),
+                                      const SizedBox(height: 8),
+                                      TextField(
+                                        key: const Key('auth-password-confirmation-field'),
+                                        controller: _confirmationController,
+                                        enabled: !_viewModel.isSubmitting && !_preparingStaffSignup,
+                                        obscureText: _obscurePassword,
+                                        textInputAction: TextInputAction.done,
+                                        autofillHints: const [AutofillHints.newPassword],
+                                        decoration: InputDecoration(
+                                          hintText: '비밀번호 다시 입력',
+                                          errorText: _viewModel.passwordConfirmationError,
+                                        ),
                                       ),
-                                      _AgreementTile(
-                                        key: const Key('privacy-policy-checkbox'),
-                                        value: _acceptedPrivacyPolicy,
-                                        label: '[필수] 개인정보 처리방침',
-                                        onChanged: (value) =>
-                                            setState(() => _acceptedPrivacyPolicy = value),
-                                        onOpen: () => _showPolicy(LegalDocument.privacy),
+                                      const SizedBox(height: 26),
+                                      Container(
+                                        key: const Key('sign-up-extra-fields'),
+                                        padding: const EdgeInsets.symmetric(vertical: 4),
+                                        decoration: BoxDecoration(
+                                          border: Border(
+                                            top: BorderSide(color: context.palette.border),
+                                            bottom: BorderSide(color: context.palette.border),
+                                          ),
+                                        ),
+                                        child: Column(
+                                          children: [
+                                            _AgreementTile(
+                                              key: const Key('service-terms-checkbox'),
+                                              value: _acceptedServiceTerms,
+                                              label: '[필수] 서비스 이용약관',
+                                              onChanged: (value) =>
+                                                  setState(() => _acceptedServiceTerms = value),
+                                              onOpen: () => _showPolicy(LegalDocument.terms),
+                                            ),
+                                            _AgreementTile(
+                                              key: const Key('privacy-policy-checkbox'),
+                                              value: _acceptedPrivacyPolicy,
+                                              label: '[필수] 개인정보 처리방침',
+                                              onChanged: (value) =>
+                                                  setState(() => _acceptedPrivacyPolicy = value),
+                                              onOpen: () => _showPolicy(LegalDocument.privacy),
+                                            ),
+                                          ],
+                                        ),
                                       ),
+                                      if (_viewModel.termsError != null) ...[
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          _viewModel.termsError!,
+                                          style: TextStyle(
+                                            color: Theme.of(context).colorScheme.error,
+                                          ),
+                                        ),
+                                      ],
                                     ],
                                   ),
                                 ),
-                                if (_viewModel.termsError != null) ...[
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    _viewModel.termsError!,
-                                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                                if (_viewModel.errorMessage != null) ...[
+                                  const SizedBox(height: 18),
+                                  Semantics(
+                                    liveRegion: true,
+                                    child: Text(
+                                      _viewModel.errorMessage!,
+                                      style: TextStyle(color: Theme.of(context).colorScheme.error),
+                                    ),
                                   ),
                                 ],
+                                const SizedBox(height: 32),
+                                FilledButton(
+                                  key: const Key('auth-submit-button'),
+                                  onPressed: YakriButtonHaptics.tap(
+                                    _viewModel.isSubmitting ||
+                                            _preparingStaffSignup ||
+                                            !businessReady
+                                        ? null
+                                        : _submit,
+                                  ),
+                                  child: _viewModel.isSubmitting
+                                      ? SizedBox.square(
+                                          dimension: 22,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2.5,
+                                            color: context.palette.onFillStrong,
+                                          ),
+                                        )
+                                      : Text(
+                                          _viewModel.hasPendingAgreement
+                                              ? '약관 동의 저장 다시 시도'
+                                              : isSignUp
+                                              ? (_staffMode ? '약국 담당자 가입 신청' : '계정 만들기')
+                                              : '로그인',
+                                        ),
+                                ),
                               ],
                             ),
                           ),
-                          if (_viewModel.errorMessage != null) ...[
-                            const SizedBox(height: 18),
-                            Semantics(
-                              liveRegion: true,
-                              child: Text(
-                                _viewModel.errorMessage!,
-                                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                          const SizedBox(height: 22),
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 4,
+                            children: [
+                              Text(
+                                isSignUp
+                                    ? '이미 계정이 있나요?'
+                                    : '${YakriBrandLockup.appNameOf(context)}가 처음이신가요?',
+                                style: TextStyle(color: context.palette.textSecondary),
                               ),
-                            ),
-                          ],
-                          const SizedBox(height: 32),
-                          FilledButton(
-                            key: const Key('auth-submit-button'),
-                            onPressed: YakriButtonHaptics.tap(
-                              _viewModel.isSubmitting || _preparingStaffSignup || !businessReady
-                                  ? null
-                                  : _submit,
-                            ),
-                            child: _viewModel.isSubmitting
-                                ? SizedBox.square(
-                                    dimension: 22,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2.5,
-                                      color: context.palette.onFillStrong,
-                                    ),
-                                  )
-                                : Text(
-                                    _viewModel.hasPendingAgreement
-                                        ? '약관 동의 저장 다시 시도'
-                                        : isSignUp
-                                        ? (_staffMode ? '약국 담당자 가입 신청' : '계정 만들기')
-                                        : '로그인',
-                                  ),
+                              TextButton(
+                                key: const Key('auth-mode-link'),
+                                onPressed: YakriButtonHaptics.tap(
+                                  _viewModel.isSubmitting
+                                      ? null
+                                      : () => _changeMode(
+                                          isSignUp ? AuthMode.signIn : AuthMode.signUp,
+                                        ),
+                                ),
+                                child: Text(isSignUp ? '로그인' : '회원가입'),
+                              ),
+                            ],
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 22),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 4,
-                      children: [
-                        Text(
-                          isSignUp
-                              ? '이미 계정이 있나요?'
-                              : '${YakriBrandLockup.appNameOf(context)}가 처음이신가요?',
-                          style: TextStyle(color: context.palette.textSecondary),
-                        ),
-                        TextButton(
-                          key: const Key('auth-mode-link'),
-                          onPressed: YakriButtonHaptics.tap(
-                            _viewModel.isSubmitting
-                                ? null
-                                : () => _changeMode(isSignUp ? AuthMode.signIn : AuthMode.signUp),
-                          ),
-                          child: Text(isSignUp ? '로그인' : '회원가입'),
-                        ),
-                      ],
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -562,10 +581,14 @@ class _AuthHeading extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Align(
-          alignment: Alignment.centerLeft,
-          child: YakriBrandLockup(key: brandAnchor, iconKey: const Key('auth-brand-icon')),
+          alignment: isSignUp ? Alignment.centerLeft : Alignment.center,
+          child: YakriBrandLockup(
+            key: brandAnchor,
+            iconKey: const Key('auth-brand-icon'),
+            hero: !isSignUp,
+          ),
         ),
-        const SizedBox(height: 40),
+        SizedBox(height: isSignUp ? 40 : YakriAuthStyle.heroHeadingGap),
         if (MediaQuery.disableAnimationsOf(context))
           _AuthModeCopy(isSignUp: isSignUp)
         else
