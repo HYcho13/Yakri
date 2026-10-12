@@ -5,6 +5,15 @@ set local search_path = public, extensions;
 
 select plan(35);
 
+-- This suite creates inquiries using two catalog products. Keep the fixture
+-- aligned with the production active-code/name validation; all rows roll back.
+insert into public.medicines (
+  product_code, display_name, ingredient_code, dosage_form, strength,
+  data_source, data_source_version
+) values
+  ('TEST-001', '테스트정 500mg', 'ING-001', '정제', '500mg', 'pgTAP fixture', '2026-10-10'),
+  ('TEST-002', '테스트시럽', null, '시럽', '5mg/mL', 'pgTAP fixture', '2026-10-10');
+
 select has_table('public', 'pharmacies', 'pharmacies table exists');
 select has_table('public', 'pharmacy_members', 'pharmacy_members table exists');
 select has_table('public', 'inquiries', 'inquiries table exists');
