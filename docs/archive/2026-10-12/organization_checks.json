@@ -1,0 +1,97 @@
+{
+  "date": "2026-10-12",
+  "scope": [
+    "AI_HANDOFF.md",
+    "ARCHITECTURE.md",
+    "TODO_PROFESSOR_FEEDBACK.md",
+    "RELEASE_CHECKLIST.md",
+    "TECHNICAL_FEATURES.md",
+    "reports/PROFESSOR_FEEDBACK_ACTION_REPORT.md"
+  ],
+  "legal_modified_by_this_script": false,
+  "snapshots": [
+    {
+      "source": "docs/AI_HANDOFF.md",
+      "archive": "docs/archive/2026-10-12/AI_HANDOFF.md",
+      "original_sha256": "a01cbb8936fb941e31ff5eed988c4d63c8b360f01e3def5dc8e907c937af5217",
+      "original_lines": 226
+    },
+    {
+      "source": "docs/ARCHITECTURE.md",
+      "archive": "docs/archive/2026-10-12/ARCHITECTURE.md",
+      "original_sha256": "79c223f046668199004864d3757cb6f669ca9b922d42afd690c29f256c838e6f",
+      "original_lines": 305
+    },
+    {
+      "source": "docs/TODO_PROFESSOR_FEEDBACK.md",
+      "archive": "docs/archive/2026-10-12/TODO_PROFESSOR_FEEDBACK.md",
+      "original_sha256": "d56e9300ad3451b4f9788262fcfc5e573dae17a4713b35dbcd525df873168e97",
+      "original_lines": 127
+    },
+    {
+      "source": "docs/RELEASE_CHECKLIST.md",
+      "archive": "docs/archive/2026-10-12/RELEASE_CHECKLIST.md",
+      "original_sha256": "8c34a0651e5b57bce1d8c728d7a0d1d0182dde99836a05ad67d898eb1a890622",
+      "original_lines": 219
+    },
+    {
+      "source": "docs/TECHNICAL_FEATURES.md",
+      "archive": "docs/archive/2026-10-12/TECHNICAL_FEATURES.md",
+      "original_sha256": "62933e67676855aa6a5610c7aa1513e8daeea419a51b44605646787dec188a84",
+      "original_lines": 60
+    },
+    {
+      "source": "docs/reports/PROFESSOR_FEEDBACK_ACTION_REPORT.md",
+      "archive": "docs/archive/2026-10-12/PROFESSOR_FEEDBACK_ACTION_REPORT.md",
+      "original_sha256": "ba01858293badcf64fe68fc349e50ac6b8e54885bcd36555dc7016fc003efdf1",
+      "original_lines": 365
+    }
+  ],
+  "compatibility_anchors": {
+    "AI_HANDOFF.md": [
+      "과거-인계-기록-아카이브",
+      "재개-메모-2026-10-05"
+    ],
+    "ARCHITECTURE.md": [
+      "같은-앱의-약국-담당자-계정과-응답-연결"
+    ],
+    "TODO_PROFESSOR_FEEDBACK.md": [],
+    "RELEASE_CHECKLIST.md": [
+      "두-기기-문의응답-qa-todo-2026-10-07-예정"
+    ],
+    "TECHNICAL_FEATURES.md": [],
+    "reports/PROFESSOR_FEEDBACK_ACTION_REPORT.md": [
+      "63-2026-10-08--pf-02pf-03pf-04-담당자-전용-접근과-빠른-응답대기-복구"
+    ]
+  },
+  "validation": {
+    "parser": "balanced inline Markdown destinations",
+    "checked_local_links": 452,
+    "broken_links": 0,
+    "legal_same_as_HEAD_at_finish": true,
+    "product_source_changed_by_organization": false,
+    "evidence_reports_deleted": 0
+  },
+  "preliminary_regex_warnings": [
+    [
+      "docs/archive/AI_HANDOFF_COMPLETED_2026-09-17_2026-10-02.md",
+      "../reports/MEDICINE_PHOTO_AUDIT_2026-09-26.md)·[원인/해결](../TROUBLESHOOTING.md",
+      "missing file"
+    ],
+    [
+      "docs/reports/2026-10-01-law-audit/README.md",
+      "../../../apps/patient_app/lib/ui/features/search/views/symptom_search_screen.dart)(72/218/235/295행",
+      "missing file"
+    ],
+    [
+      "docs/reports/2026-10-01-law-audit/README.md",
+      "../../../apps/pharmacy_portal/src/features/pharmacy/pharmacyRepository.ts)(95/187행",
+      "missing file"
+    ],
+    [
+      "docs/reports/2026-10-01-law-audit/README.md",
+      "../../../apps/pharmacy_portal/src/pages/PharmacyPortalPage.tsx)(207행",
+      "missing file"
+    ]
+  ]
+}
