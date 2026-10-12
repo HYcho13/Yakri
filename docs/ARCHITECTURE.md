@@ -18,6 +18,8 @@ Flutter는 `UI(View/ViewModel) → Domain → Data(Repository/Service)` 방향�
 
 ## 서비스와 데이터 흐름
 
+- 웹 표시 언어는 공유 구독과 React 렌더 경계에서 적용하며 입력값·API 데이터·권한 판정을 변경하지 않는다. 첫 실행 로컬 안내 확인과 로그인 후 서버 동의 증빙을 구분한다. 선택 동의한 서명 PNG는 비공개 Storage, 문서 원문/버전/해시·서버 시각과 계정 연결은 비노출 DB에 보관한다. 소유자/지정 관리자만 인증 API로 확인하며 직접 Storage 정책·공개 URL은 제공하지 않는다. 원본 삭제·계정 삭제·철회 이력·미연결 파일 정리의 책임과 검증은 [서명 보관 보고서](reports/SIGNATURE_STORAGE_2026-10-12.md)를 따른다.
+
 - Flutter 앱·React 웹이 공개 publishable key와 본인 세션으로 Supabase Auth/RPC를 사용한다. secret/service-role 키는 클라이언트에 넣지 않는다.
 - iOS Apple Vision·Android ML Kit 한국어로 기기 OCR → 사용자가 후보 확인/수정 → 확인된 약품 선택. 원본 사진의 실제 처리/삭제 QA는 남아 있다.
 - Kakao 네이티브 지도 우선·키 미설정/오류 시 OSM 대체. 주소/장소 후보는 `place-search`로 조회하고 사용자가 전체 주소를 확인해 선택한다. REST 키는 서버, Native 키는 Git 제외 빌드 설정으로 분리한다.
@@ -63,7 +65,7 @@ Flutter는 `UI(View/ViewModel) → Domain → Data(Repository/Service)` 방향�
 
 ## 인증·라우팅·표시
 
-- 기본 UI 서체는 MaruBuri. 앱은 YakriTypography/OTF, 웹은 자체 호스팅 WOFF2를 사용한다. 로그인 브랜드 이름의 GowunBatang과 아이콘 폰트는 별도다. 5굵기·라이선스를 번들하며 typography 토큰을 따른다.
+- 기본 UI 서체는 Pretendard v1.3.9. 앱은 YakriTypography/TTF(400~900), 웹은 자체 호스팅 가변 WOFF2(100~900)를 사용한다. 본문400·보조 라벨500·버튼/섹션600·제목700·메인 문구800의 역할별 두께는 typography 토큰을 따른다. 로그인 브랜드 이름의 GowunBatang과 아이콘 폰트는 별도이며 SIL OFL 라이선스를 함께 번들한다.
 
 - 인증 메일 callback의 서버 세션/오류를 확인하고 완료·만료·재전송 UI를 제공한다. localhost 리디렉션과 표시 문구만으로 성공을 판정하지 않는다.
 - 웹 로고 기본 경로: 비로그인 소개, 일반 사용자 `#/nearby`, 담당자 `#/pharmacy-workspace`, 관리자 `#/admin`. 명시적 일반 모드는 표시 설정이며 서버 권한을 바꾸지 않는다.

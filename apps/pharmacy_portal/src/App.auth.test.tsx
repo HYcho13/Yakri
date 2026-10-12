@@ -80,16 +80,67 @@ it("display language keeps a symbol-only header while translating its accessible
   fireEvent.click(screen.getByRole("button", { name: "설정" }));
   fireEvent.click(screen.getByRole("button", { name: "English" }));
   expect(document.querySelector(".brand")?.textContent).toBe("");
-  expect(screen.getByAltText("YakRi 캡슐 도로 로고")).toBeTruthy();
-  expect(document.title).toContain("YakRi");
+  expect(screen.getByAltText("YakRi capsule road logo")).toBeTruthy();
+  expect(document.title).toBe("YakRi | Connecting you to your medicine");
+  expect(document.documentElement.lang).toBe("en");
+  expect(screen.getByRole("link", { name: "About" })).toBeTruthy();
   first.unmount();
   render(<App />);
   expect(document.querySelector(".brand")?.textContent).toBe("");
-  fireEvent.click(screen.getByText("내 정보 ▾"));
-  fireEvent.click(screen.getByRole("button", { name: "설정" }));
+  fireEvent.click(screen.getByText("My account ▾"));
+  fireEvent.click(screen.getByRole("button", { name: "Settings" }));
   fireEvent.click(screen.getByRole("button", { name: "한국어" }));
   expect(document.querySelector(".brand")?.textContent).toBe("");
   expect(screen.getByAltText("약리 캡슐 도로 로고")).toBeTruthy();
   expect(document.title).toContain("약리");
   localStorage.removeItem("yakri.website.language");
+});
+
+it("Reduced-motion route changes have no artificial exit delay", async () => {
+  const { act } = await import("@testing-library/react");
+  vi.stubGlobal("scrollTo", vi.fn());
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+  window.history.replaceState(null, "", "/#/web");
+  render(<App />);
+  await act(async () => {
+    window.location.hash = "#/nearby";
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+  expect(document.title).toContain("주변 약국");
+  expect(
+    document.querySelector(".routeStage")?.classList.contains("route-idle"),
+  ).toBe(true);
+  vi.unstubAllGlobals();
+});
+it("Returning to the current route during exit cancels the stale transition", async () => {
+  const { act } = await import("@testing-library/react");
+  vi.stubGlobal("scrollTo", vi.fn());
+  vi.useFakeTimers();
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+  window.history.replaceState(null, "", "/#/web");
+  render(<App />);
+  await act(async () => {
+    window.location.hash = "#/nearby";
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+  await act(async () => {
+    vi.advanceTimersByTime(80);
+    window.location.hash = "#/web";
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+  await act(async () => vi.advanceTimersByTime(1000));
+  expect(document.title).toContain("웹");
+  expect(
+    document.querySelector(".routeStage")?.classList.contains("route-idle"),
+  ).toBe(true);
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
 });

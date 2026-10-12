@@ -1,3 +1,4 @@
+import 'package:yakri_patient/ui/features/onboarding/views/onboarding_consent_screen.dart';
 import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/data/repositories/onboarding_repository.dart';
@@ -45,7 +46,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   final _controller = PageController();
   var _page = 0;
-  var _isCompleting = false;
+  var _showConsent = false;
 
   @override
   void dispose() {
@@ -54,13 +55,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _complete() async {
-    if (_isCompleting) return;
-    setState(() => _isCompleting = true);
-    try {
-      await widget.repository.markCompleted();
-    } finally {
-      if (mounted) widget.onCompleted();
-    }
+    setState(() => _showConsent = true);
   }
 
   Future<void> _next() async {
@@ -76,6 +71,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_showConsent) {
+      return OnboardingConsentScreen(
+        repository: widget.repository,
+        onCompleted: widget.onCompleted,
+      );
+    }
     return Scaffold(
       key: const Key('yakri-onboarding'),
       body: SafeArea(
@@ -86,7 +87,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   key: const Key('onboarding-skip-button'),
-                  onPressed: YakriButtonHaptics.tap(_isCompleting ? null : _complete),
+                  onPressed: YakriButtonHaptics.tap(_complete),
                   child: const Text('건너뛰기'),
                 ),
               ),
@@ -121,7 +122,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               const SizedBox(height: 24),
               FilledButton(
                 key: const Key('onboarding-next-button'),
-                onPressed: YakriButtonHaptics.tap(_isCompleting ? null : _next),
+                onPressed: YakriButtonHaptics.tap(_next),
                 child: Text(
                   _page == _pages.length - 1 ? 'YakRi 시작하기' : '다음',
                 ),

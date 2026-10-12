@@ -1,11 +1,16 @@
+import 'package:yakri_patient/data/repositories/consent_evidence_repository.dart';
+import 'package:yakri_patient/data/repositories/supabase_consent_evidence_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:yakri_patient/data/repositories/agreement_repository.dart';
 import 'package:yakri_patient/domain/models/required_agreements.dart';
 
-class SupabaseAgreementRepository implements AgreementRepository {
+class SupabaseAgreementRepository implements AgreementRepository, ConsentEvidenceProvider {
   const SupabaseAgreementRepository(this._client);
 
   final SupabaseClient _client;
+
+  @override
+  ConsentEvidenceRepository get consentEvidence => SupabaseConsentEvidenceRepository(_client);
 
   @override
   Future<bool> hasAcceptedRequiredAgreements() async {

@@ -92,3 +92,11 @@ flutter build ios --release --dart-define-from-file=.env.auth.json
 <a id="두-기기-문의응답-qa-todo-2026-10-07-예정"></a>
 
 - [두 기기 문의·응답 QA TODO (2026-10-07 예정)](archive/2026-10-12/RELEASE_CHECKLIST.md#두-기기-문의응답-qa-todo-2026-10-07-예정)
+
+## 동의 서명 보관 후속 QA (2026-10-12)
+
+- [x] 서버 비공개 보관·계정 격리·삭제·감사·철회 이력·정리 job, 합성 QA로 검증 및 배포. [검증 근거](reports/SIGNATURE_STORAGE_2026-10-12.md).
+- [x] GreenVision 최신 release 설치4256·프로세스 실행47474.
+- [ ] 실제 이용자가 직접 로그인 후 선택 보관 → 필기/지우기 → 제출 → 설정에서 본인 열람/원본 삭제를 확인한다. 결과를 위 보고서에 추가한다.
+- [ ] Android 실기기/큰 글자·회전·스크린리더, 관리자 웹 Chrome/Safari 상세 열람의 시각 QA를 확인한다.
+- [ ] 상용 공개 전 보관/위탁·국외 처리·증빙의 법적 활용 범위를 담당 검토자가 확정한다.

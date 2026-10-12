@@ -148,7 +148,7 @@ class FakeOnboardingRepository implements OnboardingRepository {
   Future<bool> isCompleted() async => completed;
 
   @override
-  Future<void> markCompleted() async {
+  Future<void> markCompleted({required OnboardingConsent consent}) async {
     completed = true;
   }
 }

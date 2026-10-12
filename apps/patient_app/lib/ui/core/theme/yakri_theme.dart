@@ -65,32 +65,62 @@ abstract final class YakriTheme {
         headlineLarge: TextStyle(
           color: palette.textPrimary,
           fontSize: 34,
-          fontWeight: FontWeight.w800,
+          fontWeight: YakriTypography.heroWeight,
           height: 1.17,
           letterSpacing: -1.4,
         ),
         headlineMedium: TextStyle(
           color: palette.textPrimary,
           fontSize: 28,
-          fontWeight: FontWeight.w800,
+          fontWeight: YakriTypography.titleWeight,
           height: 1.2,
           letterSpacing: -1.0,
         ),
         titleLarge: TextStyle(
           color: palette.textPrimary,
           fontSize: 21,
-          fontWeight: FontWeight.w800,
+          fontWeight: YakriTypography.titleWeight,
           height: 1.28,
           letterSpacing: -0.6,
         ),
         titleMedium: TextStyle(
           color: palette.textPrimary,
           fontSize: 17,
-          fontWeight: FontWeight.w700,
+          fontWeight: YakriTypography.controlWeight,
           height: 1.35,
         ),
-        bodyLarge: TextStyle(color: palette.textPrimary, fontSize: 16, height: 1.5),
-        bodyMedium: TextStyle(color: palette.textSecondary, fontSize: 14, height: 1.5),
+        bodyLarge: TextStyle(
+          color: palette.textPrimary,
+          fontSize: 16,
+          fontWeight: YakriTypography.bodyWeight,
+          height: 1.5,
+        ),
+        bodyMedium: TextStyle(
+          color: palette.textSecondary,
+          fontSize: 14,
+          fontWeight: YakriTypography.bodyWeight,
+          height: 1.5,
+        ),
+        bodySmall: TextStyle(
+          color: palette.textSecondary,
+          fontSize: 12,
+          fontWeight: YakriTypography.bodyWeight,
+          height: 1.5,
+        ),
+        titleSmall: TextStyle(
+          color: palette.textPrimary,
+          fontSize: 15,
+          fontWeight: YakriTypography.controlWeight,
+          height: 1.4,
+        ),
+        labelLarge: TextStyle(
+          color: palette.textPrimary,
+          fontWeight: YakriTypography.controlWeight,
+        ),
+        labelMedium: TextStyle(
+          color: palette.textSecondary,
+          fontWeight: YakriTypography.supportingWeight,
+        ),
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: palette.canvas,
@@ -127,7 +157,7 @@ abstract final class YakriTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(YakriRadius.lg),
           ),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+          textStyle: const TextStyle(fontSize: 16, fontWeight: YakriTypography.controlWeight),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -137,7 +167,7 @@ abstract final class YakriTheme {
           foregroundColor: palette.textPrimary,
           side: BorderSide(color: palette.border),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(YakriRadius.md)),
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: YakriTypography.controlWeight),
         ),
       ),
       textButtonTheme: TextButtonThemeData(

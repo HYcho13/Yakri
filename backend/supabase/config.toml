@@ -16,3 +16,7 @@ verify_jwt = false
 
 [functions.verify-staff-business]
 verify_jwt = false
+
+[functions.consent-evidence]
+# Custom getUser + live-session/profile/confirmed-email validation in handler.
+verify_jwt = false

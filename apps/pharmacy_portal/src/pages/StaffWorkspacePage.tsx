@@ -1,3 +1,4 @@
+import { LocalizedContent } from "../features/localization/LocalizedContent";
 import { StaffEnrollmentPanel } from "../features/pharmacy/StaffEnrollmentPanel";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -237,245 +238,261 @@ export function StaffWorkspacePage({
         Date.parse(a.expires_at) - Date.parse(b.expires_at),
     );
   return (
-    <main className="portalPage contentWidth staffWorkspacePage">
-      <header className="portalHeading">
-        <p className="eyebrow">PHARMACY WORKSPACE</p>
-        <h1>약국 업무</h1>
-        <p>
-          도착한 문의에 약품별로 응답해 주세요. 사용자 앱에 응답 상태가 자동
-          반영됩니다.
-        </p>
-      </header>
-      {!repo && <p role="alert">서버 연결 설정이 필요합니다.</p>}
-      {loading && repo && <p role="status">계정 권한 확인 중…</p>}
-      {repo && !loading && !allowed && (
-        <StaffEnrollmentPanel
-          key={email ?? "signed-out"}
-          repo={repo}
-          email={email}
-          onRefresh={loadSession}
-          initialMode={initialMode}
-        />
-      )}
-      {error && <p role="alert">{error}</p>}
-      {notice && <p role="status">{notice}</p>}
-      {allowed && (
-        <>
-          <section className="staffQueueSummary" aria-label="담당자 문의 현황">
-            <strong>
-              응답 필요한 문의 {rows.filter(needsResponse).length}건
-            </strong>
-            <span>
-              접수 내용을 확인하고, 각 품목의 상태를 선택해 보내 주세요.
-            </span>
-          </section>
-          <label>
-            업무 약국
-            <select
-              value={selected}
-              disabled={busy}
-              onChange={(e) => {
-                generation.current++;
-                selection.current = e.target.value;
-                setSelected(e.target.value);
-                setRows([]);
-                setDrafts({});
-                void refresh();
-              }}
-            >
-              <option value="">약국 선택</option>
-              {pharmacies.map((p) => (
-                <option key={p.pharmacy_id} value={p.pharmacy_id}>
-                  {p.display_name} · 대기 {p.pending_count}건
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            className="button primaryButton"
-            disabled={busy}
-            onClick={() => void refresh()}
-          >
-            문의함 새로고침
-          </button>
-          <p>화면을 보는 동안 새 문의와 업무 권한을 주기적으로 확인합니다.</p>
-          <div
-            className="staffQueueFilters"
-            role="group"
-            aria-label="문의 보기"
-          >
-            {(
-              [
-                ["all", "전체"],
-                ["waiting", "응답 필요"],
-                ["responded", "응답 완료"],
-              ] as const
-            ).map(([value, label]) => (
-              <button
-                type="button"
-                className="smallButton"
-                key={value}
-                aria-pressed={filter === value}
-                onClick={() => setFilter(value)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {!rows.length && (
+    <LocalizedContent>
+      {
+        <main className="portalPage contentWidth staffWorkspacePage">
+          <header className="portalHeading">
+            <p className="eyebrow">PHARMACY WORKSPACE</p>
+            <h1>약국 업무</h1>
             <p>
-              아직 도착한 문의가 없어요. 사용자 앱에서 약국을 선택해 문의를 보내
-              주세요.
+              도착한 문의에 약품별로 응답해 주세요. 사용자 앱에 응답 상태가 자동
+              반영됩니다.
             </p>
+          </header>
+          {!repo && <p role="alert">서버 연결 설정이 필요합니다.</p>}
+          {loading && repo && <p role="status">계정 권한 확인 중…</p>}
+          {repo && !loading && !allowed && (
+            <StaffEnrollmentPanel
+              key={email ?? "signed-out"}
+              repo={repo}
+              email={email}
+              onRefresh={loadSession}
+              initialMode={initialMode}
+            />
           )}
-          {rows.length > 0 && visibleRows.length === 0 && (
-            <p>선택한 조건의 문의가 없어요.</p>
-          )}
-          <div className="demoInboxList">
-            {visibleRows.map((row) => {
-              const enabled =
-                (row.status === "queued" || row.status === "received") &&
-                Date.parse(row.expires_at) > Date.now();
-              // Completed records always show the saved response, never a local draft.
-              const draft: Record<number, ResponseStatus> =
-                row.status === "responded"
-                  ? Object.fromEntries(
-                      row.medicine_items.map((_, i) => [
-                        i,
-                        row.response_items?.[i]?.status as ResponseStatus,
-                      ]),
-                    )
-                  : (drafts[row.id] ?? {});
-              const complete =
-                row.medicine_items.length > 0 &&
-                row.medicine_items.every((_, i) => !!draft[i]);
-              return (
-                <article className="demoInboxItem" key={row.id}>
-                  <h2>{row.pharmacy_name}</h2>
-                  <p>
-                    {row.status === "responded"
-                      ? "응답 완료"
-                      : row.status === "cancelled"
-                        ? "취소된 문의"
-                        : enabled
-                          ? "응답 대기"
-                          : "만료된 문의"}
-                  </p>
-                  <small>문의 번호: {row.id}</small>
-                  <p className="staffInquiryMeta">
-                    접수 {new Date(row.created_at).toLocaleString("ko-KR")} ·{" "}
-                    {row.status === "responded"
-                      ? "응답 기록"
-                      : `문의 유효 ${new Date(row.expires_at).toLocaleTimeString("ko-KR")}`}
-                  </p>
-                  {row.medicine_items.map((item, i) => (
-                    <fieldset
-                      key={i}
-                      className="staffQuickResponse"
-                      disabled={!enabled || busy}
-                    >
-                      <legend>{item.displayName}</legend>
-                      <div role="group" aria-label={`${item.displayName} 상태`}>
-                        {(
-                          [
-                            ["available", "확인됨"],
-                            ["unavailable", "확인되지 않음"],
-                            ["checking", "추가 확인 필요"],
-                          ] as const
-                        ).map(([value, label]) => (
-                          <button
-                            type="button"
-                            className="staffResponseChoice"
-                            key={value}
-                            aria-pressed={draft[i] === value}
-                            disabled={!enabled || busy}
-                            onClick={() =>
-                              setDrafts((current) => ({
-                                ...current,
-                                [row.id]: { ...current[row.id], [i]: value },
-                              }))
-                            }
-                          >
-                            {label}
-                          </button>
-                        ))}
-                      </div>
-                    </fieldset>
+          {error && <p role="alert">{error}</p>}
+          {notice && <p role="status">{notice}</p>}
+          {allowed && (
+            <>
+              <section
+                className="staffQueueSummary"
+                aria-label="담당자 문의 현황"
+              >
+                <strong>
+                  응답 필요한 문의 {rows.filter(needsResponse).length}건
+                </strong>
+                <span>
+                  접수 내용을 확인하고, 각 품목의 상태를 선택해 보내 주세요.
+                </span>
+              </section>
+              <label>
+                업무 약국
+                <select
+                  value={selected}
+                  disabled={busy}
+                  onChange={(e) => {
+                    generation.current++;
+                    selection.current = e.target.value;
+                    setSelected(e.target.value);
+                    setRows([]);
+                    setDrafts({});
+                    void refresh();
+                  }}
+                >
+                  <option value="">약국 선택</option>
+                  {pharmacies.map((p) => (
+                    <option key={p.pharmacy_id} value={p.pharmacy_id}>
+                      {p.display_name} · 대기 {p.pending_count}건
+                    </option>
                   ))}
-                  <p className="staffSelectionCount">
-                    {row.status === "responded"
-                      ? `저장된 응답 ${row.medicine_items.filter((_, i) => !!draft[i]).length}/${row.medicine_items.length}개 · 응답 완료`
-                      : `${row.medicine_items.filter((_, i) => !!draft[i]).length}/${row.medicine_items.length}개 품목 상태 선택 · 전체 선택 후 전송`}
-                  </p>
-                  {row.status === "queued" && enabled && (
-                    <button
-                      className="button primaryButton"
-                      disabled={busy}
-                      onClick={() =>
-                        void action(
-                          () => repo!.receive(row.id),
-                          "문의 수신을 확인했어요.",
+                </select>
+              </label>
+              <button
+                className="button primaryButton"
+                disabled={busy}
+                onClick={() => void refresh()}
+              >
+                문의함 새로고침
+              </button>
+              <p>
+                화면을 보는 동안 새 문의와 업무 권한을 주기적으로 확인합니다.
+              </p>
+              <div
+                className="staffQueueFilters"
+                role="group"
+                aria-label="문의 보기"
+              >
+                {(
+                  [
+                    ["all", "전체"],
+                    ["waiting", "응답 필요"],
+                    ["responded", "응답 완료"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    type="button"
+                    className="smallButton"
+                    key={value}
+                    aria-pressed={filter === value}
+                    onClick={() => setFilter(value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {!rows.length && (
+                <p>
+                  아직 도착한 문의가 없어요. 사용자 앱에서 약국을 선택해 문의를
+                  보내 주세요.
+                </p>
+              )}
+              {rows.length > 0 && visibleRows.length === 0 && (
+                <p>선택한 조건의 문의가 없어요.</p>
+              )}
+              <div className="demoInboxList">
+                {visibleRows.map((row) => {
+                  const enabled =
+                    (row.status === "queued" || row.status === "received") &&
+                    Date.parse(row.expires_at) > Date.now();
+                  // Completed records always show the saved response, never a local draft.
+                  const draft: Record<number, ResponseStatus> =
+                    row.status === "responded"
+                      ? Object.fromEntries(
+                          row.medicine_items.map((_, i) => [
+                            i,
+                            row.response_items?.[i]?.status as ResponseStatus,
+                          ]),
                         )
-                      }
-                    >
-                      문의 수신 확인
-                    </button>
-                  )}
-                  {enabled && (
-                    <button
-                      className="button primaryButton"
-                      disabled={!complete || busy}
-                      onClick={() =>
-                        void action(
-                          () =>
-                            repo!.respond(
-                              row.id,
-                              row.medicine_items.map((_, i) => draft[i]),
-                            ),
-                          "사용자에게 응답을 보냈어요.",
-                        )
-                      }
-                    >
-                      사용자에게 응답 보내기
-                    </button>
-                  )}
-                  {row.responded_at && (
-                    <p>
-                      응답 시각:{" "}
-                      {new Date(row.responded_at).toLocaleString("ko-KR")}
-                    </p>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-        </>
-      )}
-      {email && (
-        <button
-          className="button primaryButton"
-          disabled={busy}
-          onClick={() =>
-            void action(
-              async () => {
-                await repo!.signOut();
-                accountEmail.current = null;
-                setEmail(null);
-                clearWorkspace();
-              },
-              "",
-              false,
-              false,
-            )
-          }
-        >
-          로그아웃
-        </button>
-      )}
-      <p className="portalPrivacyNote">
-        프로젝트 운영 담당자의 수동 응답입니다. 실제 방문·조제 가능 여부는
-        약국에 확인해 주세요.
-      </p>
-    </main>
+                      : (drafts[row.id] ?? {});
+                  const complete =
+                    row.medicine_items.length > 0 &&
+                    row.medicine_items.every((_, i) => !!draft[i]);
+                  return (
+                    <article className="demoInboxItem" key={row.id}>
+                      <h2>{row.pharmacy_name}</h2>
+                      <p>
+                        {row.status === "responded"
+                          ? "응답 완료"
+                          : row.status === "cancelled"
+                            ? "취소된 문의"
+                            : enabled
+                              ? "응답 대기"
+                              : "만료된 문의"}
+                      </p>
+                      <small>문의 번호: {row.id}</small>
+                      <p className="staffInquiryMeta">
+                        접수 {new Date(row.created_at).toLocaleString("ko-KR")}{" "}
+                        ·{" "}
+                        {row.status === "responded"
+                          ? "응답 기록"
+                          : `문의 유효 ${new Date(row.expires_at).toLocaleTimeString("ko-KR")}`}
+                      </p>
+                      {row.medicine_items.map((item, i) => (
+                        <fieldset
+                          key={i}
+                          className="staffQuickResponse"
+                          disabled={!enabled || busy}
+                        >
+                          <legend>{item.displayName}</legend>
+                          <div
+                            role="group"
+                            aria-label={`${item.displayName} 상태`}
+                          >
+                            {(
+                              [
+                                ["available", "확인됨"],
+                                ["unavailable", "확인되지 않음"],
+                                ["checking", "추가 확인 필요"],
+                              ] as const
+                            ).map(([value, label]) => (
+                              <button
+                                type="button"
+                                className="staffResponseChoice"
+                                key={value}
+                                aria-pressed={draft[i] === value}
+                                disabled={!enabled || busy}
+                                onClick={() =>
+                                  setDrafts((current) => ({
+                                    ...current,
+                                    [row.id]: {
+                                      ...current[row.id],
+                                      [i]: value,
+                                    },
+                                  }))
+                                }
+                              >
+                                {label}
+                              </button>
+                            ))}
+                          </div>
+                        </fieldset>
+                      ))}
+                      <p className="staffSelectionCount">
+                        {row.status === "responded"
+                          ? `저장된 응답 ${row.medicine_items.filter((_, i) => !!draft[i]).length}/${row.medicine_items.length}개 · 응답 완료`
+                          : `${row.medicine_items.filter((_, i) => !!draft[i]).length}/${row.medicine_items.length}개 품목 상태 선택 · 전체 선택 후 전송`}
+                      </p>
+                      {row.status === "queued" && enabled && (
+                        <button
+                          className="button primaryButton"
+                          disabled={busy}
+                          onClick={() =>
+                            void action(
+                              () => repo!.receive(row.id),
+                              "문의 수신을 확인했어요.",
+                            )
+                          }
+                        >
+                          문의 수신 확인
+                        </button>
+                      )}
+                      {enabled && (
+                        <button
+                          className="button primaryButton"
+                          disabled={!complete || busy}
+                          onClick={() =>
+                            void action(
+                              () =>
+                                repo!.respond(
+                                  row.id,
+                                  row.medicine_items.map((_, i) => draft[i]),
+                                ),
+                              "사용자에게 응답을 보냈어요.",
+                            )
+                          }
+                        >
+                          사용자에게 응답 보내기
+                        </button>
+                      )}
+                      {row.responded_at && (
+                        <p>
+                          응답 시각:{" "}
+                          {new Date(row.responded_at).toLocaleString("ko-KR")}
+                        </p>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            </>
+          )}
+          {email && (
+            <button
+              className="button primaryButton"
+              disabled={busy}
+              onClick={() =>
+                void action(
+                  async () => {
+                    await repo!.signOut();
+                    accountEmail.current = null;
+                    setEmail(null);
+                    clearWorkspace();
+                  },
+                  "",
+                  false,
+                  false,
+                )
+              }
+            >
+              로그아웃
+            </button>
+          )}
+          <p className="portalPrivacyNote">
+            프로젝트 운영 담당자의 수동 응답입니다. 실제 방문·조제 가능 여부는
+            약국에 확인해 주세요.
+          </p>
+        </main>
+      }
+    </LocalizedContent>
   );
 }

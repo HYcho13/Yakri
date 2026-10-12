@@ -31,7 +31,7 @@ class YakriSectionMeta extends StatelessWidget {
     final style = TextStyle(
       color: context.palette.textSecondary,
       fontSize: YakriEditorial.metaSize,
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w600,
       letterSpacing: YakriEditorial.metaSpacing,
     );
     return Column(
@@ -129,7 +129,7 @@ class YakriListRow extends StatelessWidget {
                     style: TextStyle(
                       color: palette.accent,
                       fontSize: 14,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                     ),
                   )
                 : Icon(leadingIcon, size: 22, color: palette.textPrimary),
@@ -144,7 +144,7 @@ class YakriListRow extends StatelessWidget {
                   style: TextStyle(
                     color: palette.textPrimary,
                     fontSize: 18,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     letterSpacing: -0.6,
                   ),
                 ),
