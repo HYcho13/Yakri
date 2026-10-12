@@ -1,4 +1,4 @@
-import { sharedSupabaseClient } from '../../services/supabaseClient';
+import { sharedSupabaseClient } from "../../services/supabaseClient";
 import { type SupabaseClient } from "@supabase/supabase-js";
 export interface DemoInquiry {
   id: string;
@@ -16,12 +16,15 @@ export interface DemoRepository {
   signedIn(): Promise<boolean>;
   signIn(email: string, password: string): Promise<void>;
   list(): Promise<DemoInquiry[]>;
+  cancel(id: string): Promise<DemoInquiry>;
   watchAuth(listener: () => void): () => void;
 }
 export function createDemoRepository(): DemoRepository | null {
   const url = import.meta.env.VITE_SUPABASE_URL?.trim();
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
-  return url && key ? new SupabaseDemoRepository(sharedSupabaseClient(url, key)) : null;
+  return url && key
+    ? new SupabaseDemoRepository(sharedSupabaseClient(url, key))
+    : null;
 }
 export class SupabaseDemoRepository implements DemoRepository {
   constructor(private readonly client: SupabaseClient) {}
@@ -49,15 +52,40 @@ export class SupabaseDemoRepository implements DemoRepository {
     if (error) throw new Error("문의 수신함을 불러오지 못했어요.");
     return data as DemoInquiry[];
   }
+  cancel(id: string) {
+    return cancelDemoInquiry(this.client, id);
+  }
   watchAuth(listener: () => void) {
     let userId: string | null | undefined;
     const { data } = this.client.auth.onAuthStateChange((event, session) => {
       const next = session?.user.id ?? null;
-      if (event === 'INITIAL_SESSION') { userId = next; return; }
+      if (event === "INITIAL_SESSION") {
+        userId = next;
+        return;
+      }
       const changed = userId !== next;
       userId = next;
-      if (changed || event === 'SIGNED_OUT' || event === 'USER_UPDATED') listener();
+      if (changed || event === "SIGNED_OUT" || event === "USER_UPDATED")
+        listener();
     });
     return () => data.subscription.unsubscribe();
   }
+}
+
+export async function cancelDemoInquiry(
+  client: SupabaseClient,
+  id: string,
+): Promise<DemoInquiry> {
+  const { data, error } = await client.rpc("cancel_demo_inquiry", {
+    target_inquiry_id: id,
+  });
+  if (error)
+    throw new Error(
+      "취소하지 못했어요. 담당자 수신 또는 만료 여부를 다시 확인해 주세요.",
+    );
+  if (!data?.id)
+    throw new Error(
+      "취소 결과를 확인하지 못했어요. 상태를 다시 확인해 주세요.",
+    );
+  return data as DemoInquiry;
 }

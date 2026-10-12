@@ -471,7 +471,7 @@ paths:
     post:
       servers: [{url: "https://PROJECT_REF.supabase.co/rest/v1"}]
       summary: Owner cancels an unexpired queued demo inquiry
-      description: Parameter target_inquiry_id UUID. Received inquiries cannot be cancelled.
+      description: Parameter target_inquiry_id UUID. Only the owner may cancel an unexpired queued inquiry (including project inquiries). Repeating a cancellation is idempotent while unexpired. Received/responded/expired inquiries are rejected; clients refresh the current state after a race with staff receipt.
       responses:
         '200': {description: Updated demo_inquiries row}
   /demo_inquiries:
