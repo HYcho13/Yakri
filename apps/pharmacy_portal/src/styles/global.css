@@ -1,6 +1,6 @@
 :root {
   color-scheme: light dark;
-  font-family: Pretendard, "Noto Sans KR", Inter, system-ui, sans-serif;
+  font-family: "MaruBuri", "Noto Serif KR", Georgia, serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 
@@ -92,7 +92,7 @@
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body { margin: 0; min-width: 320px; background: var(--canvas); }
-button, input, select { font: inherit; }
+button, input, select, textarea { font: inherit; }
 input:not([type="checkbox"]):not([type="radio"]), select { background: var(--surface); color: var(--text-primary); }
 input::placeholder { color: var(--muted); opacity: 1; }
 button, a { -webkit-tap-highlight-color: transparent; }
@@ -381,7 +381,7 @@ p { line-height: 1.65; }
 }
 
 @media (max-width: 660px) {
-  .contentWidth { width: min(100% - 28px, 1180px); }.siteHeader { align-items: flex-start; width: calc(100% - 20px); padding: 10px; }.brand > span { display: none; }.siteHeader nav { width: calc(100% - 48px); justify-content: flex-end; }.siteHeader nav a { padding: 10px 8px; font-size: 11px; }.hero { min-height: auto; padding-block: 60px 40px; }.hero h1 { font-size: 42px; }.heroCopy > p { font-size: 16px; }.heroVisual { min-height: 490px; }.visualGlow { width: 380px; height: 380px; }.metricGrid { grid-template-columns: 1fr; }.metricGrid div { border-right: 0; border-bottom: 1px solid rgba(255,255,255,.15); padding-inline: 10px; }.stepGrid { grid-template-columns: 1fr; }.section { padding-block: 70px; }.cta { width: calc(100% - 28px); padding: 28px; }.webIntro, .portalTop { align-items: flex-start; flex-direction: column; }.storeStatus { align-items: flex-start; flex-wrap: wrap; }.pharmacySelect { width: 100%; margin: 6px 0 0 20px; }.searchRow { flex-direction: column; }.resultPanel { padding: 18px; }.pharmacyCard { grid-template-columns: auto 1fr; }.responseBadge, .smallButton { grid-column: 2; justify-self: start; }.portalStats { grid-template-columns: 1fr; }.detailHeader { align-items: flex-start; flex-direction: column; }.nearbyPharmacyList li { align-items: flex-start; flex-direction: column; gap: 8px; }.nearbyPharmacyMeta { justify-items: start; text-align: left; }.medicineList article { grid-template-columns: auto 1fr; }.medicineList article button { grid-column: 2; justify-self: start; }.replyGrid, .itemReplyGrid { grid-template-columns: 1fr; }.replySubmitBar { align-items: stretch; flex-direction: column; }.replySubmitBar .button { width: 100%; }.deleteAccountNotice, .deleteAccountFormPanel { padding: 20px; }.footer { flex-direction: column; align-items: flex-start; }.footerLinks { justify-items: start; text-align: left; }
+  .contentWidth { width: min(100% - 28px, 1180px); }.siteHeader { align-items: flex-start; width: calc(100% - 20px); padding: 10px; }.brand > .brandMarkPicture { display: inline-flex; }.siteHeader nav { width: calc(100% - 48px); justify-content: flex-end; }.siteHeader nav a { padding: 10px 8px; font-size: 11px; }.hero { min-height: auto; padding-block: 60px 40px; }.hero h1 { font-size: 42px; }.heroCopy > p { font-size: 16px; }.heroVisual { min-height: 490px; }.visualGlow { width: 380px; height: 380px; }.metricGrid { grid-template-columns: 1fr; }.metricGrid div { border-right: 0; border-bottom: 1px solid rgba(255,255,255,.15); padding-inline: 10px; }.stepGrid { grid-template-columns: 1fr; }.section { padding-block: 70px; }.cta { width: calc(100% - 28px); padding: 28px; }.webIntro, .portalTop { align-items: flex-start; flex-direction: column; }.storeStatus { align-items: flex-start; flex-wrap: wrap; }.pharmacySelect { width: 100%; margin: 6px 0 0 20px; }.searchRow { flex-direction: column; }.resultPanel { padding: 18px; }.pharmacyCard { grid-template-columns: auto 1fr; }.responseBadge, .smallButton { grid-column: 2; justify-self: start; }.portalStats { grid-template-columns: 1fr; }.detailHeader { align-items: flex-start; flex-direction: column; }.nearbyPharmacyList li { align-items: flex-start; flex-direction: column; gap: 8px; }.nearbyPharmacyMeta { justify-items: start; text-align: left; }.medicineList article { grid-template-columns: auto 1fr; }.medicineList article button { grid-column: 2; justify-self: start; }.replyGrid, .itemReplyGrid { grid-template-columns: 1fr; }.replySubmitBar { align-items: stretch; flex-direction: column; }.replySubmitBar .button { width: 100%; }.deleteAccountNotice, .deleteAccountFormPanel { padding: 20px; }.footer { flex-direction: column; align-items: flex-start; }.footerLinks { justify-items: start; text-align: left; }
 }
 
 @media (max-width: 660px) {

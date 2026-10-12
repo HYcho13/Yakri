@@ -25,7 +25,9 @@ Future<void> toggle(WidgetTester tester) async {
   await tester.scrollUntilVisible(
     find.byKey(const Key('auth-mode-link')),
     100,
-    scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first,
+    scrollable: find
+        .descendant(of: find.byKey(const Key('auth-scroll')), matching: find.byType(Scrollable))
+        .first,
   );
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('auth-mode-link')));

@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_theme.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_splash_style.dart';
+import 'package:yakri_patient/ui/core/theme/yakri_typography.dart';
 import 'package:yakri_patient/ui/features/splash/widgets/yakri_splash_stage.dart';
 
 void main() {
@@ -21,9 +22,9 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.runAsync(() async {
-      final loader = FontLoader('Pretendard');
-      for (final weight in ['Regular', 'SemiBold', 'Bold', 'ExtraBold']) {
-        loader.addFont(rootBundle.load('assets/fonts/Pretendard-$weight.otf'));
+      final loader = FontLoader(YakriTypography.primaryFamily);
+      for (final weight in ['Regular', 'SemiBold', 'Bold']) {
+        loader.addFont(rootBundle.load('assets/fonts/MaruBuri-$weight.otf'));
       }
       await loader.load();
     });

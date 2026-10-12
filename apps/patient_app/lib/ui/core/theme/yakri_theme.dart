@@ -1,3 +1,4 @@
+import 'package:yakri_patient/ui/core/theme/yakri_typography.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -56,7 +57,7 @@ abstract final class YakriTheme {
       ),
       brightness: brightness,
       // 앱 전체의 제목과 컨트롤을 한 서체로 묶는다.
-      fontFamily: 'Pretendard',
+      fontFamily: YakriTypography.primaryFamily,
       colorScheme: scheme,
       scaffoldBackgroundColor: palette.canvas,
       extensions: [palette],

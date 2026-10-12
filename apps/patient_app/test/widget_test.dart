@@ -355,7 +355,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('YakRi'), findsOneWidget);
-    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.drag(find.byKey(const Key('auth-scroll')), const Offset(0, -500));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('auth-email-field')), findsOneWidget);
     expect(tester.takeException(), isNull);
