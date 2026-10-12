@@ -21,6 +21,12 @@
 | Three.js | 웹 소개 화면의 3D 장면 | ![Three.js](threejs.svg) |
 | OpenStreetMap | 앱 지도에 쓰는 개발용 타일 | ![OpenStreetMap](openstreetmap.svg) |
 
+## 개발·검증 도구
+
+| 기술 | YakRi에서의 역할 | 로고 |
+| --- | --- | --- |
+| OrbStack | macOS에서 Docker 컨테이너를 실행해 로컬 Supabase를 띄우고 마이그레이션·pgTAP DB 테스트를 돌린다. 서비스 런타임에는 포함되지 않는다 | ![OrbStack](orbstack.png) |
+
 PostGIS는 PostgreSQL의 공간 기능으로 거리 계산에 사용한다. `flutter_map`은 앱 지도 UI 라이브러리다. 두 기술은 이 모음에서 별도 로고 대신 이름으로 표기한다. Kakao Local 장소 검색은 09-30 원격 키 설정·함수 배포·실 API 확인 기록이 있다. Kakao Maps 네이티브 SDK도 연결했으며 10-01 iOS 번들 등록 기록이 있지만 실제 지도 표시 QA와 Android 등록은 남아 있다. Kakao 로고는 이 폴더에 아직 없으므로 로고 미수록을 미사용으로 해석하지 않는다. 현재 기술 상태는 [아키텍처](../../docs/ARCHITECTURE.md)를 따른다.
 
 ## 로고 원본과 사용 참고
@@ -35,6 +41,7 @@ PostGIS는 PostgreSQL의 공간 기능으로 거리 계산에 사용한다. `flu
 | `supabase.svg` | [Supabase 공식 저장소의 로고 에셋](https://github.com/supabase/supabase/blob/master/packages/common/assets/images/supabase-logo-icon.svg) |
 | `postgresql.svg` | [PostgreSQL 공식 위키 로고](https://wiki.postgresql.org/wiki/Logo) |
 | `threejs.svg` | [Three.js 공식 저장소 아이콘](https://github.com/mrdoob/three.js/blob/master/files/icon.svg) |
+| `orbstack.png` | OrbStack 공식 SVG 로고를 공개 출처에서 찾지 못해, 설치된 OrbStack 2.2.3 앱 아이콘(`AppIcon.icns`)을 1024px PNG로 변환했다. [OrbStack 공식 사이트](https://orbstack.dev/)도 PNG 아이콘만 제공한다 |
 | `openstreetmap.svg` | [OpenStreetMap 공식 로고 목록](https://wiki.openstreetmap.org/wiki/Logos) |
 
 발표 화면에는 로고를 원형·단색으로 재가공하지 않고 원본 비율을 유지한다. 기술 제공사가 YakRi를 후원하거나 인증한다는 표현은 사용하지 않는다. 지도 화면의 OpenStreetMap 출처 표시는 이 발표용 로고와 별개로 유지한다.
