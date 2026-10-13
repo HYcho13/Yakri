@@ -18,7 +18,7 @@
 | 문의 왕복         | 10-11 실제 두 브라우저 왕복, 10-12 시뮬레이터 앱↔웹4회·응답3종·갱신/10분 만료 확인. 실물 iPhone 전체 왕복은 남음                                                 | [웹 QA](reports/LIVE_UI_QA_2026-10-11.md), [시뮬레이터 QA](reports/LIVE_APP_ROUNDTRIP_2026-10-12.md)                             |
 | 권한/계정         | 지정 QA 모의 약국 승인은 프로젝트 시연용. 실제 약사 면허/소속 승인과 구분. 검사에 쓴 합성 서명 원본 삭제·QA 요청 세션 로그아웃                                   | [계정 검사](reports/LIVE_ACCOUNT_QA_2026-10-10.md), [서명 검사](reports/SIGNATURE_STORAGE_2026-10-12.md#검증-결과)               |
 | 개발 서명         | 프로파일 만료2026-10-16 18:24 KST. 10-22 발표·10-28 본선 전에 재서명·재설치와 로그인 복원 확인 필요                                                              | [서명 유효기간](reports/SIGNATURE_STORAGE_2026-10-12.md#배포와-재현)                                                             |
-| Git               | 구현 기준 [e630622](https://github.com/daoulee/yakri/commit/e630622), `codex/feature/medicine-catalog` 원격 푸시 확인. 인증키·실제 서명 원본·개인 계정 파일 제외 | [기능 브랜치](https://github.com/daoulee/yakri/tree/codex/feature/medicine-catalog)                                              |
+| Git               | 관리자 보완 구현 [8f7d178](https://github.com/daoulee/yakri/commit/8f7d178), `codex/feature/medicine-catalog` 원격 푸시 확인. 인증키·실제 서명 원본·개인 계정 파일 제외 | [기능 브랜치](https://github.com/daoulee/yakri/tree/codex/feature/medicine-catalog)                                              |
 
 검사 수치는 서로 다른 대상이므로 합산해 전체 성공률로 표시하지 않는다. 앱 설치/프로세스 실행과 실제 사용자의 서명·문의 흐름 검증도 구분한다.
 
