@@ -1,13 +1,13 @@
 # YakRi 문서 안내
 
-> 정리: 2026-10-12. 먼저 현재 인계와 다음 TODO를 읽고, 과거 기록은 필요할 때만 연다.
+> 갱신: 2026-10-13. 검증 근거는10-12 기준. 먼저 현재 인계와 다음 TODO를 읽고, 과거 기록은 필요할 때만 연다.
 
 | 문서                                                              | 책임과 읽을 때                                              |
 | ----------------------------------------------------------------- | ----------------------------------------------------------- |
 | [AI_HANDOFF](AI_HANDOFF.md)                                       | 최신 검증/배포/설치·현재 점유·다음 담당 작업                |
 | [PROJECT_PLAN](PROJECT_PLAN.md)                                   | 제품 범위·기능·사용자 흐름                                  |
 | [ARCHITECTURE](ARCHITECTURE.md)                                   | 현재 기술 구조·데이터/권한·수신/응답/만료                   |
-| [LEGAL_COMPLIANCE](LEGAL_COMPLIANCE.md)                           | 법적 기준·의료 안전 경계. 현재 Claude 정리 범위             |
+| [LEGAL_COMPLIANCE](LEGAL_COMPLIANCE.md)                           | 법적 기준·의료 안전 경계·동의/보관/삭제·출시 판단           |
 | [교수님 TODO](TODO_PROFESSOR_FEEDBACK.md)                         | 앞으로 실행할 단계·비교 실험 설계·원자료 표                 |
 | [출시 체크리스트](RELEASE_CHECKLIST.md)                           | 네이티브·운영·스토어 출시 전 검사                           |
 | [기술/데이터 근거](TECHNICAL_FEATURES.md)                         | 수집 원천·스냅샷 건수·확보량 계산                           |
@@ -23,4 +23,10 @@
 - 중복 초안은 고유 정보·재현/복구 근거·들어오는 링크를 확인한 뒤 정리한다. 이번에는 고유 검증 보고서를 삭제하지 않았다.
 - [10-12 정리 전 원문](archive/2026-10-12/README.md), [초기 인계](archive/AI_HANDOFF_ARCHIVE.md), [09-17~10-02 완료 기록](archive/AI_HANDOFF_COMPLETED_2026-09-17_2026-10-02.md).
 
+## 최신 기능과 확인 경로
+
+- 현재 상태·Git·다음 작업: [인계 보드](AI_HANDOFF.md).
+- 관리자 서명 열람: 관리자 로그인 → 동의·서명 보관 내역 → 불러오기 → 사유 5자 이상 → 증빙 열람. [관리자 화면](https://yakri-demo.pages.dev/#/admin).
 - 최신 서명 원본 보관·서버 증빙·배포/설치 검증: [SIGNATURE_STORAGE_2026-10-12](reports/SIGNATURE_STORAGE_2026-10-12.md).
+
+- 상태 정리 전 원문: [인계](archive/2026-10-12/before_status_refresh/AI_HANDOFF.md), [교수님 보고서](archive/2026-10-12/before_status_refresh/PROFESSOR_FEEDBACK_ACTION_REPORT.md).
