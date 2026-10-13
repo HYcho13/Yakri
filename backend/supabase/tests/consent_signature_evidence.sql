@@ -18,6 +18,11 @@ begin
  if public.consent_evidence_read(o,os,rid) is not null then raise exception 'owner_isolation';end if;
  if jsonb_array_length(public.consent_evidence_list(o,os))<>0 then raise exception 'list_isolation';end if;
  failed:=false;begin perform public.consent_evidence_list(o,os,true);exception when insufficient_privilege then failed:=true;end;if not failed then raise exception 'admin_list_bypass';end if;
+ r:=public.consent_evidence_list(a,asess,true)->0;
+ if r->>'account_email' is null or r->>'account_type'<>'user' or not (r ? 'legal_name') then raise exception 'admin_identity_missing';end if;
+ failed:=false;begin perform public.consent_evidence_admin_list(a,asess,'x');exception when invalid_parameter_value then failed:=true;end;if not failed then raise exception 'admin_list_reason_bypass';end if;
+ r:=public.consent_evidence_admin_list(a,asess,'QA administrator list')->0;
+ if r->>'account_email' is null or not exists(select 1 from yakri_private.consent_evidence_events where receipt_id=rid and actor_id=a and action='admin_list' and reason='QA administrator list') then raise exception 'admin_list_audit_missing';end if;
  failed:=false;begin perform public.consent_evidence_read(a,asess,rid,'x');exception when invalid_parameter_value then failed:=true;end;if not failed then raise exception 'admin_reason_bypass';end if;
  if public.consent_evidence_read(a,asess,rid,'QA evidence inspection')->'documents' is null then raise exception 'snapshot_missing';end if;
  failed:=false;begin perform public.consent_evidence_session(u,os);exception when invalid_authorization_specification then failed:=true;end;if not failed then raise exception 'session_owner_bypass';end if;

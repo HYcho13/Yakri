@@ -29,8 +29,13 @@ function context() {
     rpc: async (name, args) => {
       calls.push({ name, args });
       if (name === "consent_evidence_session") return true;
-      if (name === "consent_evidence_list") {
-        if (args.as_admin && !admin) throw { code: "42501" };
+      if (
+        name === "consent_evidence_list" ||
+        name === "consent_evidence_admin_list"
+      ) {
+        if (name === "consent_evidence_admin_list" && !admin) {
+          throw { code: "42501" };
+        }
         return [];
       }
       if (name === "consent_evidence_read") return read;
@@ -207,8 +212,31 @@ Deno.test("foreign read returns not found; normal users cannot list all receipts
       .status === 404,
   );
   assert(
-    (await handleEvidence(request({ action: "admin_list" }), c.d)).status ===
+    (await handleEvidence(
+      request({ action: "admin_list", reason: "QA list review" }),
+      c.d,
+    )).status ===
       403,
+  );
+  assert(
+    (await handleEvidence(request({ action: "admin_list" }), c.d)).status ===
+      400,
+  );
+});
+Deno.test("administrator list requires a reason and calls the audited RPC", async () => {
+  const c = context();
+  c.setAdmin();
+  assert(
+    (await handleEvidence(
+      request({ action: "admin_list", reason: "  QA list review  " }),
+      c.d,
+    )).status === 200,
+  );
+  assert(
+    c.calls.some((call) =>
+      call.name === "consent_evidence_admin_list" &&
+      call.args.reason === "QA list review"
+    ),
   );
 });
 Deno.test("read verifies content hash and deletion uses owner-only DB authorization", async () => {

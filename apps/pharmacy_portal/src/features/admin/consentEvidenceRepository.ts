@@ -13,6 +13,10 @@ export type EvidenceReceipt = {
   received_at: string;
   signature_deleted_at: string | null;
   document_set_hash: string;
+  account_email?: string | null;
+  display_name?: string | null;
+  legal_name?: string | null;
+  account_type?: "admin" | "pharmacy" | "pharmacy_applicant" | "user";
   documents?: EvidenceDocument[];
   agreement_events?: {
     document_type: string;
@@ -23,7 +27,7 @@ export type EvidenceReceipt = {
   }[];
 };
 export interface EvidenceReviewRepository {
-  list(): Promise<EvidenceReceipt[]>;
+  list(reason: string): Promise<EvidenceReceipt[]>;
   read(
     id: string,
     reason: string,
@@ -57,8 +61,8 @@ class SupabaseEvidenceReviewRepository implements EvidenceReviewRepository {
       );
     return data;
   }
-  async list() {
-    return (await this.request({ action: "admin_list" }))
+  async list(reason: string) {
+    return (await this.request({ action: "admin_list", reason }))
       .receipts as EvidenceReceipt[];
   }
   async read(id: string, reason: string) {

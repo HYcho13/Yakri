@@ -91,3 +91,25 @@ it("legacy incomplete applications remain blocked until evidence is supplemented
   ).toBe(true);
   expect(repo.connect).not.toHaveBeenCalled();
 });
+
+it("refreshes an approved claim without calling the approval-only RPC", async () => {
+  const repo = {
+    claims: vi.fn(async () => [{
+      id: "approved",
+      pharmacy_name: "QA 약국",
+      pharmacy_id: "pharmacy",
+      proof_complete: true,
+      claim_status: "approved",
+    }]),
+    connect: vi.fn(async () => {}),
+    list: async () => [],
+    send: vi.fn(),
+    fetch: vi.fn(),
+    cancel: vi.fn(),
+  } satisfies ProjectPharmacyRepository;
+  render(<ProjectClaimsPanel repository={repo} />);
+  fireEvent.click(await screen.findByRole("button", { name: "승인 상태 새로고침" }));
+  await screen.findByText(/프로젝트 약국 연결이 유지되고 있습니다/);
+  expect(repo.connect).not.toHaveBeenCalled();
+  expect(repo.claims).toHaveBeenCalledTimes(2);
+});
