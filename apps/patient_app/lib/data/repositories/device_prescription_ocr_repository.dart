@@ -4,17 +4,18 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:yakri_patient/data/repositories/prescription_ocr_repository.dart';
 import 'package:yakri_patient/data/services/prescription_text_recognizer.dart';
+import 'package:yakri_patient/data/services/prescription_private_preview.dart';
 import 'package:yakri_patient/domain/models/prescription_scan.dart';
 
 class PrescriptionTextSanitizer {
   const PrescriptionTextSanitizer();
 
   static final _sensitivePatterns = <RegExp>[
-    RegExp(r'\d{6}\s*-\s*\d{7}'),
+    RegExp(r'\d{6}\s*[-–]?\s*\d{7,8}'),
     RegExp(r'\b\d{6}\s*[1-4]\d{6}\b'),
     RegExp(r'\b01[016789][\s-]?\d{3,4}[\s-]?\d{4}\b'),
     RegExp(r'[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}'),
-    RegExp(r'환자\s*명|성\s*명|주민\s*(?:등록)?\s*번호|생년\s*월일'),
+    RegExp(r'환자\s*명|피보험자|성\s*명|주민\s*(?:등록)?\s*번호|생년\s*월일'),
     RegExp(r'주소|전화\s*번호|휴대\s*전화|전자\s*우편|팩스\s*번호|질병\s*분류|진단\s*명|병록\s*번호|등록\s*번호'),
     RegExp(r'병원|의원|약국|의사\s*명|면허\s*번호|요양\s*기관\s*기호|발급\s*연월일|처방\s*전\s*교부\s*번호'),
   ];
@@ -35,18 +36,35 @@ class PrescriptionTextSanitizer {
   static final _nonMedicinePattern = RegExp(
     r'^(?:처방|약품명|의약품|제품명|성분명|투여|수량|일수|보험|본인부담|진료|발행|교부|유효기간|환자)',
   );
+  static final _medicineTableStart = RegExp(r'처방\s*의약품의\s*명칭');
+  static final _medicineTableEnd = RegExp(
+    r'조제시\s*참고|주사제\s*처방|사용\s*기간|의약품\s*조제내역|교부일로부터',
+  );
+  static final _medicineTableHeader = RegExp(
+    r'^(?:투약량|투약일수|투여횟수|총\s*투약일수|용법|명칭|1회|1일|종)$',
+  );
+  static final _bareMedicineInTable = RegExp(r'^[가-힣]{4,20}$');
 
   PrescriptionScanResult sanitize(Iterable<String> lines) {
+    final source = lines.toList();
+    final hasMedicineTable = source.any(_medicineTableStart.hasMatch);
     final medicines = <String>[];
     var redacted = 0;
-    for (final raw in lines) {
+    var inMedicineTable = false;
+    for (final raw in source) {
       final line = raw.replaceAll(RegExp(r'\s+'), ' ').trim();
       if (line.isEmpty) continue;
+      if (_medicineTableStart.hasMatch(line)) {
+        inMedicineTable = true;
+        continue;
+      }
+      if (_medicineTableEnd.hasMatch(line)) inMedicineTable = false;
       if (_sensitivePatterns.any((pattern) => pattern.hasMatch(line)) ||
           _addressPatterns.any((pattern) => pattern.hasMatch(line))) {
         redacted++;
         continue;
       }
+      if (hasMedicineTable && !inMedicineTable) continue;
       if (line.length < 2 || line.length > 120 || _nonMedicinePattern.hasMatch(line)) continue;
       final candidate = line
           .replaceFirst(RegExp(r'^\d+[.)]\s*'), '')
@@ -59,7 +77,12 @@ class PrescriptionTextSanitizer {
         redacted++;
         continue;
       }
-      if (!_medicinePattern.hasMatch(candidate) || candidate.length < 2) continue;
+      if (!_medicinePattern.hasMatch(candidate) &&
+          !(inMedicineTable &&
+              !_medicineTableHeader.hasMatch(candidate) &&
+              _bareMedicineInTable.hasMatch(candidate))) {
+        continue;
+      }
       final normalized = candidate.replaceAll(RegExp(r'[,;|]+$'), '').trim();
       if (normalized.isNotEmpty && !medicines.contains(normalized)) {
         medicines.add(normalized);
@@ -78,13 +101,16 @@ class DevicePrescriptionOcrRepository implements PrescriptionOcrRepository {
     ImagePicker? picker,
     PrescriptionTextRecognizer? recognizer,
     PrescriptionTextSanitizer? sanitizer,
+    PrescriptionPrivatePreview? privatePreview,
   }) : _picker = picker ?? ImagePicker(),
        _recognizer = recognizer ?? const PrescriptionTextRecognizer(),
-       _sanitizer = sanitizer ?? const PrescriptionTextSanitizer();
+       _sanitizer = sanitizer ?? const PrescriptionTextSanitizer(),
+       _privatePreview = privatePreview ?? const PrescriptionPrivatePreview();
 
   final ImagePicker _picker;
   final PrescriptionTextRecognizer _recognizer;
   final PrescriptionTextSanitizer _sanitizer;
+  final PrescriptionPrivatePreview _privatePreview;
 
   @override
   Future<PrescriptionScanResult?> captureAndRecognize() async {
@@ -98,7 +124,20 @@ class DevicePrescriptionOcrRepository implements PrescriptionOcrRepository {
       );
       if (image == null) return null;
       final lines = await _recognizer.recognizeLines(image.path);
-      return _sanitizer.sanitize(lines);
+      final sanitized = _sanitizer.sanitize(lines);
+      Uint8List? obscuredPreview;
+      try {
+        obscuredPreview = await _privatePreview.obscure(
+          await File(image.path).readAsBytes(),
+        );
+      } catch (_) {
+        // A failed preview must never fall back to the unmasked capture.
+      }
+      return PrescriptionScanResult(
+        medicineNames: sanitized.medicineNames,
+        redactedLineCount: sanitized.redactedLineCount,
+        obscuredPreviewPng: obscuredPreview,
+      );
     } on PlatformException {
       throw const PrescriptionOcrException(
         '처방전 글자를 판독하지 못했어요. 밝은 곳에서 다시 촬영해 주세요.',
