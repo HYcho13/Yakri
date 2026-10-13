@@ -13,7 +13,7 @@
 | 앱 구현           | 로그인 후 선택적 서명 원본 보관·본인 조회/삭제, Pretendard 기본 UI·고운바탕 브랜드. 앱279개·정적 분석·release 빌드/서명 통과                                     | [서명 보관 검증](reports/SIGNATURE_STORAGE_2026-10-12.md)                                                                        |
 | iPhone            | GreenVision, release 1.0.0(1), 86.2MB. 무선 직접 업데이트4256·프로세스 실행PID47474                                                                              | [최신 설치](reports/SIGNATURE_STORAGE_2026-10-12.md#검증-결과)                                                                   |
 | 웹                | 관리자 승인 상태 조회·서명 목록 식별성 보완. 운영 93dc75ab / SW50, 웹181개·타입/빌드 통과. 실제 관리자 브라우저에서 두 화면 확인                                  | [원인·검증](TROUBLESHOOTING.md)            |
-| 서버/DB           | 비공개 서명·문서 원문/해시·서버 시각·유효한 로그인 세션·소유자/관리자 격리·삭제·철회 이력·정리 job. Deno 테스트17개·운영API21개, 로컬/운영 DB rollback 검사 통과 | [합성 QA 원자료](reports/SIGNATURE_EVIDENCE_QA_2026-10-12.json), [검증 범위](reports/SIGNATURE_STORAGE_2026-10-12.md)            |
+| 서버/DB           | 비공개 서명·문서 원문/해시·서버 시각·유효한 로그인 세션·소유자/관리자 격리·삭제·철회 이력·정리 job. 기존 Deno17개·운영API21개 검사에 더해 10-13 최신 SQL 회귀 fixture 로컬 통과·롤백 | [이번 회귀 검사](TROUBLESHOOTING.md), [서명 보관 검증](reports/SIGNATURE_STORAGE_2026-10-12.md) |
 | Edge/마이그레이션 | consent-evidence v3, 관리자 목록 식별성·열람 감사 migration20261013053314·20261013054126 운영 적용. 운영 목록 4건·감사 4건, 직접 실행 권한 차단 확인 | [서명 검증](reports/SIGNATURE_STORAGE_2026-10-12.md), [이번 원인](TROUBLESHOOTING.md) |
 | 문의 왕복         | 10-11 실제 두 브라우저 왕복, 10-12 시뮬레이터 앱↔웹4회·응답3종·갱신/10분 만료 확인. 실물 iPhone 전체 왕복은 남음                                                 | [웹 QA](reports/LIVE_UI_QA_2026-10-11.md), [시뮬레이터 QA](reports/LIVE_APP_ROUNDTRIP_2026-10-12.md)                             |
 | 권한/계정         | 지정 QA 모의 약국 승인은 프로젝트 시연용. 실제 약사 면허/소속 승인과 구분. 검사에 쓴 합성 서명 원본 삭제·QA 요청 세션 로그아웃                                   | [계정 검사](reports/LIVE_ACCOUNT_QA_2026-10-10.md), [서명 검사](reports/SIGNATURE_STORAGE_2026-10-12.md#검증-결과)               |
@@ -28,6 +28,7 @@
 
 ## 이번에 완료한 작업
 
+- **10-13 로컬 SQL 회귀 검사:** Supabase DB 컨테이너 정상 실행, 최신 마이그레이션 2개 로컬 적용. `backend/supabase/tests/consent_signature_evidence.sql`을 오류 즉시 중단 옵션으로 실행해 통과했으며 합성 fixture는 롤백했다. 운영 DB와 실제 계정은 변경하지 않았다. [검사 내용](TROUBLESHOOTING.md).
 - **10-13 관리자 화면:** 승인 완료 QA 약국의 갱신을 실제 상태 재조회로 수정, 신규 처리 시간 제한·충돌 안내 추가. 서명 목록은 계정명·신청서 이름·계정 유형·한국 시간 우선, UUID는 펼침 상세. 목록·원본 조회 사유와 감사 기록 적용. 운영 배포 93dc75ab와 브라우저 표시·운영 감사 4건 확인. 다울약국은 증빙 미완료라 승인 보류. [원인·검증](TROUBLESHOOTING.md).
 - **서명 증빙:** 선택 동의한 PNG만 인증 계정과 연결해 비공개 보관. 본인/지정 관리자 조회, 감사·삭제·철회/재동의 이력·미연결 파일 정리. [구현/정책/검증](reports/SIGNATURE_STORAGE_2026-10-12.md).
 - **웹 사용성:** 본문까지 영어 전환, 계정 카드, 테마/세션/정보/입력 전환과 비밀번호 표시·재마스킹. [변경 기록](reports/WEB_LANGUAGE_MOTION_CONSENT_2026-10-12.md).
