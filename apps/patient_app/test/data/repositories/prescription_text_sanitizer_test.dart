@@ -87,4 +87,44 @@ void main() {
     expect(result.medicineNames, ['오구멘틴정 250mg']);
     expect(result.redactedLineCount, 3);
   });
+
+  test('모의 처방전 표의 제형 없는 약품명만 후보로 남긴다', () {
+    final result = sanitizer.sanitize([
+      '피보험자 : 이 현 상',
+      '성명',
+      '이 현 상',
+      '주민번호',
+      '770705-17842516',
+      '김수정',
+      '처방 의약품의 명칭',
+      '1회',
+      '투약량',
+      '투여횟수',
+      '투약일수',
+      '돔페리돈',
+      '1',
+      '라니티딘',
+      '록소프로펜',
+      '용법',
+      '조제시 참고사항',
+      '아침약국',
+    ]);
+
+    expect(result.medicineNames, ['돔페리돈', '라니티딘', '록소프로펜']);
+    expect(result.medicineNames.join(' '), isNot(contains('이 현 상')));
+    expect(result.medicineNames.join(' '), isNot(contains('아침약국')));
+    expect(result.medicineNames.join(' '), isNot(contains('김수정')));
+    expect(result.redactedLineCount, greaterThanOrEqualTo(3));
+  });
+
+  test('가짜 주민번호와 약품명이 한 줄에 있으면 그 줄 전체를 버린다', () {
+    final result = sanitizer.sanitize([
+      '처방 의약품의 명칭',
+      '770705-17842516 타이레놀정',
+      '타이레놀정 500mg',
+    ]);
+
+    expect(result.medicineNames, ['타이레놀정 500mg']);
+    expect(result.redactedLineCount, 1);
+  });
 }

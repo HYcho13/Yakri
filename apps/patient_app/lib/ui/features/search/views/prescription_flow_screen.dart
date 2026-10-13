@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:yakri_patient/data/repositories/medicine_catalog_repository.dart';
 import 'package:yakri_patient/data/repositories/unavailable_medicine_catalog_repository.dart';
 import 'package:yakri_patient/domain/models/medicine_catalog_item.dart';
@@ -53,11 +55,13 @@ class _PrescriptionFlowScreenState extends State<PrescriptionFlowScreen> {
   final List<String> _medicines = [];
   String? _errorMessage;
   int _redactedLineCount = 0;
+  Uint8List? _obscuredPreviewPng;
 
   Future<void> _capture() async {
     setState(() {
       _stage = PrescriptionFlowStage.analyzing;
       _errorMessage = null;
+      _obscuredPreviewPng = null;
     });
     try {
       final result = await widget.ocrRepository.captureAndRecognize();
@@ -70,6 +74,7 @@ class _PrescriptionFlowScreenState extends State<PrescriptionFlowScreen> {
         ..clear()
         ..addAll(result.medicineNames);
       _redactedLineCount = result.redactedLineCount;
+      _obscuredPreviewPng = result.obscuredPreviewPng;
       setState(() {
         _stage = _medicines.isEmpty
             ? PrescriptionFlowStage.failed
@@ -190,7 +195,11 @@ class _PrescriptionFlowScreenState extends State<PrescriptionFlowScreen> {
           PrescriptionFlowStage.privacyReview => _PrivacyReview(
             medicineCount: _medicines.length,
             redactedLineCount: _redactedLineCount,
-            onContinue: () => setState(() => _stage = PrescriptionFlowStage.review),
+            obscuredPreviewPng: _obscuredPreviewPng,
+            onContinue: () => setState(() {
+              _obscuredPreviewPng = null;
+              _stage = PrescriptionFlowStage.review;
+            }),
           ),
           PrescriptionFlowStage.review => _Review(
             medicines: _medicines,
@@ -315,7 +324,7 @@ class _PrivacyCard extends StatelessWidget {
         SizedBox(width: 12),
         Expanded(
           child: Text(
-            '촬영 이미지는 기기 안에서만 읽고 즉시 삭제합니다. 이름·주민번호·주소 등으로 보이는 줄은 후보에서 제외합니다. 보내기 전에 결과를 직접 확인해 주세요.',
+            '원본 사진은 기기에서 판독 후 삭제합니다. 미리보기는 사진 전체를 알아볼 수 없게 가리고, 이름·주민번호·주소 등으로 보이는 줄은 약품 후보에서 제외합니다. 보내기 전에 결과를 직접 확인해 주세요.',
             style: TextStyle(height: 1.5),
           ),
         ),
@@ -351,11 +360,13 @@ class _PrivacyReview extends StatelessWidget {
   const _PrivacyReview({
     required this.medicineCount,
     required this.redactedLineCount,
+    required this.obscuredPreviewPng,
     required this.onContinue,
   });
 
   final int medicineCount;
   final int redactedLineCount;
+  final Uint8List? obscuredPreviewPng;
   final VoidCallback onContinue;
 
   @override
@@ -377,6 +388,41 @@ class _PrivacyReview extends StatelessWidget {
         Text(
           '원본 이미지는 기기에서 판독을 마친 즉시 삭제했습니다.',
           style: TextStyle(color: context.palette.textSecondary, height: 1.5),
+        ),
+        const SizedBox(height: 18),
+        Container(
+          key: const Key('obscured-prescription-preview'),
+          height: 210,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: context.palette.band,
+            borderRadius: BorderRadius.circular(YakriRadius.md),
+          ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (obscuredPreviewPng != null)
+                Image.memory(
+                  obscuredPreviewPng!,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.none,
+                  excludeFromSemantics: true,
+                ),
+              ColoredBox(color: context.palette.band.withValues(alpha: 0.6)),
+              Center(
+                child: Semantics(
+                  label: '원본 사진 전체를 가린 미리보기',
+                  child: Text(
+                    '원본 전체 가림',
+                    style: TextStyle(
+                      color: context.palette.onBand,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 26),
         Container(

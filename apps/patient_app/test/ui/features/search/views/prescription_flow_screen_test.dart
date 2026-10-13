@@ -1,3 +1,7 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:yakri_patient/data/services/prescription_private_preview.dart';
 import 'package:yakri_patient/ui/features/search/views/medicine_search_screen.dart';
 import 'package:yakri_patient/ui/features/search/views/inquiry_setup_screen.dart';
 import 'package:flutter/material.dart';
@@ -19,6 +23,47 @@ class _FakeOcrRepository implements PrescriptionOcrRepository {
 }
 
 void main() {
+  late Uint8List obscuredPreview;
+  setUpAll(() async {
+    obscuredPreview = (await const PrescriptionPrivatePreview().obscure(
+      await File('assets/images/app_icon_light.png').readAsBytes(),
+    ))!;
+  });
+
+  testWidgets('가린 작은 미리보기만 확인 단계에 보이고 다음 단계에서 사라진다', (tester) async {
+    final auth = FakeAuthRepository(signedIn: true);
+    addTearDown(auth.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: YakriTheme.light,
+        home: PrescriptionFlowScreen(
+          ocrRepository: _FakeOcrRepository(
+            PrescriptionScanResult(
+              medicineNames: ['타이레놀정 500mg'],
+              redactedLineCount: 1,
+              obscuredPreviewPng: obscuredPreview,
+            ),
+          ),
+          pharmacyRepository: const MockPharmacyRepository(),
+          authRepository: auth,
+          agreementRepository: FakeAgreementRepository(),
+        ),
+      ),
+    );
+    await tester.scrollUntilVisible(find.byKey(const Key('start-prescription-camera-button')), 300);
+    await tester.tap(find.byKey(const Key('start-prescription-camera-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Image), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('confirm-prescription-privacy-button')),
+      300,
+    );
+    await tester.tap(find.byKey(const Key('confirm-prescription-privacy-button')));
+    await tester.pumpAndSettle();
+    expect(find.byType(Image), findsNothing);
+  });
+
   testWidgets('Unknown OCR name must resolve in catalog before inquiry setup', (tester) async {
     final auth = FakeAuthRepository(signedIn: true);
     addTearDown(auth.dispose);
@@ -39,6 +84,10 @@ void main() {
     await tester.scrollUntilVisible(find.byKey(const Key('start-prescription-camera-button')), 300);
     await tester.tap(find.byKey(const Key('start-prescription-camera-button')));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('confirm-prescription-privacy-button')),
+      300,
+    );
     await tester.tap(find.byKey(const Key('confirm-prescription-privacy-button')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('confirm-prescription-list-button')));
@@ -81,7 +130,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('개인정보로 보이는\n줄을 제외했어요'), findsOneWidget);
+    expect(find.text('원본 전체 가림'), findsOneWidget);
+    expect(find.byKey(const Key('obscured-prescription-preview')), findsOneWidget);
     expect(find.text('3개'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('confirm-prescription-privacy-button')),
+      300,
+    );
     await tester.tap(find.byKey(const Key('confirm-prescription-privacy-button')));
     await tester.pumpAndSettle();
 

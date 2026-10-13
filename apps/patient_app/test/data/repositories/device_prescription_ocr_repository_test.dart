@@ -20,6 +20,7 @@ void main() {
     final result = await repository.captureAndRecognize();
 
     expect(result!.medicineNames, ['타이레놀정 500mg']);
+    expect(result.obscuredPreviewPng, isNull);
     expect(await image.exists(), isFalse);
   });
 
@@ -33,6 +34,22 @@ void main() {
     );
 
     await expectLater(repository.captureAndRecognize(), throwsA(isA<PrescriptionOcrException>()));
+    expect(await image.exists(), isFalse);
+  });
+
+  test('valid capture returns only the tiny obscured preview and deletes the original', () async {
+    final directory = await Directory.systemTemp.createTemp('yakri-ocr-preview-');
+    addTearDown(() => directory.delete(recursive: true));
+    final image = File('${directory.path}/capture.png')
+      ..writeAsBytesSync(File('assets/images/app_icon_light.png').readAsBytesSync());
+    final repository = DevicePrescriptionOcrRepository(
+      picker: _Picker(XFile(image.path)),
+      recognizer: _Recognizer(),
+    );
+
+    final result = await repository.captureAndRecognize();
+
+    expect(result!.obscuredPreviewPng, isNotNull);
     expect(await image.exists(), isFalse);
   });
 
