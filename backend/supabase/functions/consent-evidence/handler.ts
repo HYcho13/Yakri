@@ -208,11 +208,25 @@ export async function handleEvidence(
       return json(200, manifest);
     }
     if (body.action === "list" || body.action === "admin_list") {
+      if (
+        body.action === "admin_list" &&
+        (typeof body.reason !== "string" || body.reason.trim().length < 5 ||
+          body.reason.length > 200)
+      ) {
+        return json(400, { code: "review_reason_required" });
+      }
       return json(200, {
-        receipts: await d.rpc("consent_evidence_list", {
-          ...own,
-          as_admin: body.action === "admin_list",
-        }),
+        receipts: await d.rpc(
+          body.action === "admin_list"
+            ? "consent_evidence_admin_list"
+            : "consent_evidence_list",
+          {
+            ...own,
+            ...(body.action === "admin_list"
+              ? { reason: (body.reason as string).trim() }
+              : { as_admin: false }),
+          },
+        ),
       });
     }
     if (body.action === "save") {

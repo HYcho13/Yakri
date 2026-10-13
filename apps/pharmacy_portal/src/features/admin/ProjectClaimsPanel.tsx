@@ -131,12 +131,16 @@ export function ProjectClaimsPanel({
     setError("");
     setNotice("");
     try {
-      await repo.connect(claim.id, claim.review_version ?? 0);
-      setClaims(await withDeadline(repo.claims()));
+      if (!claim.pharmacy_id)
+        await withDeadline(repo.connect(claim.id, claim.review_version ?? 0));
+      const updated = await withDeadline(repo.claims());
+      setClaims(updated);
       setChecks({});
       setNotice(
         claim.pharmacy_id
-          ? "담당자 연결을 갱신했어요."
+          ? updated.some((item) => item.id === claim.id && item.pharmacy_id)
+            ? "승인 상태를 다시 확인했어요. 프로젝트 약국 연결이 유지되고 있습니다."
+            : "연결 상태가 변경됐어요. 신청 내용을 다시 검토해 주세요."
           : "검토를 완료하고 약국을 승인했어요.",
       );
     } catch (e) {
@@ -151,8 +155,8 @@ export function ProjectClaimsPanel({
     setBusy(true);
     setError("");
     try {
-      await repo.reject(claim.id, claim.review_version ?? 0, rejectNote);
-      setClaims(await repo.claims());
+      await withDeadline(repo.reject(claim.id, claim.review_version ?? 0, rejectNote));
+      setClaims(await withDeadline(repo.claims()));
       setRejectNote("");
       setChecks({});
       setNotice(
@@ -492,7 +496,7 @@ export function ProjectClaimsPanel({
                       {busy
                         ? "처리 중…"
                         : selected.pharmacy_id
-                          ? "담당자 연결 갱신"
+                          ? "승인 상태 새로고침"
                           : "검토 완료 · 승인"}
                     </button>
                     {selected.review_note && (

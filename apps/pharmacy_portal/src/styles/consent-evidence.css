@@ -34,6 +34,17 @@
   border-bottom: 1px solid var(--intro-line);
   overflow-wrap: anywhere;
 }
+.consentEvidenceIdentity {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 300px;
+  min-width: 0;
+}
+.consentEvidenceIdentity strong { font-size: 1.08rem; }
+.consentEvidenceIdentity small { color: var(--muted); }
+.consentEvidenceIdentifiers { margin-top: 4px; }
+.consentEvidenceIdentifiers summary { cursor: pointer; color: var(--muted); }
+.consentEvidenceIdentifiers small { display: block; margin-top: 4px; }
 .consentEvidenceProof img {
   display: block;
   width: min(100%, 640px);

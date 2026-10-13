@@ -5,6 +5,22 @@ import {
   type EvidenceReceipt,
   type EvidenceReviewRepository,
 } from "./consentEvidenceRepository";
+const accountTypeLabel: Record<string, string> = {
+  admin: "관리자 계정",
+  pharmacy: "약국 계정",
+  pharmacy_applicant: "약국 가입 신청 계정",
+  user: "일반 사용자 계정",
+};
+function receivedAtLabel(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.valueOf())
+    ? value
+    : `${new Intl.DateTimeFormat("ko-KR", {
+        timeZone: "Asia/Seoul",
+        dateStyle: "medium",
+        timeStyle: "short",
+      }).format(date)} (한국 시간)`;
+}
 export function ConsentEvidenceReviewPanel({
   repository,
 }: {
@@ -59,13 +75,13 @@ export function ConsentEvidenceReviewPanel({
     return () => window.clearTimeout(timer);
   }, [proof]);
   async function load() {
-    if (!repo || busy) return;
+    if (!repo || busy || reason.trim().length < 5) return;
     clear();
     const gen = generation.current;
     setBusy(true);
     setError("");
     try {
-      const next = await repo.list();
+      const next = await repo.list(reason.trim());
       if (active.current && gen === generation.current) setReceipts(next);
     } catch {
       if (active.current && gen === generation.current)
@@ -112,17 +128,13 @@ export function ConsentEvidenceReviewPanel({
       >
         <h2>동의·서명 보관 내역</h2>
         <p>
-          지정 관리자만 조회할 수 있습니다. 원본 열람에는 사유가 필요하며 열람
+          지정 관리자만 조회할 수 있습니다. 목록·원본 열람에는 사유가 필요하며 열람
           이력이 기록됩니다. 55초 또는 화면을 벗어나면 원본을 숨깁니다.
         </p>
-        <button
-          type="button"
-          className="smallButton"
-          disabled={busy}
-          onClick={() => void load()}
-        >
-          보관 내역 불러오기
-        </button>
+        <p>
+          실명은 약국 가입 신청서에 제출된 이름입니다. 일반 사용자 실명은 수집하지
+          않습니다.
+        </p>
         <label htmlFor="consent-review-reason">열람 사유</label>
         <input
           id="consent-review-reason"
@@ -131,18 +143,47 @@ export function ConsentEvidenceReviewPanel({
           onChange={(e) => setReason(e.target.value)}
           placeholder="열람 목적을 5자 이상 입력해 주세요"
         />
+        <button
+          type="button"
+          className="smallButton"
+          disabled={busy || reason.trim().length < 5}
+          onClick={() => void load()}
+        >
+          보관 내역 불러오기
+        </button>
         {error && <p role="alert">{error}</p>}
         <ul>
           {receipts.map((r) => (
             <li key={r.id}>
-              <span translate="no">
-                {r.user_id.slice(0, 8)} · {r.received_at}
-              </span>
-              <span>
-                {r.method === "handwritten" && !r.signature_deleted_at
-                  ? "서명 원본 보관 중"
-                  : "서명 원본 없음"}
-              </span>
+              <div className="consentEvidenceIdentity">
+                <strong translate="no">
+                  {r.display_name || r.account_email || "계정명 미등록"}
+                </strong>
+                <span>{accountTypeLabel[r.account_type ?? "user"]}</span>
+                {r.account_email && r.display_name && (
+                  <small translate="no">{r.account_email}</small>
+                )}
+                <span>
+                  실명(가입 신청서):{" "}
+                  <b translate="no">{r.legal_name || "제출된 실명 없음"}</b>
+                </span>
+                <span>
+                  {r.method === "handwritten" ? "서명 일시" : "동의 일시"}:{" "}
+                  <time translate="no" dateTime={r.received_at}>
+                    {receivedAtLabel(r.received_at)}
+                  </time>
+                </span>
+                <span>
+                  {r.method === "handwritten" && !r.signature_deleted_at
+                    ? "서명 원본 보관 중"
+                    : "서명 원본 없음"}
+                </span>
+                <details className="consentEvidenceIdentifiers">
+                  <summary>기록 식별자</summary>
+                  <small translate="no">계정 ID: {r.user_id}</small>
+                  <small translate="no">증빙 ID: {r.id}</small>
+                </details>
+              </div>
               <button
                 type="button"
                 className="smallButton"

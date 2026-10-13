@@ -131,7 +131,9 @@ export class SupabaseProjectPharmacyRepository implements ProjectPharmacyReposit
     });
     if (error)
       throw new Error(
-        error.message.includes("claim_proof_required")
+        error.code === "40001" || error.message.includes("review_conflict")
+          ? "신청 상태가 변경됐어요. 목록을 새로고침한 뒤 다시 확인해 주세요."
+          : error.message.includes("claim_proof_required")
           ? "신청자 정보·번호·증빙을 먼저 보완해 주세요."
           : "약국을 연결하지 못했어요. 관리자 권한을 확인해 주세요.",
       );
