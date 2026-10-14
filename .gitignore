@@ -3,6 +3,9 @@
 /source/*.png
 !/source/YakRi_app_icon.png
 !/source/YakRi_app_icon_250kb.png
+# Generated public presentation artwork; no screenshots or credentials.
+!/source/YakRi_기술스택_적용_포스터.png
+!/source/YakRi_웹시연_QR.png
 .env
 .env.*
 !.env.example
