@@ -2,13 +2,14 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:yakri_patient/data/services/prescription_private_preview.dart';
-import 'package:yakri_patient/ui/features/search/views/medicine_search_screen.dart';
+import 'package:yakri_patient/ui/features/search/views/prescription_batch_search_screen.dart';
 import 'package:yakri_patient/ui/features/search/views/inquiry_setup_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yakri_patient/data/repositories/mock_pharmacy_repository.dart';
 import 'package:yakri_patient/data/repositories/prescription_ocr_repository.dart';
 import 'package:yakri_patient/domain/models/prescription_scan.dart';
+import 'package:yakri_patient/domain/models/medicine_catalog_item.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_theme.dart';
 import 'package:yakri_patient/ui/features/search/views/prescription_flow_screen.dart';
 
@@ -21,6 +22,16 @@ class _FakeOcrRepository implements PrescriptionOcrRepository {
   @override
   Future<PrescriptionScanResult?> captureAndRecognize() async => result;
 }
+
+MedicineCatalogItem _catalogItem(String name, String code) => MedicineCatalogItem(
+  productCode: code,
+  displayName: name,
+  category: 'prescription',
+  mappingConfidence: 'verified',
+  dataSource: 'test',
+  dataSourceVersion: 'test',
+  syncedAt: DateTime(2026),
+);
 
 void main() {
   late Uint8List obscuredPreview;
@@ -59,6 +70,8 @@ void main() {
       find.byKey(const Key('confirm-prescription-privacy-button')),
       300,
     );
+    await tester.ensureVisible(find.byKey(const Key('confirm-prescription-privacy-button')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('confirm-prescription-privacy-button')));
     await tester.pumpAndSettle();
     expect(find.byType(Image), findsNothing);
@@ -94,10 +107,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
-    expect(find.byType(MedicineSearchScreen), findsOneWidget);
+    expect(find.byType(PrescriptionBatchSearchScreen), findsOneWidget);
     expect(find.byType(InquirySetupScreen), findsNothing);
     expect(
-      tester.widget<FilledButton>(find.byKey(const Key('start-inquiry-button'))).onPressed,
+      tester.widget<FilledButton>(find.byKey(const Key('prescription-batch-continue'))).onPressed,
       isNull,
     );
   });
@@ -129,7 +142,7 @@ void main() {
     await tester.tap(find.byKey(const Key('start-prescription-camera-button')));
     await tester.pumpAndSettle();
 
-    expect(find.text('개인정보로 보이는\n줄을 제외했어요'), findsOneWidget);
+    expect(find.text('사진은 가리고\n약품명만 추렸어요'), findsOneWidget);
     expect(find.text('원본 전체 가림'), findsOneWidget);
     expect(find.byKey(const Key('obscured-prescription-preview')), findsOneWidget);
     expect(find.text('3개'), findsOneWidget);
@@ -144,6 +157,66 @@ void main() {
     expect(find.text('세파클러캡슐 250mg'), findsOneWidget);
     expect(find.textContaining('3개 줄'), findsOneWidget);
     expect(find.byKey(const Key('confirm-prescription-list-button')), findsOneWidget);
+  });
+
+  testWidgets('OCR 후보 3개를 한 화면에서 선택해 문의에 3개 제품 코드를 전달한다', (tester) async {
+    final auth = FakeAuthRepository(signedIn: true);
+    addTearDown(auth.dispose);
+    final catalog = FakeMedicineCatalogRepository(
+      results: [
+        _catalogItem('첫약 공식제품', 'P0'),
+        _catalogItem('둘째약 공식제품', 'P1'),
+        _catalogItem('셋째약 공식제품', 'P2'),
+      ],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: YakriTheme.light,
+        home: PrescriptionFlowScreen(
+          ocrRepository: _FakeOcrRepository(
+            PrescriptionScanResult(
+              medicineNames: ['첫약', '둘째약', '셋째약'],
+              redactedLineCount: 1,
+            ),
+          ),
+          pharmacyRepository: const MockPharmacyRepository(),
+          authRepository: auth,
+          agreementRepository: FakeAgreementRepository(),
+          medicineCatalogRepository: catalog,
+        ),
+      ),
+    );
+    await tester.scrollUntilVisible(find.byKey(const Key('start-prescription-camera-button')), 300);
+    await tester.tap(find.byKey(const Key('start-prescription-camera-button')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('confirm-prescription-privacy-button')),
+      300,
+    );
+    await tester.tap(find.byKey(const Key('confirm-prescription-privacy-button')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('confirm-prescription-list-button')), 300);
+    await tester.tap(find.byKey(const Key('confirm-prescription-list-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PrescriptionBatchSearchScreen), findsOneWidget);
+    expect(catalog.searchCount, 3);
+    final scrollable = find.descendant(
+      of: find.byKey(const Key('prescription-batch-search')),
+      matching: find.byType(Scrollable),
+    );
+    for (var index = 0; index < 3; index++) {
+      final result = find.byKey(Key('prescription-batch-result-$index-P$index'));
+      await tester.dragUntilVisible(result, scrollable, const Offset(0, -250));
+      await tester.tap(result);
+      await tester.pumpAndSettle();
+    }
+    final continueButton = find.byKey(const Key('prescription-batch-continue'));
+    await tester.dragUntilVisible(continueButton, scrollable, const Offset(0, -250));
+    await tester.tap(continueButton);
+    await tester.pumpAndSettle();
+    final setup = tester.widget<InquirySetupScreen>(find.byType(InquirySetupScreen));
+    expect(setup.medicineItems?.map((item) => item.productCode).toList(), ['P0', 'P1', 'P2']);
   });
 
   testWidgets('320px와 글자 2배에서도 촬영 CTA와 결과 CTA에 도달한다', (tester) async {
@@ -161,6 +234,7 @@ void main() {
               PrescriptionScanResult(
                 medicineNames: ['아주 긴 테스트 의약품 이름 정 500밀리그램'],
                 redactedLineCount: 1,
+                obscuredPreviewPng: obscuredPreview,
               ),
             ),
             pharmacyRepository: const MockPharmacyRepository(delay: Duration.zero),
@@ -179,6 +253,9 @@ void main() {
       find.byKey(const Key('confirm-prescription-privacy-button')),
       300,
     );
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.byKey(const Key('confirm-prescription-privacy-button')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('confirm-prescription-privacy-button')));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byKey(const Key('confirm-prescription-list-button')), 300);

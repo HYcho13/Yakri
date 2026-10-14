@@ -4,21 +4,21 @@
 
 ## 현재 이어서 진행할 지점
 
-**최신 앱에서 이용자가 직접 선택 동의·필기·조회/삭제를 확인한 뒤, 실물 iPhone 앱↔담당자 웹 문의 왕복을 검사한다.** 그 다음 기존 지도/전화 방식과 시간·조작·오류를 비교한다. [단계별 TODO](TODO_PROFESSOR_FEEDBACK.md), [실행 체크리스트](RELEASE_CHECKLIST.md).
+**GreenVision 1.0.0(3)에서 실제 처방전을 촬영해 여러 검색어·공식 제품 선택·다품목 문의를 확인하고, 이용자가 선택 동의·서명 조회/삭제를 직접 검사한다.** 그다음 실물 iPhone 앱↔담당자 웹 문의 왕복과 기존 지도/전화 방식 비교를 진행한다. [단계별 TODO](TODO_PROFESSOR_FEEDBACK.md), [실행 체크리스트](RELEASE_CHECKLIST.md).
 
 ## 마지막 확인 상태
 
 | 영역              | 마지막 확인 결과                                                                                                                                                 | 근거                                                                                                                             |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| 앱 구현           | 처방전 원본 전체 가림 미리보기·표 안 약품명 후보 처리 추가. Flutter 285개·정적 분석·iOS 시뮬레이터·Android 디버그 빌드 통과. 10-12 실기기 release 설치와 새 변경의 실기기 확인은 구분 | [처방전 보완](reports/PRESCRIPTION_PRIVACY_PREVIEW_2026-10-13.md), [서명 보관](reports/SIGNATURE_STORAGE_2026-10-12.md) |
-| iPhone            | 10-14 새 release1.0.0(1) GreenVision 무선 설치4352·실행 PID56480 확인. 화면별 실제 조작 QA는 남음 | [10-14 설치 결과](reports/IOS_WIRELESS_RELEASE_2026-10-14.md) |
+| 앱 구현           | 처방전 가림 확인 화면 정리·여러 OCR 검색어를 한 화면에서 최대 3개씩 병렬 조회·제품별 수동 선택. 검색 0건을 전문의약품으로 추정하지 않음. Flutter289개·정적 분석·iOS release·Android debug 빌드 통과 | [10-14 구현·검증](reports/PRESCRIPTION_BATCH_SEARCH_2026-10-14.md) |
+| iPhone            | 10-14 release1.0.0(3) GreenVision 최종 무선 설치4400·새 경로 프로세스 PID56864 확인. 실제 카메라·다품목 문의 조작 QA는 남음 | [10-14 새 버전](reports/PRESCRIPTION_BATCH_SEARCH_2026-10-14.md), [이전 설치](reports/IOS_WIRELESS_RELEASE_2026-10-14.md) |
 | 웹                | 관리자 승인 상태 조회·서명 목록 식별성 보완. 운영 93dc75ab / SW50, 웹181개·타입/빌드 통과. 실제 관리자 브라우저에서 두 화면 확인                                  | [원인·검증](TROUBLESHOOTING.md)            |
 | 서버/DB           | 비공개 서명·문서 원문/해시·서버 시각·유효한 로그인 세션·소유자/관리자 격리·삭제·철회 이력·정리 job. 기존 Deno17개·운영API21개 검사에 더해 10-13 최신 SQL 회귀 fixture 로컬 통과·롤백 | [이번 회귀 검사](TROUBLESHOOTING.md), [서명 보관 검증](reports/SIGNATURE_STORAGE_2026-10-12.md) |
 | Edge/마이그레이션 | consent-evidence v3, 관리자 목록 식별성·열람 감사 migration20261013053314·20261013054126 운영 적용. 운영 목록 4건·감사 4건, 직접 실행 권한 차단 확인 | [서명 검증](reports/SIGNATURE_STORAGE_2026-10-12.md), [이번 원인](TROUBLESHOOTING.md) |
 | 문의 왕복         | 10-11 실제 두 브라우저 왕복, 10-12 시뮬레이터 앱↔웹4회·응답3종·갱신/10분 만료 확인. 실물 iPhone 전체 왕복은 남음                                                 | [웹 QA](reports/LIVE_UI_QA_2026-10-11.md), [시뮬레이터 QA](reports/LIVE_APP_ROUNDTRIP_2026-10-12.md)                             |
 | 권한/계정         | 지정 QA 모의 약국 승인은 프로젝트 시연용. 실제 약사 면허/소속 승인과 구분. 검사에 쓴 합성 서명 원본 삭제·QA 요청 세션 로그아웃                                   | [계정 검사](reports/LIVE_ACCOUNT_QA_2026-10-10.md), [서명 검사](reports/SIGNATURE_STORAGE_2026-10-12.md#검증-결과)               |
 | 개발 서명         | 프로파일 만료2026-10-16 18:24 KST. 10-22 발표·10-28 본선 전에 재서명·재설치와 로그인 복원 확인 필요                                                              | [서명 유효기간](reports/SIGNATURE_STORAGE_2026-10-12.md#배포와-재현)                                                             |
-| Git               | 처방전 개인정보 가림 보완까지 `codex/feature/medicine-catalog` 기능 브랜치에 반영. 인증키·처방전 원본·개인 계정 파일 제외 | [기능 브랜치](https://github.com/daoulee/yakri/tree/codex/feature/medicine-catalog) |
+| Git               | 처방전 다품목 검색·기술 스택 SVG 보완을 `codex/feature/medicine-catalog` 기능 브랜치에 반영 예정. 인증키·처방전 원본·개인 계정 파일 제외 | [기능 브랜치](https://github.com/daoulee/yakri/tree/codex/feature/medicine-catalog) |
 
 검사 수치는 서로 다른 대상이므로 합산해 전체 성공률로 표시하지 않는다. 앱 설치/프로세스 실행과 실제 사용자의 서명·문의 흐름 검증도 구분한다.
 
@@ -28,6 +28,8 @@
 
 ## 이번에 완료한 작업
 
+- **10-14 처방전 다품목 확인:** 가림 확인 화면의 큰 어두운 판을 작은 보호 미리보기·간결한 결과 카드로 바꾸고 OCR 검색어 3개를 한 화면에서 함께 찾도록 했다. 제품별 공식 품목을 모두 선택해야 문의로 진행한다. 0건은 제품명 재확인·약사 문의로 안내하며 전문의약품/당일 처방으로 단정하지 않는다. Flutter289개·분석·iOS/Android 빌드, GreenVision 1.0.0(3) 최종 설치4400·실행56864 확인. [구현·남은 QA](reports/PRESCRIPTION_BATCH_SEARCH_2026-10-14.md).
+- **10-14 기술 스택 SVG:** 기존 [source/기술스택](../source/기술스택/README.md)의 공식 로고를 보존하고 OCR·PostGIS·배포·지도·협업 SVG 10개를 추가했다. SVG19개 파싱·갤러리 참조20개 확인.
 - **10-14 GreenVision 무선 릴리즈:** 최신 앱 개발용 iOS `release` 빌드·서명·285개 테스트/분석 통과. 연결 복구 후 무선 설치4352와 기기 프로세스 PID56480 실행 확인. 화면별 실제 조작은 남음. [설치 결과](reports/IOS_WIRELESS_RELEASE_2026-10-14.md).
 - **10-13 모의 처방전 파일 검증:** Mac Vision OCR 75줄 → 앱 후보 3개, 민감·행정 패턴 15줄 제외, 촬영 복사본 삭제, 12×16 미리보기 재-OCR 0줄. 운영 품목 검색은 돔페리돈 14건·라니티딘 0건·록소프로펜 첫 50건이다. 세 품목 모두 공식 제품 선택·문의 완료는 입증되지 않았다. [상세 결과](reports/PRESCRIPTION_PRIVACY_PREVIEW_2026-10-13.md#제공된-모의-처방전-파일-검증).
 - **10-13 처방전 개인정보 가림:** 촬영 원본은 OCR 후 삭제하고 12×16픽셀 전체 가림 미리보기만 확인 화면에 표시. 표 안의 제형 없는 약품명도 제한적으로 후보에 포함. Flutter 285개·분석·iOS 시뮬레이터·Android 디버그 빌드 통과. 실제 iPhone·Android 사진 촬영 품질은 별도 확인. [방법과 검증](reports/PRESCRIPTION_PRIVACY_PREVIEW_2026-10-13.md).

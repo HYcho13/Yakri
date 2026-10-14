@@ -9,7 +9,7 @@
 | 환자 앱        | Flutter / Dart                                                          | iOS·Android 동시 개발과 기존 팀 경험 활용                                                |
 | 약국 화면      | React / TypeScript / Vite PWA                                           | 설치 없이 시작하고 PC·태블릿·모바일에 대응                                               |
 | 백엔드         | Supabase                                                                | Auth, PostgreSQL, PostGIS, Realtime, Edge Functions 통합                                 |
-| OCR            | iOS Apple Vision / Android ML Kit 한국어                                | 온디바이스 인식, 사용자 후보 확인·수정, 원본 외부 전송 최소화                            |
+| OCR            | Flutter MethodChannel → iOS Swift·Apple Vision / Android Kotlin·Google ML Kit 한국어 | 온디바이스 인식, 사용자 후보 확인·수정, 원본 외부 전송 최소화                            |
 | 지도 표시      | Kakao Maps 네이티브 SDK (`kakao_map_sdk`) + `flutter_map`/OSM 대체 표시 | 네이티브 키 등록 시 카카오 지도로 약국 위치를 표시. 키 미설정·SDK 오류 시 기존 지도 유지 |
 | 주소·장소 검색 | Kakao Local API + Supabase Edge Function                                | 동명 지역·역·건물 후보를 전체 주소와 함께 표시해 사용자가 선택                           |
 | 계약           | OpenAPI + JSON Schema                                                   | 앱·웹·백엔드의 필드 불일치 방지                                                          |
@@ -21,7 +21,7 @@ Flutter는 `UI(View/ViewModel) → Domain → Data(Repository/Service)` 방향�
 - 웹 표시 언어는 공유 구독과 React 렌더 경계에서 적용하며 입력값·API 데이터·권한 판정을 변경하지 않는다. 첫 실행 로컬 안내 확인과 로그인 후 서버 동의 증빙을 구분한다. 선택 동의한 서명 PNG는 비공개 Storage, 문서 원문/버전/해시·서버 시각과 계정 연결은 비노출 DB에 보관한다. 소유자/지정 관리자만 인증 API로 확인하며 직접 Storage 정책·공개 URL은 제공하지 않는다. 원본 삭제·계정 삭제·철회 이력·미연결 파일 정리의 책임과 검증은 [서명 보관 보고서](reports/SIGNATURE_STORAGE_2026-10-12.md)를 따른다.
 
 - Flutter 앱·React 웹이 공개 publishable key와 본인 세션으로 Supabase Auth/RPC를 사용한다. secret/service-role 키는 클라이언트에 넣지 않는다.
-- iOS Apple Vision·Android ML Kit 한국어로 기기 OCR → 개인정보로 보이는 줄 제외 → 사용자가 후보 확인/수정 → 확인된 약품 선택. 촬영 원본은 판독 후 삭제하고 확인 화면에는 12×16픽셀로 전체를 가린 미리보기만 잠시 유지한다. 원본 사진의 실기기 삭제·OCR 품질 QA는 남아 있다.
+- iOS Apple Vision·Android ML Kit 한국어로 기기 OCR → 개인정보로 보이는 줄 제외 → 사용자가 약품명 검색어 확인/수정 → 최대 3개 검색어씩 공식 기준정보 동시 조회 → 검색어별 공식 제품 개별 선택 → 복수 약품 문의. 촬영 원본은 판독과 가림 미리보기 생성 후 삭제하고 확인 화면에는 12×16픽셀로 전체를 가린 미리보기만 잠시 유지한다. 원본 사진의 실기기 삭제·OCR 품질과 새 복수 검색 화면의 실기기 QA는 남아 있다.
 - Kakao 네이티브 지도 우선·키 미설정/오류 시 OSM 대체. 주소/장소 후보는 `place-search`로 조회하고 사용자가 전체 주소를 확인해 선택한다. REST 키는 서버, Native 키는 Git 제외 빌드 설정으로 분리한다.
 - 공개 약국 위치 정보, 실제 참여 약국, 프로젝트 시연 약국을 구분한다. 공개 목록만으로 앱 가입·재고·실제 약사 응답을 보증하지 않는다.
 - 증상 검색 진입점과 운영 API는 중단 상태다. 보존된 소스·과거 원천 호출 기록을 재개 승인으로 취급하지 않는다.

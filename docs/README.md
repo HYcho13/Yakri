@@ -1,6 +1,6 @@
 # YakRi 문서 안내
 
-> 갱신: 2026-10-13. 검증 근거는10-12 기준. 먼저 현재 인계와 다음 TODO를 읽고, 과거 기록은 필요할 때만 연다.
+> 갱신: 2026-10-14. 최신 앱 설치·검사는 인계 보드와 10-14 처방전 보고서를 따른다. 먼저 현재 인계와 다음 TODO를 읽고, 과거 기록은 필요할 때만 연다.
 
 | 문서                                                              | 책임과 읽을 때                                              |
 | ----------------------------------------------------------------- | ----------------------------------------------------------- |
@@ -11,6 +11,7 @@
 | [교수님 TODO](TODO_PROFESSOR_FEEDBACK.md)                         | 앞으로 실행할 단계·비교 실험 설계·원자료 표                 |
 | [출시 체크리스트](RELEASE_CHECKLIST.md)                           | 네이티브·운영·스토어 출시 전 검사                           |
 | [기술/데이터 근거](TECHNICAL_FEATURES.md)                         | 수집 원천·스냅샷 건수·확보량 계산                           |
+| [기술 스택 로고](../source/기술스택/README.md)                      | 발표용 SVG 원본·출처·브랜드 권리 안내                       |
 | [교수님 답변 보고서](reports/PROFESSOR_FEEDBACK_ACTION_REPORT.md) | PF별 현재 근거·남은 조건·답변 초안                          |
 | [TROUBLESHOOTING](TROUBLESHOOTING.md)                             | 오류 재현·원인·수정·재발 방지. 현재 상태의 대체 문서가 아님 |
 | [API 계약](../contracts/openapi.yaml)                             | 앱/웹/서버 필드·RPC 변경 전 대조                            |
@@ -26,7 +27,8 @@
 ## 최신 기능과 확인 경로
 
 - 현재 상태·Git·다음 작업: [인계 보드](AI_HANDOFF.md).
-- 관리자 서명 열람: 관리자 로그인 → 동의·서명 보관 내역 → 불러오기 → 사유 5자 이상 → 증빙 열람. [관리자 화면](https://yakri-demo.pages.dev/#/admin).
+- 관리자 서명 열람: 관리자 로그인 → 동의·서명 보관 내역 → 사유 5자 이상 → 불러오기 → 증빙 열람. [관리자 화면](https://yakri-demo.pages.dev/#/admin).
 - 최신 서명 원본 보관·서버 증빙·배포/설치 검증: [SIGNATURE_STORAGE_2026-10-12](reports/SIGNATURE_STORAGE_2026-10-12.md).
+- 처방전 확인 UI·복수 약품 검색·GreenVision 1.0.0(3): [10-14 보완 보고서](reports/PRESCRIPTION_BATCH_SEARCH_2026-10-14.md).
 
 - 상태 정리 전 원문: [인계](archive/2026-10-12/before_status_refresh/AI_HANDOFF.md), [교수님 보고서](archive/2026-10-12/before_status_refresh/PROFESSOR_FEEDBACK_ACTION_REPORT.md).
