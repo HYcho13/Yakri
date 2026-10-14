@@ -18,7 +18,7 @@
 | 문의 왕복         | 10-11 실제 두 브라우저 왕복, 10-12 시뮬레이터 앱↔웹4회·응답3종·갱신/10분 만료 확인. 실물 iPhone 전체 왕복은 남음                                                 | [웹 QA](reports/LIVE_UI_QA_2026-10-11.md), [시뮬레이터 QA](reports/LIVE_APP_ROUNDTRIP_2026-10-12.md)                             |
 | 권한/계정         | 지정 QA 모의 약국 승인은 프로젝트 시연용. 실제 약사 면허/소속 승인과 구분. 검사에 쓴 합성 서명 원본 삭제·QA 요청 세션 로그아웃                                   | [계정 검사](reports/LIVE_ACCOUNT_QA_2026-10-10.md), [서명 검사](reports/SIGNATURE_STORAGE_2026-10-12.md#검증-결과)               |
 | 개발 서명         | 프로파일 만료2026-10-16 18:24 KST. 10-22 발표·10-28 본선 전에 재서명·재설치와 로그인 복원 확인 필요                                                              | [서명 유효기간](reports/SIGNATURE_STORAGE_2026-10-12.md#배포와-재현)                                                             |
-| Git               | 처방전 다품목 검색·기술 스택 SVG 보완을 `codex/feature/medicine-catalog` 기능 브랜치에 반영 예정. 인증키·처방전 원본·개인 계정 파일 제외 | [기능 브랜치](https://github.com/daoulee/yakri/tree/codex/feature/medicine-catalog) |
+| Git               | 처방전 다품목 검색·기술 스택 자료·조원 검증 문서를 `codex/feature/medicine-catalog`에 푸시하고 [프리릴리즈 `v1.0.0-demo.1`](https://github.com/daoulee/yakri/releases/tag/v1.0.0-demo.1) 게시. 인증키·처방전 원본·개인 계정 파일 제외 | [기능 브랜치](https://github.com/daoulee/yakri/tree/codex/feature/medicine-catalog) |
 
 검사 수치는 서로 다른 대상이므로 합산해 전체 성공률로 표시하지 않는다. 앱 설치/프로세스 실행과 실제 사용자의 서명·문의 흐름 검증도 구분한다.
 
@@ -28,6 +28,7 @@
 
 ## 이번에 완료한 작업
 
+- **10-14 교수님 PF-01·02·06·07·08·09 준비:** [비교 실험 실행서](reports/PROFESSOR_COMPARISON_RUNBOOK_2026-10-14.md)와 익명 CSV 집계기·단위 검사 3개, [약국 파일럿 인터뷰 패키지](reports/PROFESSOR_PHARMACY_PILOT_PACK_2026-10-14.md), [공식 법령·스토어 출처 기반 출시 갭 표](reports/PROFESSOR_RELEASE_REVIEW_GAPS_2026-10-14.md)를 작성했다. 빈 기록지 집계는 “실행 기록 0건”으로 확인. 실제 비교·약국 인터뷰·법률/면허/스토어 승인은 아직 0건. 외부 접촉은 수행하지 않았다. [교수님 상태·남은 조건](reports/PROFESSOR_FEEDBACK_ACTION_REPORT.md).
 - **10-14 조원 검증 프리릴리즈:** [GitHub `v1.0.0-demo.1`](https://github.com/daoulee/yakri/releases/tag/v1.0.0-demo.1)에 소스 스냅샷과 포스터·웹 QR PNG를 게시하고 `Pre-release` 및 첨부 2건을 브라우저에서 확인했다. QR과 포스터 PNG를 스캔하면 공개 [웹 시연](https://yakri-demo.pages.dev/)으로 이동하고 HTTPS 200을 확인했다. 포스터는 `source/YakRi_기술스택_적용_포스터.svg`·PNG, QR은 같은 경로의 `YakRi_웹시연_QR.svg`·PNG. [조원 QA·촬영 TODO](TEAM_QA_VIDEO_TODO_2026-10-14.md)는 바탕화면에도 연결했다. 다른 조원의 계정·기기 E2E와 TestFlight는 아직 미검증/미배포.
 - **10-14 처방전 다품목 확인:** 가림 확인 화면의 큰 어두운 판을 작은 보호 미리보기·간결한 결과 카드로 바꾸고 OCR 검색어 3개를 한 화면에서 함께 찾도록 했다. 제품별 공식 품목을 모두 선택해야 문의로 진행한다. 0건은 제품명 재확인·약사 문의로 안내하며 전문의약품/당일 처방으로 단정하지 않는다. Flutter289개·분석·iOS/Android 빌드, GreenVision 1.0.0(3) 최종 설치4400·실행56864 확인. [구현·남은 QA](reports/PRESCRIPTION_BATCH_SEARCH_2026-10-14.md).
 - **10-14 기술 스택 SVG:** 기존 [source/기술스택](../source/기술스택/README.md)의 공식 로고를 보존하고 OCR·PostGIS·배포·지도·협업 SVG 10개를 추가했다. SVG19개 파싱·갤러리 참조20개 확인.

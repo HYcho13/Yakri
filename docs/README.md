@@ -32,5 +32,6 @@
 - 최신 서명 원본 보관·서버 증빙·배포/설치 검증: [SIGNATURE_STORAGE_2026-10-12](reports/SIGNATURE_STORAGE_2026-10-12.md).
 - 처방전 확인 UI·복수 약품 검색·GreenVision 1.0.0(3): [10-14 보완 보고서](reports/PRESCRIPTION_BATCH_SEARCH_2026-10-14.md).
 - 웹 시연 QR·기술 적용 포스터와 조원 프리릴리즈 설명: [사전검증 릴리즈 메모](reports/TEAM_QA_PRERELEASE_2026-10-14.md).
+- 교수님 PF-01·02 비교 실험: [실행서·집계 방법](reports/PROFESSOR_COMPARISON_RUNBOOK_2026-10-14.md). 약국 파일럿: [인터뷰 패키지](reports/PROFESSOR_PHARMACY_PILOT_PACK_2026-10-14.md). 출시 전 전문 검토: [공식 출처·갭 표](reports/PROFESSOR_RELEASE_REVIEW_GAPS_2026-10-14.md).
 
 - 상태 정리 전 원문: [인계](archive/2026-10-12/before_status_refresh/AI_HANDOFF.md), [교수님 보고서](archive/2026-10-12/before_status_refresh/PROFESSOR_FEEDBACK_ACTION_REPORT.md).
