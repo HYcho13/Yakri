@@ -2,6 +2,8 @@
 
 이 프리릴리즈는 조원이 **웹 시연과 소스·검증 문서**를 함께 확인하기 위한 스냅샷입니다.
 
+- [GitHub 프리릴리즈 `v1.0.0-demo.1`](https://github.com/daoulee/yakri/releases/tag/v1.0.0-demo.1): 포스터 PNG·웹 QR PNG 첨부, `Pre-release` 라벨 확인.
+
 - 웹 시연: https://yakri-demo.pages.dev/
 - [웹 시연 QR](../../source/YakRi_웹시연_QR.png) · [기술 스택 포스터](../../source/YakRi_기술스택_적용_포스터.png)
 - [조원별 점검·발표 영상 TODO](../TEAM_QA_VIDEO_TODO_2026-10-14.md)
