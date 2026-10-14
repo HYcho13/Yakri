@@ -12,6 +12,7 @@
 | [출시 체크리스트](RELEASE_CHECKLIST.md)                           | 네이티브·운영·스토어 출시 전 검사                           |
 | [기술/데이터 근거](TECHNICAL_FEATURES.md)                         | 수집 원천·스냅샷 건수·확보량 계산                           |
 | [기술 스택 로고](../source/기술스택/README.md)                      | 발표용 SVG 원본·출처·브랜드 권리 안내                       |
+| [조원 QA·촬영 TODO](TEAM_QA_VIDEO_TODO_2026-10-14.md)               | 역할별 점검표·발표 영상 장면·개인정보 확인                 |
 | [교수님 답변 보고서](reports/PROFESSOR_FEEDBACK_ACTION_REPORT.md) | PF별 현재 근거·남은 조건·답변 초안                          |
 | [TROUBLESHOOTING](TROUBLESHOOTING.md)                             | 오류 재현·원인·수정·재발 방지. 현재 상태의 대체 문서가 아님 |
 | [API 계약](../contracts/openapi.yaml)                             | 앱/웹/서버 필드·RPC 변경 전 대조                            |
@@ -30,5 +31,6 @@
 - 관리자 서명 열람: 관리자 로그인 → 동의·서명 보관 내역 → 사유 5자 이상 → 불러오기 → 증빙 열람. [관리자 화면](https://yakri-demo.pages.dev/#/admin).
 - 최신 서명 원본 보관·서버 증빙·배포/설치 검증: [SIGNATURE_STORAGE_2026-10-12](reports/SIGNATURE_STORAGE_2026-10-12.md).
 - 처방전 확인 UI·복수 약품 검색·GreenVision 1.0.0(3): [10-14 보완 보고서](reports/PRESCRIPTION_BATCH_SEARCH_2026-10-14.md).
+- 웹 시연 QR·기술 적용 포스터와 조원 프리릴리즈 설명: [사전검증 릴리즈 메모](reports/TEAM_QA_PRERELEASE_2026-10-14.md).
 
 - 상태 정리 전 원문: [인계](archive/2026-10-12/before_status_refresh/AI_HANDOFF.md), [교수님 보고서](archive/2026-10-12/before_status_refresh/PROFESSOR_FEEDBACK_ACTION_REPORT.md).

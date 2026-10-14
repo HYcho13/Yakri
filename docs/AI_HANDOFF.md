@@ -24,7 +24,7 @@
 
 ## 진행 중
 
-현재 점유한 구현 작업 없음. 다음 실기기 기능 QA는 [TODO](TODO_PROFESSOR_FEEDBACK.md)에 관리한다.
+- 2026-10-14 발표용 기술 스택 적용 포스터와 웹 시연 QR 제작 진행 중. 범위: `source/YakRi_기술스택_적용_포스터.svg`, `source/YakRi_웹시연_QR.svg`, 시각 검증용 PNG와 출처·사용 안내 문서. 기존 `source/기술스택` 로고와 공개 웹 주소를 사용한다. iOS 공개 설치/TestFlight 완료로 표시하지 않는다.
 
 ## 이번에 완료한 작업
 
