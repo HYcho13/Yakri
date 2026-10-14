@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:yakri_patient/data/repositories/medicine_catalog_repository.dart';
 import 'package:yakri_patient/data/repositories/unavailable_medicine_catalog_repository.dart';
 import 'package:yakri_patient/domain/models/medicine_catalog_item.dart';
-import 'package:yakri_patient/ui/features/search/views/medicine_search_screen.dart';
+import 'package:yakri_patient/ui/features/search/views/prescription_batch_search_screen.dart';
 import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_content_switcher.dart';
 import 'package:yakri_patient/ui/core/widgets/medicine_photo_reference.dart';
@@ -135,31 +135,25 @@ class _PrescriptionFlowScreenState extends State<PrescriptionFlowScreen> {
 
   Future<void> _continue() async {
     if (_medicines.isEmpty) return;
-    final items = <InquiryMedicineItem>[];
-    for (final name in List<String>.of(_medicines)) {
-      final selected = await Navigator.of(context).push<MedicineCatalogItem>(
-        YakriRoute<MedicineCatalogItem>(
-          builder: (_) => MedicineSearchScreen(
-            repository: widget.pharmacyRepository,
-            authRepository: widget.authRepository,
-            agreementRepository: widget.agreementRepository,
-            medicineCatalogRepository: widget.medicineCatalogRepository,
-            initialMedicine: name,
-            selectionOnly: true,
-          ),
+    final selected = await Navigator.of(context).push<List<MedicineCatalogItem>>(
+      YakriRoute<List<MedicineCatalogItem>>(
+        builder: (_) => PrescriptionBatchSearchScreen(
+          medicineNames: List<String>.of(_medicines),
+          repository: widget.medicineCatalogRepository,
         ),
-      );
-      if (!mounted || selected == null) return;
-      items.add(
+      ),
+    );
+    if (!mounted || selected == null || selected.length != _medicines.length) return;
+    final items = [
+      for (final medicine in selected)
         InquiryMedicineItem(
-          displayName: selected.displayName,
-          productCode: selected.productCode,
-          ingredientCode: selected.ingredientCode,
-          dosageForm: selected.dosageForm,
-          strength: selected.strength,
+          displayName: medicine.displayName,
+          productCode: medicine.productCode,
+          ingredientCode: medicine.ingredientCode,
+          dosageForm: medicine.dosageForm,
+          strength: medicine.strength,
         ),
-      );
-    }
+    ];
     await Navigator.of(context).push(
       YakriRoute<void>(
         builder: (_) => InquirySetupScreen(
@@ -314,18 +308,18 @@ class _PrivacyCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: context.palette.roadIvory,
+      color: context.palette.mintSoft,
       borderRadius: BorderRadius.circular(YakriRadius.md),
     ),
-    child: const Row(
+    child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(LucideIcons.shield),
-        SizedBox(width: 12),
+        Icon(LucideIcons.shield, color: context.palette.accent, size: 20),
+        const SizedBox(width: 12),
         Expanded(
           child: Text(
-            '원본 사진은 기기에서 판독 후 삭제합니다. 미리보기는 사진 전체를 알아볼 수 없게 가리고, 이름·주민번호·주소 등으로 보이는 줄은 약품 후보에서 제외합니다. 보내기 전에 결과를 직접 확인해 주세요.',
-            style: TextStyle(height: 1.5),
+            '약품명 후보에는 인식 오류가 있을 수 있어요. 다음 화면에서 제품명과 함량을 직접 확인해 주세요.',
+            style: TextStyle(color: context.palette.textPrimary, height: 1.5),
           ),
         ),
       ],
@@ -373,82 +367,142 @@ class _PrivacyReview extends StatelessWidget {
   Widget build(BuildContext context) => AdaptiveBody(
     key: const ValueKey('prescription-privacy-review'),
     child: ListView(
-      padding: const EdgeInsets.symmetric(vertical: 24),
+      padding: const EdgeInsets.symmetric(vertical: 20),
       children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(
+              color: context.palette.mintSoft,
+              borderRadius: YakriRadius.pillAll,
+            ),
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 7,
+              children: [
+                Icon(LucideIcons.shield, color: context.palette.accent, size: 16),
+                Text(
+                  '기기 내 보호 처리 완료',
+                  style: TextStyle(
+                    color: context.palette.accent,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
         Text(
-          '개인정보로 보이는\n줄을 제외했어요',
+          '사진은 가리고\n약품명만 추렸어요',
           style: TextStyle(
             color: context.palette.textPrimary,
-            fontSize: 30,
-            height: 1.2,
+            fontSize: 28,
+            height: 1.18,
             fontWeight: FontWeight.w800,
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         Text(
-          '원본 이미지는 기기에서 판독을 마친 즉시 삭제했습니다.',
+          '촬영 사진은 기기에서 분석과 가림 처리를 마친 뒤 삭제했어요.',
           style: TextStyle(color: context.palette.textSecondary, height: 1.5),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 20),
+        _ObscuredPreviewCard(previewPng: obscuredPreviewPng),
+        const SizedBox(height: 16),
         Container(
-          key: const Key('obscured-prescription-preview'),
-          height: 210,
-          clipBehavior: Clip.antiAlias,
+          padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: context.palette.band,
-            borderRadius: BorderRadius.circular(YakriRadius.md),
-          ),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (obscuredPreviewPng != null)
-                Image.memory(
-                  obscuredPreviewPng!,
-                  fit: BoxFit.contain,
-                  filterQuality: FilterQuality.none,
-                  excludeFromSemantics: true,
-                ),
-              ColoredBox(color: context.palette.band.withValues(alpha: 0.6)),
-              Center(
-                child: Semantics(
-                  label: '원본 사진 전체를 가린 미리보기',
-                  child: Text(
-                    '원본 전체 가림',
-                    style: TextStyle(
-                      color: context.palette.onBand,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 26),
-        Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            color: context.palette.band,
-            borderRadius: BorderRadius.circular(YakriRadius.xl),
+            color: context.palette.surface,
+            border: Border.all(color: context.palette.border),
+            borderRadius: BorderRadius.circular(YakriRadius.lg),
           ),
           child: Column(
             children: [
-              const Icon(LucideIcons.shield, color: YakriColors.mint, size: 48),
-              const SizedBox(height: 18),
               _PrivacyResultRow(label: '민감정보로 제외한 줄', value: '$redactedLineCount개'),
-              Divider(color: context.palette.border, height: 28),
+              Divider(color: context.palette.border, height: 24),
               _PrivacyResultRow(label: '확인이 필요한 약품', value: '$medicineCount개'),
             ],
           ),
         ),
         const SizedBox(height: 16),
         const _PrivacyCard(),
-        const SizedBox(height: 26),
+        const SizedBox(height: 24),
         FilledButton.icon(
           key: const Key('confirm-prescription-privacy-button'),
           onPressed: YakriButtonHaptics.tap(onContinue),
           icon: const Icon(LucideIcons.check),
           label: const Text('약품명 후보 확인하기'),
+        ),
+      ],
+    ),
+  );
+}
+
+class _ObscuredPreviewCard extends StatelessWidget {
+  const _ObscuredPreviewCard({required this.previewPng});
+
+  final Uint8List? previewPng;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const Key('obscured-prescription-preview'),
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: context.palette.surface,
+      border: Border.all(color: context.palette.border),
+      borderRadius: BorderRadius.circular(YakriRadius.lg),
+    ),
+    child: Row(
+      children: [
+        Container(
+          width: 72,
+          height: 96,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: context.palette.surfaceMuted,
+            borderRadius: BorderRadius.circular(YakriRadius.sm),
+          ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (previewPng != null)
+                Image.memory(
+                  previewPng!,
+                  fit: BoxFit.cover,
+                  filterQuality: FilterQuality.none,
+                  excludeFromSemantics: true,
+                ),
+              ColoredBox(color: context.palette.band.withValues(alpha: 0.65)),
+              const Center(child: Icon(LucideIcons.shield, color: Colors.white, size: 26)),
+            ],
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Semantics(
+            label: '원본 사진 전체를 가린 미리보기',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '원본 전체 가림',
+                  style: TextStyle(
+                    color: context.palette.textPrimary,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  '사진 속 글자는 표시하지 않아요',
+                  style: TextStyle(color: context.palette.textSecondary, height: 1.4),
+                ),
+              ],
+            ),
+          ),
         ),
       ],
     ),
@@ -465,11 +519,11 @@ class _PrivacyResultRow extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     children: [
       Expanded(
-        child: Text(label, style: TextStyle(color: context.palette.onBandMuted)),
+        child: Text(label, style: TextStyle(color: context.palette.textSecondary)),
       ),
       Text(
         value,
-        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+        style: TextStyle(color: context.palette.accent, fontWeight: FontWeight.w800, fontSize: 19),
       ),
     ],
   );
