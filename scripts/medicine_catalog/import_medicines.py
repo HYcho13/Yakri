@@ -196,6 +196,34 @@ def build_import_sql(csv_path: Path, *, full_snapshot: bool) -> str:
     soft_delete_sql = ""
     if full_snapshot:
         soft_delete_sql = """
+do $snapshot_guard$
+declare
+  stored_count bigint;
+  missing_count bigint;
+begin
+  select count(*) into stored_count
+  from public.medicines as medicine
+  where medicine.data_source = (select min(data_source) from medicine_import_stage)
+    and medicine.discontinued_at is null;
+
+  select count(*) into missing_count
+  from public.medicines as medicine
+  where medicine.data_source = (select min(data_source) from medicine_import_stage)
+    and medicine.discontinued_at is null
+    and not exists (
+      select 1 from medicine_import_stage as stage
+      where stage.product_code = medicine.product_code
+    );
+
+  if stored_count > 0 and (
+    (select count(*) from medicine_import_stage) < stored_count * 0.95
+    or missing_count > stored_count * 0.05
+  ) then
+    raise exception 'medicine snapshot differs by over 5 percent; manual review required';
+  end if;
+end
+$snapshot_guard$;
+
 update public.medicines as medicine
 set discontinued_at = metadata.synced_at
 from (
