@@ -1,3 +1,4 @@
+import 'package:yakri_patient/data/services/demo_inquiry_history_loader.dart';
 import 'package:yakri_patient/data/repositories/project_pharmacy_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:yakri_patient/data/repositories/inquiry_repository.dart';
@@ -15,7 +16,21 @@ abstract interface class DemoInquiryRepository {
 /// Uses isolated demo storage; never bypasses real pharmacy membership checks.
 class SupabaseDemoInquiryRepository extends SupabaseInquiryRepository
     implements DemoInquiryRepository, ProjectPharmacyRepository {
-  SupabaseDemoInquiryRepository(this.client) : super(SupabaseInquiryRemoteDataSource(client));
+  SupabaseDemoInquiryRepository(this.client)
+    : super(
+        SupabaseInquiryRemoteDataSource(client),
+        historyLoader: DemoInquiryHistoryLoader(
+          currentUserId: () => client.auth.currentUser?.id,
+          readRows: (owner) async => await client
+              .from('demo_inquiries')
+              .select(
+                'id, patient_id, pharmacy_name, medicine_items, status, radius_meters, created_at, expires_at, responded_at',
+              )
+              .eq('patient_id', owner)
+              .order('created_at', ascending: false)
+              .limit(50),
+        ).load,
+      );
   final SupabaseClient client;
   @override
   Future<List<ProjectPharmacy>> listProjectPharmacies() async {

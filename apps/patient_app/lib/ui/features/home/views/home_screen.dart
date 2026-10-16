@@ -155,7 +155,12 @@ class _HomeScreenState extends State<HomeScreen> {
   void _loadHistory() {
     final repository = widget.inquiryRepository;
     if (repository is! InquiryHistoryRepository) return;
-    if (widget.authRepository.currentUser == null) return;
+    if (widget.authRepository.currentUser == null) {
+      setState(() {
+        _historyFuture = Future.value(const []);
+      });
+      return;
+    }
     setState(() {
       _historyFuture = (repository as InquiryHistoryRepository).fetchOwnInquiryHistory();
     });
@@ -194,6 +199,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
+    if (mounted) _loadHistory();
   }
 
   Future<void> _openSettings() => Navigator.of(context).push(
@@ -220,16 +226,23 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _openSearch({String? initialMedicine}) => Navigator.of(context).push(
-    YakriRoute<void>(
-      builder: (_) => MedicineSearchScreen(
-        initialMedicine: initialMedicine,
-        repository: const MockPharmacyRepository(),
-        authRepository: widget.authRepository,
-        agreementRepository: widget.agreementRepository,
-        medicineCatalogRepository: widget.medicineCatalogRepository,
-        inquiryRepository: widget.inquiryRepository,
-        locationRepository: widget.locationRepository,
+  Future<void> _withHistoryRefresh(Future<void> navigation) async {
+    await navigation;
+    if (mounted) _loadHistory();
+  }
+
+  void _openSearch({String? initialMedicine}) => _withHistoryRefresh(
+    Navigator.of(context).push(
+      YakriRoute<void>(
+        builder: (_) => MedicineSearchScreen(
+          initialMedicine: initialMedicine,
+          repository: const MockPharmacyRepository(),
+          authRepository: widget.authRepository,
+          agreementRepository: widget.agreementRepository,
+          medicineCatalogRepository: widget.medicineCatalogRepository,
+          inquiryRepository: widget.inquiryRepository,
+          locationRepository: widget.locationRepository,
+        ),
       ),
     ),
   );
@@ -246,24 +259,26 @@ class _HomeScreenState extends State<HomeScreen> {
     ),
   );
 
-  void _openPrescription() => Navigator.of(context).push(
-    YakriRoute<void>(
-      builder: (_) => widget.prescriptionOcrRepository == null
-          ? PrescriptionReviewScreen(
-              repository: const MockPharmacyRepository(),
-              authRepository: widget.authRepository,
-              agreementRepository: widget.agreementRepository,
-              medicineCatalogRepository: widget.medicineCatalogRepository,
-            )
-          : PrescriptionFlowScreen(
-              ocrRepository: widget.prescriptionOcrRepository!,
-              medicineCatalogRepository: widget.medicineCatalogRepository,
-              pharmacyRepository: const MockPharmacyRepository(),
-              authRepository: widget.authRepository,
-              agreementRepository: widget.agreementRepository,
-              inquiryRepository: widget.inquiryRepository,
-              locationRepository: widget.locationRepository,
-            ),
+  void _openPrescription() => _withHistoryRefresh(
+    Navigator.of(context).push(
+      YakriRoute<void>(
+        builder: (_) => widget.prescriptionOcrRepository == null
+            ? PrescriptionReviewScreen(
+                repository: const MockPharmacyRepository(),
+                authRepository: widget.authRepository,
+                agreementRepository: widget.agreementRepository,
+                medicineCatalogRepository: widget.medicineCatalogRepository,
+              )
+            : PrescriptionFlowScreen(
+                ocrRepository: widget.prescriptionOcrRepository!,
+                medicineCatalogRepository: widget.medicineCatalogRepository,
+                pharmacyRepository: const MockPharmacyRepository(),
+                authRepository: widget.authRepository,
+                agreementRepository: widget.agreementRepository,
+                inquiryRepository: widget.inquiryRepository,
+                locationRepository: widget.locationRepository,
+              ),
+      ),
     ),
   );
 
@@ -340,6 +355,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           const SizedBox(height: 22),
                           _ActiveInquiryBanner(
+                            key: ValueKey('history-${widget.authRepository.currentUser?.id}'),
                             future: _historyFuture,
                             onOpen: _openHistory,
                           ),
@@ -715,7 +731,7 @@ class _DockItem extends StatelessWidget {
 
 /// 진행 중인 문의가 있을 때만 보이는 띠. 없으면 자리를 차지하지 않는다.
 class _ActiveInquiryBanner extends StatelessWidget {
-  const _ActiveInquiryBanner({required this.future, required this.onOpen});
+  const _ActiveInquiryBanner({required this.future, required this.onOpen, super.key});
 
   final Future<List<InquiryHistoryEntry>>? future;
   final VoidCallback onOpen;

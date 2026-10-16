@@ -20,11 +20,22 @@ class InquiryHistoryScreen extends StatefulWidget {
 class _InquiryHistoryScreenState extends State<InquiryHistoryScreen> {
   late Future<List<InquiryHistoryEntry>> _history = widget.repository.fetchOwnInquiryHistory();
 
-  void _retry() => setState(() => _history = widget.repository.fetchOwnInquiryHistory());
+  void _retry() {
+    final next = widget.repository.fetchOwnInquiryHistory();
+    setState(() {
+      _history = next;
+    });
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: YakriAppBar(context: context, title: const Text('문의 기록')),
+    appBar: YakriAppBar(
+      context: context,
+      title: const Text('문의 기록'),
+      actions: [
+        IconButton(tooltip: '문의 기록 새로고침', onPressed: _retry, icon: const Icon(Icons.refresh)),
+      ],
+    ),
     body: SafeArea(
       child: AdaptiveBody(
         child: FutureBuilder<List<InquiryHistoryEntry>>(
@@ -49,7 +60,7 @@ class _InquiryHistoryScreenState extends State<InquiryHistoryScreen> {
               return const _HistoryState(
                 icon: LucideIcons.history,
                 title: '아직 문의 기록이 없어요',
-                description: '약품을 확인하고 주변 참여 약국에 문의하면 여기에 표시됩니다.',
+                description: '약품을 확인하고 약국에 문의하면 여기에 표시됩니다.',
               );
             }
             return RefreshIndicator(
@@ -113,6 +124,10 @@ class _HistoryCard extends StatelessWidget {
             if (entry.medicineItems.length > 1) ...[
               const SizedBox(height: 5),
               Text('외 ${entry.medicineItems.length - 1}개 약품'),
+            ],
+            if (entry.pharmacyName != null) ...[
+              const SizedBox(height: 8),
+              Text(entry.pharmacyName!, style: TextStyle(color: context.palette.textSecondary)),
             ],
             const SizedBox(height: 12),
             Text(

@@ -96,8 +96,10 @@ class InquiryHistoryEntry {
   InquiryHistoryEntry({
     required this.record,
     required List<InquiryMedicineItem> medicineItems,
+    this.pharmacyName,
   }) : medicineItems = List.unmodifiable(medicineItems);
 
+  final String? pharmacyName;
   final InquiryRecord record;
   final List<InquiryMedicineItem> medicineItems;
 }
