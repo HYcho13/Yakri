@@ -14,6 +14,59 @@ import 'package:yakri_patient/ui/features/search/views/inquiry_setup_screen.dart
 import '../../../../support/fakes.dart';
 
 void main() {
+  testWidgets('first-use nearby entry requests OS location through repository once', (
+    tester,
+  ) async {
+    final auth = FakeAuthRepository(signedIn: true);
+    addTearDown(auth.dispose);
+    final location = _FirstPermissionLocation();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: InquirySetupScreen.browse(
+          repository: const MockPharmacyRepository(),
+          authRepository: auth,
+          agreementRepository: FakeAgreementRepository(),
+          locationRepository: location,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(location.locationCalls, 1);
+    expect(find.text('위치 사용 안내'), findsNothing);
+  });
+  testWidgets('back from permitted nearby map exits instead of showing consent again', (
+    tester,
+  ) async {
+    final auth = FakeAuthRepository(signedIn: true);
+    addTearDown(auth.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => InquirySetupScreen.browse(
+                  repository: const MockPharmacyRepository(),
+                  authRepository: auth,
+                  agreementRepository: FakeAgreementRepository(),
+                  locationRepository: _PermissionLocationRepository(true),
+                ),
+              ),
+            ),
+            child: const Text('open-nearby'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open-nearby'));
+    await tester.pumpAndSettle();
+    expect(find.text('위치 사용 안내'), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('open-nearby'), findsOneWidget);
+    expect(find.text('위치 사용 안내'), findsNothing);
+  });
+
   for (final config in [
     (false, const Size(390, 844), 1.0),
     (false, const Size(430, 932), 1.0),
@@ -582,4 +635,11 @@ class _DemoDirectoryRepository extends _DirectoryInquiryRepository
   Future<DemoInquiry> fetchDemo(String id) async => row('received');
   @override
   Future<DemoInquiry> cancelDemo(String id) async => row('cancelled');
+}
+
+class _FirstPermissionLocation extends _PermissionLocationRepository
+    implements LocationPermissionPromptReader {
+  _FirstPermissionLocation() : super(false);
+  @override
+  Future<bool> needsLocationPermissionPrompt() async => true;
 }

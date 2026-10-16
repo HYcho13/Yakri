@@ -31,7 +31,8 @@ class StaffWorkspaceScreen extends StatefulWidget {
 class _StaffWorkspaceScreenState extends State<StaffWorkspaceScreen> with WidgetsBindingObserver {
   Timer? _poll;
   bool _busy = false, _active = true, _authorized = false, _loading = true;
-  int _generation = 0;
+  int _generation = 0, _refreshId = 0;
+  bool _refreshing = false;
   String _filter = 'waiting';
   String _roleLabel = '약국 담당자';
   List<String> _assignedNames = [];
@@ -70,6 +71,8 @@ class _StaffWorkspaceScreenState extends State<StaffWorkspaceScreen> with Widget
     super.didUpdateWidget(oldWidget);
     if (oldWidget.repository != widget.repository) {
       _generation++;
+      _refreshId++;
+      _refreshing = false;
       _authorized = false;
       _loading = true;
       _busy = false;
@@ -83,6 +86,8 @@ class _StaffWorkspaceScreenState extends State<StaffWorkspaceScreen> with Widget
 
   void _denyAccess(String message) {
     _generation++;
+    _refreshId++;
+    _refreshing = false;
     setState(() {
       _authorized = false;
       _loading = false;
@@ -97,25 +102,26 @@ class _StaffWorkspaceScreenState extends State<StaffWorkspaceScreen> with Widget
   }
 
   Future<void> _reload() async {
-    if (_busy || !mounted) return;
-    setState(() => _busy = true);
+    if (_busy || _refreshing || !mounted) return;
+    setState(() => _refreshing = true);
     final version = _generation;
+    final request = ++_refreshId;
     try {
-      final account = await widget.repository.accountContext();
-      if (!mounted || version != _generation) return;
+      final account = await widget.repository.accountContext().timeout(const Duration(seconds: 6));
+      if (!mounted || (version != _generation || request != _refreshId)) return;
       if (!account.canRespond) {
         _denyAccess('담당자 로그인과 업무 승인이 필요해요.');
         return;
       }
-      final pharmacies = await widget.repository.pharmacies();
-      if (!mounted || version != _generation) return;
+      final pharmacies = await widget.repository.pharmacies().timeout(const Duration(seconds: 6));
+      if (!mounted || (version != _generation || request != _refreshId)) return;
       final selected = pharmacies.any((p) => p.id == _selected)
           ? _selected
           : (pharmacies.isEmpty ? null : pharmacies.first.id);
       final inquiries = selected == null
           ? <StaffInquiry>[]
-          : await widget.repository.inquiries(selected);
-      if (mounted && version == _generation) {
+          : await widget.repository.inquiries(selected).timeout(const Duration(seconds: 6));
+      if (mounted && version == _generation && request == _refreshId) {
         setState(() {
           _roleLabel = account.roleLabel;
           _assignedNames = account.pharmacyNames;
@@ -128,15 +134,30 @@ class _StaffWorkspaceScreenState extends State<StaffWorkspaceScreen> with Widget
           _error = null;
         });
       }
-    } catch (_) {
-      if (mounted && version == _generation) _denyAccess('업무 권한과 연결을 확인하지 못했어요. 다시 확인해 주세요.');
+    } catch (error) {
+      if (mounted && version == _generation && request == _refreshId) {
+        if (error is StaffWorkspaceAccessException) {
+          _denyAccess(error.message);
+        } else {
+          // A transport failure is not evidence that approval was revoked.
+          setState(() {
+            _loading = false;
+            _error = '문의 갱신에 연결하지 못했어요. 기존 목록을 유지했어요. 다시 시도해 주세요.';
+          });
+        }
+      }
     } finally {
-      if (mounted && version == _generation) setState(() => _busy = false);
+      if (mounted && version == _generation && request == _refreshId) {
+        setState(() => _refreshing = false);
+      }
     }
   }
 
   Future<void> _action(Future<void> Function() action, {String message = '응답을 저장했어요.'}) async {
     if (_busy || !_authorized) return;
+    // Do not let an older poll overwrite a response or pharmacy selection.
+    _refreshId++;
+    _refreshing = false;
     setState(() {
       _busy = true;
       _error = null;
@@ -144,24 +165,28 @@ class _StaffWorkspaceScreenState extends State<StaffWorkspaceScreen> with Widget
     final version = _generation;
     var succeeded = false, checked = false;
     try {
-      final account = await widget.repository.accountContext();
+      final account = await widget.repository.accountContext().timeout(const Duration(seconds: 6));
       if (!mounted || version != _generation) return;
       if (!account.canRespond) {
         _denyAccess('담당자 업무 권한이 변경됐어요. 다시 확인해 주세요.');
         return;
       }
       checked = true;
-      await action();
+      await action().timeout(const Duration(seconds: 15));
       if (!mounted || version != _generation) return;
       succeeded = true;
       setState(() => _notice = message);
     } catch (error) {
       if (mounted && version == _generation) {
-        if (!checked) {
-          _denyAccess('업무 권한과 연결을 다시 확인해 주세요.');
+        if (error is StaffWorkspaceAccessException) {
+          _denyAccess(error.message);
+        } else if (!checked) {
+          setState(() => _error = '권한 확인에 연결하지 못해 작업을 보내지 않았어요. 다시 시도해 주세요.');
         } else {
           setState(
-            () => _error = error is InquiryRepositoryException
+            () => _error = error is TimeoutException
+                ? '처리 결과 확인 시간이 초과됐어요. 목록을 갱신해 결과를 확인해 주세요.'
+                : error is InquiryRepositoryException
                 ? error.message
                 : '응답을 저장하지 못했어요. 취소·만료 상태를 확인해 주세요.',
           );
@@ -264,7 +289,10 @@ class _StaffWorkspaceScreenState extends State<StaffWorkspaceScreen> with Widget
                       children: [
                         Icon(Icons.lock_outline, color: context.palette.accent, size: 36),
                         const SizedBox(height: 16),
-                        Text('담당자 업무 권한이 필요해요', style: Theme.of(context).textTheme.titleLarge),
+                        Text(
+                          _error?.contains('갱신에 연결') == true ? '문의함에 연결하지 못했어요' : '담당자 업무 권한이 필요해요',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
                         const SizedBox(height: 10),
                         const Text('계정 승인과 연결 상태를 다시 확인해 주세요.'),
                         const SizedBox(height: 16),
@@ -330,14 +358,18 @@ class _StaffWorkspaceScreenState extends State<StaffWorkspaceScreen> with Widget
                   Row(
                     children: [
                       Icon(
-                        _busy ? Icons.sync : Icons.check_circle_outline,
+                        (_busy || _refreshing) ? Icons.sync : Icons.check_circle_outline,
                         color: context.palette.accent,
                         size: 18,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          _busy ? '문의·업무 권한 동기화 중…' : '자동 확인 중 · 5초마다 갱신',
+                          _busy
+                              ? '요청 처리 중…'
+                              : _refreshing
+                              ? '새 문의 확인 중 · 화면을 계속 사용할 수 있어요'
+                              : '자동 확인 중 · 5초마다 갱신',
                           style: TextStyle(color: context.palette.textSecondary),
                         ),
                       ),
@@ -364,6 +396,9 @@ class _StaffWorkspaceScreenState extends State<StaffWorkspaceScreen> with Widget
                         onChanged: _busy
                             ? null
                             : (v) {
+                                _generation++;
+                                _refreshId++;
+                                _refreshing = false;
                                 setState(() {
                                   _selected = v;
                                   _inquiries = [];

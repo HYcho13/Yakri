@@ -73,6 +73,7 @@ class _InquirySetupScreenState extends State<InquirySetupScreen> {
   bool _isSubmitting = false;
   bool _isLocating = false;
   bool _checkingPermission = false;
+  bool _skipLocationBack = false;
   EphemeralLocation? _location;
   String? _selectedPharmacyId;
   String? _locationError;
@@ -133,8 +134,19 @@ class _InquirySetupScreenState extends State<InquirySetupScreen> {
         final allowed = await (repository as LocationPermissionReader).hasLocationPermission();
         if (!mounted) return;
         if (allowed) {
+          _skipLocationBack = true;
           _goTo(InquirySetupStage.radius);
           await _useCurrentLocation();
+          return;
+        }
+        if (repository is LocationPermissionPromptReader &&
+            await (repository as LocationPermissionPromptReader).needsLocationPermissionPrompt()) {
+          if (!mounted) return;
+          _goTo(InquirySetupStage.location);
+          setState(() => _checkingPermission = false);
+          // Display the purpose notice before asking the OS for first-use consent.
+          await WidgetsBinding.instance.endOfFrame;
+          if (mounted) await _useCurrentLocation();
           return;
         }
       } catch (_) {
@@ -161,7 +173,9 @@ class _InquirySetupScreenState extends State<InquirySetupScreen> {
       _locationError = null;
     });
     try {
-      await _applyLocation(await repository.currentLocation());
+      final location = await repository.currentLocation();
+      _skipLocationBack = true;
+      await _applyLocation(location);
     } on LocationRepositoryException catch (error) {
       if (!mounted) return;
       setState(() {
@@ -319,14 +333,13 @@ class _InquirySetupScreenState extends State<InquirySetupScreen> {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop:
-          _stage == InquirySetupStage.medicine ||
-          (widget.browseOnly && _stage == InquirySetupStage.location),
+      canPop: _stage == InquirySetupStage.medicine || widget.browseOnly,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
         setState(() {
           _stage = switch (_stage) {
-            InquirySetupStage.radius => InquirySetupStage.location,
+            InquirySetupStage.radius =>
+              _skipLocationBack ? InquirySetupStage.medicine : InquirySetupStage.location,
             InquirySetupStage.location => InquirySetupStage.medicine,
             InquirySetupStage.medicine => InquirySetupStage.medicine,
           };
@@ -602,6 +615,7 @@ class _RadiusSelectionState extends State<_RadiusSelection> {
   final _scrollController = ScrollController();
   final _submitTargetKey = GlobalKey();
   int _scrollRequest = 0;
+  bool _mapInteracting = false;
   @override
   void dispose() {
     _scrollController.dispose();
@@ -649,6 +663,7 @@ class _RadiusSelectionState extends State<_RadiusSelection> {
       child: LayoutBuilder(
         builder: (context, constraints) => SingleChildScrollView(
           key: const Key('pharmacy-range-scroll'),
+          physics: _mapInteracting ? const NeverScrollableScrollPhysics() : null,
           controller: _scrollController,
           padding: const EdgeInsets.only(top: 20, bottom: 32),
           child: Column(
@@ -765,6 +780,11 @@ class _RadiusSelectionState extends State<_RadiusSelection> {
                   const SizedBox(height: 12),
                   PharmacyResponseMap.directory(
                     pharmacies: directory.pharmacies,
+                    onInteractionChanged: (active) {
+                      if (mounted && _mapInteracting != active) {
+                        setState(() => _mapInteracting = active);
+                      }
+                    },
                     selectedPharmacyId: selectedPharmacyId,
                     onSelectionChanged: _selectPharmacy,
                   ),

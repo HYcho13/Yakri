@@ -5,11 +5,16 @@ import 'package:geolocator/geolocator.dart';
 import 'package:yakri_patient/data/repositories/location_repository.dart';
 import 'package:yakri_patient/domain/models/inquiry.dart';
 
-class DeviceLocationRepository implements LocationRepository, LocationPermissionReader {
+class DeviceLocationRepository
+    implements LocationRepository, LocationPermissionReader, LocationPermissionPromptReader {
   DeviceLocationRepository({Geocoding? geocoding})
     : _geocoding = geocoding ?? Geocoding(locale: const Locale('ko', 'KR'));
 
   final Geocoding _geocoding;
+
+  @override
+  Future<bool> needsLocationPermissionPrompt() async =>
+      await Geolocator.checkPermission() == LocationPermission.denied;
 
   @override
   Future<bool> hasLocationPermission() async {

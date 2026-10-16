@@ -48,3 +48,8 @@ abstract interface class LocationRepository {
 abstract interface class LocationPermissionReader {
   Future<bool> hasLocationPermission();
 }
+
+/// Whether OS permission is requestable when entering nearby search.
+abstract interface class LocationPermissionPromptReader {
+  Future<bool> needsLocationPermissionPrompt();
+}

@@ -4,6 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_motion.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_palette.dart';
 
+/// Map touches temporarily reserve horizontal gestures for panning.
+class YakriMapInteractionNotification extends Notification {
+  const YakriMapInteractionNotification(this.active);
+  final bool active;
+}
+
 class YakriRoute<T> extends PageRouteBuilder<T> {
   YakriRoute({required WidgetBuilder builder})
     : super(
@@ -136,6 +142,7 @@ class _SwipeBackPageState extends State<_SwipeBackPage> {
   double _distance = 0;
   bool _allowed = false;
   bool _popping = false;
+  bool _mapInteracting = false;
 
   bool get _canStart {
     final route = ModalRoute.of(context);
@@ -144,6 +151,7 @@ class _SwipeBackPageState extends State<_SwipeBackPage> {
         focusContext?.widget is EditableText ||
         focusContext?.findAncestorWidgetOfExactType<EditableText>() != null;
     return !_popping &&
+        !_mapInteracting &&
         !editing &&
         MediaQuery.viewInsetsOf(context).bottom == 0 &&
         route != null &&
@@ -167,20 +175,32 @@ class _SwipeBackPageState extends State<_SwipeBackPage> {
   }
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    behavior: HitTestBehavior.translucent,
-    onHorizontalDragStart: (_) {
-      _distance = 0;
-      _allowed = _canStart;
+  Widget build(BuildContext context) => NotificationListener<YakriMapInteractionNotification>(
+    onNotification: (event) {
+      if (mounted && _mapInteracting != event.active) {
+        setState(() => _mapInteracting = event.active);
+      }
+      return false;
     },
-    onHorizontalDragUpdate: (details) {
-      _distance += details.primaryDelta ?? 0;
-    },
-    onHorizontalDragEnd: _finish,
-    onHorizontalDragCancel: () {
-      _allowed = false;
-      _distance = 0;
-    },
-    child: widget.child,
+    child: GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragStart: _mapInteracting
+          ? null
+          : (_) {
+              _distance = 0;
+              _allowed = _canStart;
+            },
+      onHorizontalDragUpdate: _mapInteracting
+          ? null
+          : (details) {
+              _distance += details.primaryDelta ?? 0;
+            },
+      onHorizontalDragEnd: _mapInteracting ? null : _finish,
+      onHorizontalDragCancel: () {
+        _allowed = false;
+        _distance = 0;
+      },
+      child: widget.child,
+    ),
   );
 }

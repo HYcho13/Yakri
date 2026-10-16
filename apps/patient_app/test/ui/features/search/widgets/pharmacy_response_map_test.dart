@@ -1,3 +1,4 @@
+import 'package:yakri_patient/ui/core/widgets/yakri_route.dart';
 import 'package:flutter/services.dart';
 
 import 'dart:convert';
@@ -36,6 +37,64 @@ PharmacyInquiryResponse response(String id, {bool located = true}) => PharmacyIn
 );
 
 void main() {
+  testWidgets('one-finger pan stays on map inside scroll and swipe-back route', (tester) async {
+    bool interacting = false;
+    final events = <bool>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context).push(
+              YakriRoute<void>(
+                builder: (_) => StatefulBuilder(
+                  builder: (context, setState) => Scaffold(
+                    body: SingleChildScrollView(
+                      physics: interacting ? const NeverScrollableScrollPhysics() : null,
+                      child: Column(
+                        children: [
+                          PharmacyResponseMap.directory(
+                            pharmacies: [response('pan').pharmacy],
+                            tileProvider: _Tiles(),
+                            onInteractionChanged: (v) {
+                              events.add(v);
+                              setState(() => interacting = v);
+                            },
+                          ),
+                          const SizedBox(height: 900),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            child: const Text('open-map'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open-map'));
+    await tester.pumpAndSettle();
+    final finder = find.byType(FlutterMap);
+    final controller = tester.widget<FlutterMap>(finder).mapController!;
+    final before = controller.camera.center;
+    final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    final offset = scroll.position.pixels;
+    final touch = await tester.startGesture(tester.getCenter(finder) + const Offset(-80, 60));
+    await tester.pump();
+    await touch.moveBy(const Offset(60, -50));
+    await tester.pump();
+    await touch.moveBy(const Offset(70, -60));
+    await tester.pump();
+    await touch.up();
+    await tester.pumpAndSettle();
+    expect(controller.camera.center, isNot(before));
+    expect(scroll.position.pixels, offset);
+    expect(events, [true, false]);
+    expect(find.byType(FlutterMap), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('Map supports pinch zoom out, explicit zoom out and overview reset', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
