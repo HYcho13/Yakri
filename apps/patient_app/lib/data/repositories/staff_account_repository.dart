@@ -8,6 +8,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:yakri_patient/data/repositories/inquiry_repository.dart';
 import 'package:yakri_patient/domain/models/demo_inquiry.dart';
 
+class StaffWorkspaceAccessException extends InquiryRepositoryException {
+  const StaffWorkspaceAccessException(super.message);
+}
+
 class StaffAccountContext {
   const StaffAccountContext({
     required this.canRespond,
@@ -210,6 +214,15 @@ class SupabaseStaffAccountRepository
     try {
       return await client.rpc<Object?>(name, params: params);
     } on PostgrestException catch (error) {
+      if ({
+        'operator_approval_required',
+        'pharmacy_access_required',
+        'active_profile_required',
+        'active_session_required',
+        'authentication_required',
+      }.contains(error.message)) {
+        throw const StaffWorkspaceAccessException('담당자 업무 권한이 변경됐어요. 승인 상태를 다시 확인해 주세요.');
+      }
       throw InquiryRepositoryException(switch (error.message) {
         'pharmacy_response_paused' => '운영상 이 약국의 응답이 제한되어 있어요. 관리자에게 문의해 주세요.',
         'business_verification_required' => '사업자 확인이 없거나 유효시간이 지났어요. 공식 조회 후 다시 신청해 주세요.',

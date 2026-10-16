@@ -1,3 +1,4 @@
+import 'package:yakri_patient/ui/core/widgets/yakri_route.dart';
 import 'package:yakri_patient/ui/features/search/widgets/pharmacy_map_controls.dart';
 import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_map_tiles.dart';
@@ -23,17 +24,20 @@ class PharmacyResponseMap extends StatefulWidget {
     super.key,
   }) : pharmacies = const [],
        selectedPharmacyId = null,
-       onSelectionChanged = null;
+       onSelectionChanged = null,
+       onInteractionChanged = null;
 
   const PharmacyResponseMap.directory({
     required this.pharmacies,
     this.tileProvider,
     this.selectedPharmacyId,
     this.onSelectionChanged,
+    this.onInteractionChanged,
     super.key,
   }) : responses = const [],
        onOpenPharmacy = null;
 
+  final ValueChanged<bool>? onInteractionChanged;
   final List<PharmacyInquiryResponse> responses;
   final List<InquiryPharmacy> pharmacies;
   final ValueChanged<PharmacyInquiryResponse>? onOpenPharmacy;
@@ -47,6 +51,21 @@ class PharmacyResponseMap extends StatefulWidget {
 
 class _PharmacyResponseMapState extends State<PharmacyResponseMap> {
   final _mapController = MapController();
+  final Set<int> _mapPointers = {};
+  void _mapTouch(int pointer, bool down) {
+    final wasActive = _mapPointers.isNotEmpty;
+    if (down) {
+      _mapPointers.add(pointer);
+    } else {
+      _mapPointers.remove(pointer);
+    }
+    final active = _mapPointers.isNotEmpty;
+    if (wasActive != active) {
+      widget.onInteractionChanged?.call(active);
+      YakriMapInteractionNotification(active).dispatch(context);
+    }
+  }
+
   String? _selectedId;
   @override
   void initState() {
@@ -142,139 +161,147 @@ class _PharmacyResponseMapState extends State<PharmacyResponseMap> {
         if (points.isNotEmpty)
           ClipRRect(
             borderRadius: BorderRadius.circular(YakriRadius.lg),
-            child: SizedBox(
-              height: YakriMapStyle.viewportHeight,
-              child: useKakaoMap
-                  ? KakaoPharmacyMap(
-                      pharmacies: located,
-                      selectedId: _selectedId,
-                      onSelectPharmacy: YakriButtonHaptics.selection(_select)!,
-                      onSelectGroup: (group) => _chooseGroup(group),
-                      onUnavailable: () {
-                        if (mounted) setState(() => _kakaoFailed = true);
-                      },
-                    )
-                  : FlutterMap(
-                      mapController: _mapController,
-                      key: ValueKey(
-                        '${located.map((r) => '${r.id}:${r.latitude}:${r.longitude}').join('|')}:$_retry',
-                      ),
-                      options: MapOptions(
-                        initialCenter: points.first,
-                        initialZoom: 15,
-                        minZoom: 3,
-                        maxZoom: 18,
-                        initialCameraFit: points.length > 1
-                            ? CameraFit.bounds(
-                                bounds: LatLngBounds.fromPoints(points),
-                                padding: const EdgeInsets.all(YakriMapStyle.fitPadding),
-                                maxZoom: 16,
-                              )
-                            : null,
-                        interactionOptions: const InteractionOptions(
-                          flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+            child: Listener(
+              behavior: HitTestBehavior.opaque,
+              onPointerDown: (e) => _mapTouch(e.pointer, true),
+              onPointerUp: (e) => _mapTouch(e.pointer, false),
+              onPointerCancel: (e) => _mapTouch(e.pointer, false),
+              child: SizedBox(
+                key: const Key('pharmacy-map-gesture-surface'),
+                height: YakriMapStyle.viewportHeight,
+                child: useKakaoMap
+                    ? KakaoPharmacyMap(
+                        pharmacies: located,
+                        selectedId: _selectedId,
+                        onSelectPharmacy: YakriButtonHaptics.selection(_select)!,
+                        onSelectGroup: (group) => _chooseGroup(group),
+                        onUnavailable: () {
+                          if (mounted) setState(() => _kakaoFailed = true);
+                        },
+                      )
+                    : FlutterMap(
+                        mapController: _mapController,
+                        key: ValueKey(
+                          '${located.map((r) => '${r.id}:${r.latitude}:${r.longitude}').join('|')}:$_retry',
                         ),
-                        onTap: (_, _) => _select(null),
-                      ),
-                      children: [
-                        YakriMapTiles(
-                          child: TileLayer(
-                            urlTemplate: const String.fromEnvironment(
-                              'MAP_TILE_URL',
-                              defaultValue: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                            ),
-                            userAgentPackageName: 'kr.ac.daelim.yakri.yakriPatient',
-                            tileProvider: widget.tileProvider,
-                            errorTileCallback: (_, _, _) => _tileError(),
+                        options: MapOptions(
+                          initialCenter: points.first,
+                          initialZoom: 15,
+                          minZoom: 3,
+                          maxZoom: 18,
+                          initialCameraFit: points.length > 1
+                              ? CameraFit.bounds(
+                                  bounds: LatLngBounds.fromPoints(points),
+                                  padding: const EdgeInsets.all(YakriMapStyle.fitPadding),
+                                  maxZoom: 16,
+                                )
+                              : null,
+                          interactionOptions: const InteractionOptions(
+                            flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
                           ),
+                          onTap: (_, _) => _select(null),
                         ),
-                        Builder(
-                          builder: (context) {
-                            final camera = MapCamera.of(context);
-                            final groups = groupPharmacyPins([
-                              for (var i = 0; i < located.length; i++)
-                                (
-                                  pharmacy: located[i],
-                                  position: camera.latLngToScreenOffset(points[i]),
-                                ),
-                            ]);
-                            return MarkerLayer(
-                              markers: [
-                                for (final group in groups)
-                                  Marker(
-                                    point: camera.screenOffsetToLatLng(group.center),
-                                    width: YakriMapStyle.pinHitSize,
-                                    height: YakriMapStyle.pinHitSize,
-                                    alignment: Alignment.center,
-                                    child: PharmacyMapPin(
-                                      key: ValueKey(
-                                        group.entries.length == 1
-                                            ? 'pharmacy-pin-${group.entries.first.pharmacy.id}'
-                                            : 'pharmacy-cluster-${group.entries.map((entry) => entry.pharmacy.id).join('-')}',
-                                      ),
-                                      label: group.entries.length == 1
-                                          ? '${group.entries.first.pharmacy.displayName}, 약국 위치'
-                                          : '약국 ${group.entries.length}곳, 확대해서 확인',
-                                      count: group.entries.length,
-                                      selected: group.entries.any(
-                                        (entry) => entry.pharmacy.id == _selectedId,
-                                      ),
-                                      onTap: () {
-                                        if (group.entries.length > 1) {
-                                          _openGroup(group, camera);
-                                        } else {
-                                          _select(group.entries.first.pharmacy.id);
-                                        }
-                                      },
-                                    ),
+                        children: [
+                          YakriMapTiles(
+                            child: TileLayer(
+                              urlTemplate: const String.fromEnvironment(
+                                'MAP_TILE_URL',
+                                defaultValue: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                              ),
+                              userAgentPackageName: 'kr.ac.daelim.yakri.yakriPatient',
+                              tileProvider: widget.tileProvider,
+                              errorTileCallback: (_, _, _) => _tileError(),
+                            ),
+                          ),
+                          Builder(
+                            builder: (context) {
+                              final camera = MapCamera.of(context);
+                              final groups = groupPharmacyPins([
+                                for (var i = 0; i < located.length; i++)
+                                  (
+                                    pharmacy: located[i],
+                                    position: camera.latLngToScreenOffset(points[i]),
                                   ),
-                              ],
-                            );
-                          },
-                        ),
-                        Align(
-                          alignment: Alignment.topRight,
-                          child: Padding(
-                            padding: const EdgeInsets.all(8),
-                            child: PharmacyMapControls(
-                              onZoomIn: () => _mapController.move(
-                                _mapController.camera.center,
-                                (_mapController.camera.zoom + 1).clamp(3, 18).toDouble(),
-                              ),
-                              onZoomOut: () => _mapController.move(
-                                _mapController.camera.center,
-                                (_mapController.camera.zoom - 1).clamp(3, 18).toDouble(),
-                              ),
-                              onReset: () => points.length > 1
-                                  ? _mapController.fitCamera(
-                                      CameraFit.bounds(
-                                        bounds: LatLngBounds.fromPoints(points),
-                                        padding: const EdgeInsets.all(YakriMapStyle.fitPadding),
-                                        maxZoom: 16,
+                              ]);
+                              return MarkerLayer(
+                                markers: [
+                                  for (final group in groups)
+                                    Marker(
+                                      point: camera.screenOffsetToLatLng(group.center),
+                                      width: YakriMapStyle.pinHitSize,
+                                      height: YakriMapStyle.pinHitSize,
+                                      alignment: Alignment.center,
+                                      child: PharmacyMapPin(
+                                        key: ValueKey(
+                                          group.entries.length == 1
+                                              ? 'pharmacy-pin-${group.entries.first.pharmacy.id}'
+                                              : 'pharmacy-cluster-${group.entries.map((entry) => entry.pharmacy.id).join('-')}',
+                                        ),
+                                        label: group.entries.length == 1
+                                            ? '${group.entries.first.pharmacy.displayName}, 약국 위치'
+                                            : '약국 ${group.entries.length}곳, 확대해서 확인',
+                                        count: group.entries.length,
+                                        selected: group.entries.any(
+                                          (entry) => entry.pharmacy.id == _selectedId,
+                                        ),
+                                        onTap: () {
+                                          if (group.entries.length > 1) {
+                                            _openGroup(group, camera);
+                                          } else {
+                                            _select(group.entries.first.pharmacy.id);
+                                          }
+                                        },
                                       ),
-                                    )
-                                  : _mapController.move(points.first, 15),
+                                    ),
+                                ],
+                              );
+                            },
+                          ),
+                          Align(
+                            alignment: Alignment.topRight,
+                            child: Padding(
+                              padding: const EdgeInsets.all(8),
+                              child: PharmacyMapControls(
+                                onZoomIn: () => _mapController.move(
+                                  _mapController.camera.center,
+                                  (_mapController.camera.zoom + 1).clamp(3, 18).toDouble(),
+                                ),
+                                onZoomOut: () => _mapController.move(
+                                  _mapController.camera.center,
+                                  (_mapController.camera.zoom - 1).clamp(3, 18).toDouble(),
+                                ),
+                                onReset: () => points.length > 1
+                                    ? _mapController.fitCamera(
+                                        CameraFit.bounds(
+                                          bounds: LatLngBounds.fromPoints(points),
+                                          padding: const EdgeInsets.all(YakriMapStyle.fitPadding),
+                                          maxZoom: 16,
+                                        ),
+                                      )
+                                    : _mapController.move(points.first, 15),
+                              ),
                             ),
                           ),
-                        ),
-                        Align(
-                          alignment: Alignment.bottomRight,
-                          child: ColoredBox(
-                            color: context.palette.surface,
-                            child: TextButton(
-                              onPressed: YakriButtonHaptics.tap(
-                                () =>
-                                    launchUrl(Uri.parse('https://www.openstreetmap.org/copyright')),
-                              ),
-                              child: const Text(
-                                '© OpenStreetMap contributors',
-                                style: TextStyle(fontSize: 10),
+                          Align(
+                            alignment: Alignment.bottomRight,
+                            child: ColoredBox(
+                              color: context.palette.surface,
+                              child: TextButton(
+                                onPressed: YakriButtonHaptics.tap(
+                                  () => launchUrl(
+                                    Uri.parse('https://www.openstreetmap.org/copyright'),
+                                  ),
+                                ),
+                                child: const Text(
+                                  '© OpenStreetMap contributors',
+                                  style: TextStyle(fontSize: 10),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+              ),
             ),
           )
         else
