@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:yakri_patient/data/repositories/medicine_catalog_repository.dart';
+import 'package:yakri_patient/data/repositories/prescription_ocr_repository.dart';
 import 'package:yakri_patient/domain/models/medicine_catalog_item.dart';
 import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_palette.dart';
@@ -26,10 +27,12 @@ class PrescriptionBatchSearchScreen extends StatefulWidget {
     required this.medicineNames,
     required this.repository,
     super.key,
+    this.source = MedicineScanSource.prescription,
   });
 
   final List<String> medicineNames;
   final MedicineCatalogRepository repository;
+  final MedicineScanSource source;
 
   @override
   State<PrescriptionBatchSearchScreen> createState() => _PrescriptionBatchSearchScreenState();
@@ -162,7 +165,10 @@ class _PrescriptionBatchSearchScreenState extends State<PrescriptionBatchSearchS
   Widget build(BuildContext context) {
     final selectedCount = _candidates.where((candidate) => candidate.selected != null).length;
     return Scaffold(
-      appBar: YakriAppBar(context: context, title: const Text('처방전 약품 찾기')),
+      appBar: YakriAppBar(
+        context: context,
+        title: Text(widget.source == MedicineScanSource.medicineBag ? '약봉투 약품 찾기' : '처방전 약품 찾기'),
+      ),
       body: SafeArea(
         child: AdaptiveBody(
           child: ListView(
@@ -181,7 +187,7 @@ class _PrescriptionBatchSearchScreenState extends State<PrescriptionBatchSearchS
               ),
               const SizedBox(height: 8),
               Text(
-                '처방전에서 찾은 검색어마다 공식 제품을 하나씩 선택해 주세요.',
+                '${widget.source == MedicineScanSource.medicineBag ? '약봉투' : '처방전'}에서 찾은 검색어마다 공식 제품을 하나씩 선택해 주세요.',
                 style: TextStyle(color: context.palette.textSecondary, height: 1.5),
               ),
               const SizedBox(height: 14),
@@ -243,7 +249,7 @@ class _PrescriptionBatchSearchScreenState extends State<PrescriptionBatchSearchS
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            '처방전 후보 ${index + 1}',
+            '${widget.source == MedicineScanSource.medicineBag ? '약봉투' : '처방전'} 후보 ${index + 1}',
             style: TextStyle(color: context.palette.accent, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 12),
@@ -292,7 +298,7 @@ class _PrescriptionBatchSearchScreenState extends State<PrescriptionBatchSearchS
             ),
           ] else if (candidate.searched && candidate.results.isEmpty)
             Text(
-              '이 검색어와 일치하는 공식 제품을 확인하지 못했어요. 처방전의 제품명·함량을 다시 확인하거나 약사에게 문의해 주세요. 검색 결과만으로 처방전 필요 여부를 판단하지 않아요.',
+              '이 검색어와 일치하는 공식 제품을 확인하지 못했어요. ${widget.source == MedicineScanSource.medicineBag ? '약봉투' : '처방전'}의 제품명·함량을 다시 확인하거나 약사에게 문의해 주세요. 검색 결과만으로 처방전 필요 여부를 판단하지 않아요.',
               style: TextStyle(color: context.palette.textSecondary),
             )
           else if (candidate.results.isNotEmpty) ...[

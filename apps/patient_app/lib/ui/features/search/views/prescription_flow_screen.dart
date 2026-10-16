@@ -52,19 +52,21 @@ class PrescriptionFlowScreen extends StatefulWidget {
 
 class _PrescriptionFlowScreenState extends State<PrescriptionFlowScreen> {
   PrescriptionFlowStage _stage = PrescriptionFlowStage.intro;
+  MedicineScanSource _source = MedicineScanSource.prescription;
   final List<String> _medicines = [];
   String? _errorMessage;
   int _redactedLineCount = 0;
   Uint8List? _obscuredPreviewPng;
 
-  Future<void> _capture() async {
+  Future<void> _capture({MedicineScanSource source = MedicineScanSource.prescription}) async {
     setState(() {
+      _source = source;
       _stage = PrescriptionFlowStage.analyzing;
       _errorMessage = null;
       _obscuredPreviewPng = null;
     });
     try {
-      final result = await widget.ocrRepository.captureAndRecognize();
+      final result = await widget.ocrRepository.captureAndRecognize(source: source);
       if (!mounted) return;
       if (result == null) {
         setState(() => _stage = PrescriptionFlowStage.intro);
@@ -104,7 +106,7 @@ class _PrescriptionFlowScreenState extends State<PrescriptionFlowScreen> {
           autofocus: true,
           maxLength: 120,
           textInputAction: TextInputAction.done,
-          decoration: const InputDecoration(hintText: '처방전에 적힌 제품명을 입력하세요'),
+          decoration: const InputDecoration(hintText: '문서에 적힌 제품명을 입력하세요'),
           onSubmitted: (text) => Navigator.of(dialogContext).pop(text.trim()),
         ),
         actions: [
@@ -140,6 +142,7 @@ class _PrescriptionFlowScreenState extends State<PrescriptionFlowScreen> {
         builder: (_) => PrescriptionBatchSearchScreen(
           medicineNames: List<String>.of(_medicines),
           repository: widget.medicineCatalogRepository,
+          source: _source,
         ),
       ),
     );
@@ -174,17 +177,20 @@ class _PrescriptionFlowScreenState extends State<PrescriptionFlowScreen> {
     appBar: YakriAppBar(
       context: context,
       title: Text(switch (_stage) {
-        PrescriptionFlowStage.intro => '처방전 촬영 안내',
+        PrescriptionFlowStage.intro => '약품 문서 촬영 안내',
         PrescriptionFlowStage.analyzing => '개인정보 보호 처리',
         PrescriptionFlowStage.privacyReview => '개인정보 제외 확인',
         PrescriptionFlowStage.review => '인식 결과 확인',
-        PrescriptionFlowStage.failed => '처방전 다시 확인',
+        PrescriptionFlowStage.failed => '다시 촬영하기',
       }),
     ),
     body: SafeArea(
       child: YakriContentSwitcher(
         child: switch (_stage) {
-          PrescriptionFlowStage.intro => _Intro(onCapture: _capture),
+          PrescriptionFlowStage.intro => _Intro(
+            onPrescriptionCapture: () => _capture(),
+            onMedicineBagCapture: () => _capture(source: MedicineScanSource.medicineBag),
+          ),
           PrescriptionFlowStage.analyzing => const _Analyzing(),
           PrescriptionFlowStage.privacyReview => _PrivacyReview(
             medicineCount: _medicines.length,
@@ -205,7 +211,7 @@ class _PrescriptionFlowScreenState extends State<PrescriptionFlowScreen> {
           ),
           PrescriptionFlowStage.failed => _Failed(
             message: _errorMessage ?? '처방전 글자를 판독하지 못했어요.',
-            onRetry: _capture,
+            onRetry: () => _capture(source: _source),
             onManual: _editMedicine,
           ),
         },
@@ -215,9 +221,10 @@ class _PrescriptionFlowScreenState extends State<PrescriptionFlowScreen> {
 }
 
 class _Intro extends StatelessWidget {
-  const _Intro({required this.onCapture});
+  const _Intro({required this.onPrescriptionCapture, required this.onMedicineBagCapture});
 
-  final VoidCallback onCapture;
+  final VoidCallback onPrescriptionCapture;
+  final VoidCallback onMedicineBagCapture;
 
   @override
   Widget build(BuildContext context) => AdaptiveBody(
@@ -235,7 +242,7 @@ class _Intro extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         Text(
-          '처방전 전체가 보이게\n촬영해 주세요',
+          '처방전이나 약봉투를\n촬영해 주세요',
           style: TextStyle(
             color: context.palette.textPrimary,
             fontSize: 30,
@@ -245,7 +252,7 @@ class _Intro extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          '빛 반사를 피하고 종이를 평평하게 놓으면 인식률이 높아져요.',
+          '약 이름이 선명하게 보이도록 빛 반사를 피하고 촬영해 주세요.',
           style: TextStyle(color: context.palette.textSecondary, height: 1.5),
         ),
         const SizedBox(height: 28),
@@ -255,9 +262,16 @@ class _Intro extends StatelessWidget {
         const SizedBox(height: 26),
         FilledButton.icon(
           key: const Key('start-prescription-camera-button'),
-          onPressed: YakriButtonHaptics.tap(onCapture),
+          onPressed: YakriButtonHaptics.tap(onPrescriptionCapture),
           icon: const Icon(LucideIcons.camera),
-          label: const Text('카메라 열기'),
+          label: const Text('처방전 촬영하기'),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          key: const Key('start-medicine-bag-camera-button'),
+          onPressed: YakriButtonHaptics.tap(onMedicineBagCapture),
+          icon: const Icon(LucideIcons.scanText),
+          label: const Text('약봉투 촬영하기'),
         ),
       ],
     ),
@@ -335,7 +349,7 @@ class _Analyzing extends StatelessWidget {
     key: const ValueKey('prescription-analyzing'),
     child: Semantics(
       liveRegion: true,
-      label: '기기에서 처방전을 분석하고 민감정보를 제외하는 중',
+      label: '기기에서 문서를 분석하고 민감정보를 제외하는 중',
       child: const Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -630,7 +644,7 @@ class _Failed extends StatelessWidget {
         children: [
           const Icon(LucideIcons.scanText, size: 54),
           const SizedBox(height: 18),
-          const Text('처방전 글자를 판독하지 못했어요'),
+          const Text('문서의 글자를 판독하지 못했어요'),
           const SizedBox(height: 8),
           Text(message, textAlign: TextAlign.center),
           const SizedBox(height: 22),

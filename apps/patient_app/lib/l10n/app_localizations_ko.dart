@@ -115,7 +115,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get searchByNameHint => '이름을 입력해 약품을 확인하세요';
 
   @override
-  String get searchPrescription => '처방전 사진으로 찾기';
+  String get searchPrescription => '처방전·약봉투 사진으로 찾기';
 
   @override
   String get nearbyPharmacies => '주변 약국 빠르게 찾기';

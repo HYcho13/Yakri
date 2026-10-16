@@ -16,11 +16,17 @@ import 'package:yakri_patient/ui/features/search/views/prescription_flow_screen.
 import '../../../../support/fakes.dart';
 
 class _FakeOcrRepository implements PrescriptionOcrRepository {
-  const _FakeOcrRepository(this.result);
+  _FakeOcrRepository(this.result);
   final PrescriptionScanResult? result;
+  MedicineScanSource? lastSource;
 
   @override
-  Future<PrescriptionScanResult?> captureAndRecognize() async => result;
+  Future<PrescriptionScanResult?> captureAndRecognize({
+    MedicineScanSource source = MedicineScanSource.prescription,
+  }) async {
+    lastSource = source;
+    return result;
+  }
 }
 
 MedicineCatalogItem _catalogItem(String name, String code) => MedicineCatalogItem(
@@ -39,6 +45,61 @@ void main() {
     obscuredPreview = (await const PrescriptionPrivatePreview().obscure(
       await File('assets/images/app_icon_light.png').readAsBytes(),
     ))!;
+  });
+
+  testWidgets('약봉투 촬영 후보도 공식 제품 선택 화면으로 이어진다', (tester) async {
+    final auth = FakeAuthRepository(signedIn: true);
+    addTearDown(auth.dispose);
+    final ocr = _FakeOcrRepository(
+      PrescriptionScanResult(medicineNames: ['타이레놀정 500mg'], redactedLineCount: 2),
+    );
+    final catalog = FakeMedicineCatalogRepository(
+      results: [_catalogItem('타이레놀정 500mg 공식제품', 'BAG-001')],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: YakriTheme.light,
+        home: PrescriptionFlowScreen(
+          ocrRepository: ocr,
+          pharmacyRepository: const MockPharmacyRepository(),
+          authRepository: auth,
+          agreementRepository: FakeAgreementRepository(),
+          medicineCatalogRepository: catalog,
+        ),
+      ),
+    );
+
+    final bagButton = find.byKey(const Key('start-medicine-bag-camera-button'));
+    await tester.scrollUntilVisible(bagButton, 300);
+    await tester.ensureVisible(bagButton);
+    await tester.pumpAndSettle();
+    await tester.tap(bagButton);
+    await tester.pumpAndSettle();
+    expect(ocr.lastSource, MedicineScanSource.medicineBag);
+    expect(find.text('사진은 가리고\n약품명만 추렸어요'), findsOneWidget);
+
+    final privacyButton = find.byKey(const Key('confirm-prescription-privacy-button'));
+    await tester.scrollUntilVisible(privacyButton, 300);
+    await tester.tap(privacyButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm-prescription-list-button')));
+    await tester.pumpAndSettle();
+    expect(find.byType(PrescriptionBatchSearchScreen), findsOneWidget);
+    expect(find.text('약봉투 약품 찾기'), findsOneWidget);
+    final scrollable = find.descendant(
+      of: find.byKey(const Key('prescription-batch-search')),
+      matching: find.byType(Scrollable),
+    );
+    final officialProduct = find.byKey(const Key('prescription-batch-result-0-BAG-001'));
+    await tester.dragUntilVisible(officialProduct, scrollable, const Offset(0, -250));
+    await tester.tap(officialProduct);
+    await tester.pumpAndSettle();
+    final continueButton = find.byKey(const Key('prescription-batch-continue'));
+    await tester.dragUntilVisible(continueButton, scrollable, const Offset(0, -250));
+    await tester.tap(continueButton);
+    await tester.pumpAndSettle();
+    final setup = tester.widget<InquirySetupScreen>(find.byType(InquirySetupScreen));
+    expect(setup.medicineItems?.single.productCode, 'BAG-001');
   });
 
   testWidgets('가린 작은 미리보기만 확인 단계에 보이고 다음 단계에서 사라진다', (tester) async {
