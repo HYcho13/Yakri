@@ -6,6 +6,7 @@
 # Generated public presentation artwork; no screenshots or credentials.
 !/source/YakRi_기술스택_적용_포스터.png
 !/source/YakRi_웹시연_QR.png
+!/source/YakRi_비즈니스모델_포스터_2026-10-16.png
 .env
 .env.*
 !.env.example
