@@ -14,7 +14,7 @@ void main() {
   testWidgets('Yakri home exposes the primary search actions', (tester) async {
     await tester.pumpWidget(_testApp());
 
-    expect(find.text('처방전 사진으로 찾기'), findsOneWidget);
+    expect(find.text('처방전·약봉투 사진으로 찾기'), findsOneWidget);
     expect(find.text('약품명으로 찾기'), findsOneWidget);
     // 서비스 경계 고지는 홈 상시 노출에서 진입 시 확인 팝업으로 옮겼다.
     // 문의 결과 화면(`live_inquiry_screen.dart`)의 상시 고지는 그대로 유지한다.

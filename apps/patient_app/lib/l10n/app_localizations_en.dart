@@ -117,7 +117,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchByNameHint => 'Enter a name to check medicine information';
 
   @override
-  String get searchPrescription => 'Find from a prescription photo';
+  String get searchPrescription => 'Find from a prescription or medicine bag photo';
 
   @override
   String get nearbyPharmacies => 'Find nearby pharmacies';

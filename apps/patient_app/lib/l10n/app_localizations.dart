@@ -306,7 +306,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchPrescription.
   ///
   /// In ko, this message translates to:
-  /// **'처방전 사진으로 찾기'**
+  /// **'처방전·약봉투 사진으로 찾기'**
   String get searchPrescription;
 
   /// No description provided for @nearbyPharmacies.

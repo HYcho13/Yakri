@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -5,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:yakri_patient/data/repositories/prescription_ocr_repository.dart';
 import 'package:yakri_patient/data/services/prescription_text_recognizer.dart';
 import 'package:yakri_patient/data/services/prescription_private_preview.dart';
+import 'package:yakri_patient/data/services/medicine_bag_text_sanitizer.dart';
 import 'package:yakri_patient/domain/models/prescription_scan.dart';
 
 class PrescriptionTextSanitizer {
@@ -101,19 +103,34 @@ class DevicePrescriptionOcrRepository implements PrescriptionOcrRepository {
     ImagePicker? picker,
     PrescriptionTextRecognizer? recognizer,
     PrescriptionTextSanitizer? sanitizer,
+    MedicineBagTextSanitizer? medicineBagSanitizer,
     PrescriptionPrivatePreview? privatePreview,
+    this.recognitionTimeout = const Duration(seconds: 30),
   }) : _picker = picker ?? ImagePicker(),
        _recognizer = recognizer ?? const PrescriptionTextRecognizer(),
        _sanitizer = sanitizer ?? const PrescriptionTextSanitizer(),
+       _medicineBagSanitizer = medicineBagSanitizer ?? const MedicineBagTextSanitizer(),
        _privatePreview = privatePreview ?? const PrescriptionPrivatePreview();
 
+  final Duration recognitionTimeout;
+  bool _capturing = false;
   final ImagePicker _picker;
   final PrescriptionTextRecognizer _recognizer;
   final PrescriptionTextSanitizer _sanitizer;
+  final MedicineBagTextSanitizer _medicineBagSanitizer;
   final PrescriptionPrivatePreview _privatePreview;
 
   @override
-  Future<PrescriptionScanResult?> captureAndRecognize() async {
+  Future<PrescriptionScanResult?> captureAndRecognize({
+    MedicineScanSource source = MedicineScanSource.prescription,
+  }) async {
+    if (_capturing) {
+      throw const PrescriptionOcrException(
+        '이미 촬영한 문서를 확인하고 있어요. 잠시 기다려 주세요.',
+        reason: PrescriptionOcrFailure.busy,
+      );
+    }
+    _capturing = true;
     XFile? image;
     try {
       image = await _picker.pickImage(
@@ -123,8 +140,10 @@ class DevicePrescriptionOcrRepository implements PrescriptionOcrRepository {
         requestFullMetadata: false,
       );
       if (image == null) return null;
-      final lines = await _recognizer.recognizeLines(image.path);
-      final sanitized = _sanitizer.sanitize(lines);
+      final lines = await _recognizer.recognizeLines(image.path).timeout(recognitionTimeout);
+      final sanitized = source == MedicineScanSource.medicineBag
+          ? _medicineBagSanitizer.sanitize(lines, sanitizeBase: _sanitizer.sanitize)
+          : _sanitizer.sanitize(lines);
       Uint8List? obscuredPreview;
       try {
         obscuredPreview = await _privatePreview.obscure(
@@ -138,15 +157,46 @@ class DevicePrescriptionOcrRepository implements PrescriptionOcrRepository {
         redactedLineCount: sanitized.redactedLineCount,
         obscuredPreviewPng: obscuredPreview,
       );
-    } on PlatformException {
+    } on TimeoutException {
       throw const PrescriptionOcrException(
-        '처방전 글자를 판독하지 못했어요. 밝은 곳에서 다시 촬영해 주세요.',
+        '글자 인식 시간이 초과됐어요. 다시 촬영하거나 약품명을 직접 입력해 주세요.',
+        reason: PrescriptionOcrFailure.timeout,
+      );
+    } on PlatformException catch (error) {
+      final denied = {
+        'camera_access_denied',
+        'camera_access_restricted',
+        'camera_access_denied_without_prompt',
+        'camera_permission_denied',
+      }.contains(error.code.toLowerCase());
+      throw PrescriptionOcrException(
+        denied
+            ? '카메라 권한이 필요해요. 기기 설정에서 허용하거나 약품명을 직접 입력해 주세요.'
+            : '문서의 글자를 판독하지 못했어요. 밝은 곳에서 다시 촬영하거나 직접 입력해 주세요.',
+        reason: denied ? PrescriptionOcrFailure.permission : PrescriptionOcrFailure.recognition,
       );
     } on MissingPluginException {
       throw const PrescriptionOcrException(
-        '이 기기에서는 처방전 촬영을 사용할 수 없어요.',
+        '이 기기에서는 문서 촬영을 사용할 수 없어요. 약품명을 직접 입력해 주세요.',
+        reason: PrescriptionOcrFailure.unavailable,
+      );
+    } on FileSystemException {
+      throw const PrescriptionOcrException(
+        '촬영 파일을 읽지 못했어요. 다시 촬영하거나 직접 입력해 주세요.',
+        reason: PrescriptionOcrFailure.imageRead,
+      );
+    } on TypeError {
+      throw const PrescriptionOcrException(
+        '인식 결과를 처리하지 못했어요. 다시 촬영하거나 직접 입력해 주세요.',
+        reason: PrescriptionOcrFailure.invalidResult,
+      );
+    } on Exception {
+      throw const PrescriptionOcrException(
+        '문서 인식을 완료하지 못했어요. 다시 촬영하거나 직접 입력해 주세요.',
+        reason: PrescriptionOcrFailure.unexpected,
       );
     } finally {
+      _capturing = false;
       if (image != null) {
         final temporaryImage = File(image.path);
         try {
@@ -154,6 +204,7 @@ class DevicePrescriptionOcrRepository implements PrescriptionOcrRepository {
         } on FileSystemException {
           throw const PrescriptionOcrException(
             '촬영 임시파일을 삭제하지 못했어요. 기기 저장 공간과 권한을 확인한 뒤 다시 시도해 주세요.',
+            reason: PrescriptionOcrFailure.cleanup,
           );
         }
       }

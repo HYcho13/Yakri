@@ -24,6 +24,28 @@ void main() {
     expect(await image.exists(), isFalse);
   });
 
+  test('medicine-bag capture uses bag labels and removes the original image', () async {
+    final directory = await Directory.systemTemp.createTemp('yakri-bag-ocr-test-');
+    addTearDown(() => directory.delete(recursive: true));
+    final image = File('${directory.path}/bag.jpg')..writeAsBytesSync([1]);
+    final repository = DevicePrescriptionOcrRepository(
+      picker: _Picker(XFile(image.path)),
+      recognizer: _Recognizer(
+        lines: [
+          '환자명 홍길동',
+          '약품명: 타이레놀정 500mg 1회 1정',
+          '복용법 1일 3회',
+        ],
+      ),
+    );
+
+    final result = await repository.captureAndRecognize(source: MedicineScanSource.medicineBag);
+
+    expect(result!.medicineNames, ['타이레놀정 500mg']);
+    expect(result.redactedLineCount, 1);
+    expect(await image.exists(), isFalse);
+  });
+
   test('failed OCR still deletes the private capture', () async {
     final directory = await Directory.systemTemp.createTemp('yakri-ocr-test-');
     addTearDown(() => directory.delete(recursive: true));
@@ -75,12 +97,13 @@ class _Picker extends ImagePicker {
 }
 
 class _Recognizer extends PrescriptionTextRecognizer {
-  _Recognizer({this.fail = false});
+  _Recognizer({this.fail = false, this.lines});
   final bool fail;
+  final List<String>? lines;
 
   @override
   Future<List<String>> recognizeLines(String imagePath) async {
     if (fail) throw PlatformException(code: 'recognition_failed');
-    return ['환자명 홍길동', '타이레놀정 500mg'];
+    return lines ?? ['환자명 홍길동', '타이레놀정 500mg'];
   }
 }

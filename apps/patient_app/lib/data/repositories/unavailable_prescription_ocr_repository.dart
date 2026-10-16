@@ -5,7 +5,9 @@ class UnavailablePrescriptionOcrRepository implements PrescriptionOcrRepository 
   const UnavailablePrescriptionOcrRepository();
 
   @override
-  Future<PrescriptionScanResult?> captureAndRecognize() => Future.error(
-    const PrescriptionOcrException('이 기기에서는 처방전 촬영을 사용할 수 없어요.'),
+  Future<PrescriptionScanResult?> captureAndRecognize({
+    MedicineScanSource source = MedicineScanSource.prescription,
+  }) => Future.error(
+    const PrescriptionOcrException('이 기기에서는 문서 촬영을 사용할 수 없어요.'),
   );
 }
