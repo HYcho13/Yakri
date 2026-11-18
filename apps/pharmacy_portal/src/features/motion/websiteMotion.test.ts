@@ -75,3 +75,49 @@ it("Reduced motion applies state changes and typing without starting effects", a
   expect(panel.animate).not.toHaveBeenCalled();
   expect(field.dataset.editing).toBeUndefined();
 });
+it("reveals a ready staff workspace once without separately animating its children or later class changes", async () => {
+  stop = initializeWebsiteMotion(root);
+  const main = document.createElement("main");
+  main.className = "staffWorkspaceReady";
+  const child = document.createElement("article");
+  main.animate = vi.fn().mockReturnValue({
+    cancel: vi.fn(),
+    finished: new Promise(() => {}),
+  });
+  child.animate = vi.fn().mockReturnValue({
+    cancel: vi.fn(),
+    finished: new Promise(() => {}),
+  });
+  main.append(child);
+  root.append(main);
+  await vi.advanceTimersByTimeAsync(20);
+  expect(main.animate).toHaveBeenCalledOnce();
+  expect(child.animate).not.toHaveBeenCalled();
+  main.classList.add("staffInventoryPage");
+  await vi.advanceTimersByTimeAsync(20);
+  expect(main.animate).toHaveBeenCalledOnce();
+  const next = document.createElement("article");
+  next.animate = vi.fn().mockReturnValue({
+    cancel: vi.fn(),
+    finished: new Promise(() => {}),
+  });
+  main.append(next);
+  await vi.advanceTimersByTimeAsync(20);
+  expect(next.animate).toHaveBeenCalledOnce();
+});
+it("does not stack workspace reveal on an active route transition or reduced motion", async () => {
+  stop = initializeWebsiteMotion(root);
+  root.classList.add("route-entering");
+  const main = document.createElement("main");
+  main.className = "staffWorkspaceReady";
+  main.animate = vi.fn();
+  root.append(main);
+  await vi.advanceTimersByTimeAsync(20);
+  expect(main.animate).not.toHaveBeenCalled();
+  main.remove();
+  root.classList.remove("route-entering");
+  reduced = true;
+  root.append(main);
+  await vi.advanceTimersByTimeAsync(20);
+  expect(main.animate).not.toHaveBeenCalled();
+});

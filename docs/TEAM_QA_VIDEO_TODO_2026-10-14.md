@@ -1,5 +1,7 @@
 # YakRi 조원 검증·발표 영상 TODO
 
+> **10-29 후속 보완 목록:** [교수님 피드백 보완 TODO의 NEXT-01~23](docs/TODO_PROFESSOR_FEEDBACK.md#최신-보완-백로그-2026-10-29)이 최신 작업 기준이다. 아래는10-14의 조원 검증/촬영 실행서를 보존한 것이며 실제 완료 여부는 최신 인계·근거 보고서와 대조한다.
+
 > 기준: 2026-10-14. 저장소의 `codex/feature/medicine-catalog`와 GreenVision 앱 `1.0.0(3)`. 공개 웹 시연은 [yakri-demo.pages.dev](https://yakri-demo.pages.dev/)이며 [QR SVG](../source/YakRi_웹시연_QR.svg)로 열 수 있다. QR은 **웹 링크**이고 iPhone 앱 설치 링크가 아니다.
 
 ## 0. 배포·계정 준비

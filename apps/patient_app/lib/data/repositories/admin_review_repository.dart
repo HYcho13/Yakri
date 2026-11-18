@@ -30,10 +30,30 @@ abstract interface class ProjectClaimProofReader {
   Future<ProjectClaimProof> projectClaimProof(String id);
 }
 
+abstract interface class ProjectClaimDecisionRepository {
+  Future<void> rejectProjectClaim(String id, {required int version, required String note});
+}
+
 class SupabaseAdminReviewRepository
-    implements AdminReviewRepository, ProjectClaimReviewRepository, ProjectClaimProofReader {
+    implements
+        AdminReviewRepository,
+        ProjectClaimReviewRepository,
+        ProjectClaimProofReader,
+        ProjectClaimDecisionRepository {
   const SupabaseAdminReviewRepository(this.client);
   final SupabaseClient client;
+
+  @override
+  Future<void> rejectProjectClaim(String id, {required int version, required String note}) async {
+    await _rpc('admin_review_project_claim', {
+      'target_claim': id,
+      'expected_version': version,
+      'decision': 'reject',
+      'review_note': note.trim(),
+      'confirm_review': false,
+    });
+  }
+
   Future<dynamic> _rpc(String name, [Map<String, dynamic> params = const {}]) async {
     try {
       return await client.rpc(name, params: params);

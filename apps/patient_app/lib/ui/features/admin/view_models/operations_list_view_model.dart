@@ -10,20 +10,47 @@ class OperationsListViewModel extends ChangeNotifier {
   List<OperationItem> rows = [];
   bool loading = true;
   String? error;
+  int total = 0;
   int _generation = 0;
   bool _disposed = false;
-  Future<void> load({String search = ''}) async {
+  Future<void> load({
+    String search = '',
+    String province = '',
+    String district = '',
+    String pharmacyId = '',
+    String status = '',
+    int offset = 0,
+  }) async {
     final gen = ++_generation;
     loading = true;
     error = null;
     rows = [];
+    total = 0;
     notifyListeners();
     try {
-      final result = customer
-          ? await repository.ownSupport()
-          : await repository.list(kind!, search: search);
+      final regional = repository;
+      final page =
+          !customer &&
+              (kind == AdminModule.inquiries || kind == AdminModule.pharmacies) &&
+              regional is RegionalOperationsRepository
+          ? await (regional as RegionalOperationsRepository)
+                .regionalList(
+                  kind!,
+                  province: province,
+                  district: district,
+                  pharmacyId: pharmacyId,
+                  status: status,
+                  search: search,
+                  offset: offset,
+                )
+                .timeout(const Duration(seconds: 12))
+          : null;
+      final result =
+          page?.rows ??
+          (customer ? await repository.ownSupport() : await repository.list(kind!, search: search));
       if (_disposed || gen != _generation) return;
       rows = result;
+      total = page?.total ?? result.length;
     } on OperationsException catch (e) {
       if (_disposed || gen != _generation) return;
       error = e.message;

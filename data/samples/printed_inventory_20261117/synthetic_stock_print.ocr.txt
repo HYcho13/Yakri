@@ -1,0 +1,8 @@
+YakRi synthetic OCR control
+
+Synthetic QA only - invented products and quantities, not actual medicine or pharmacy stock. Source timestamp must be entered by reviewer.
+
+product_code                                  display_name                                  quantity                                         unit
+QA-PRINT-001                                Synthetic stock item A                       12                                                tablets
+QA-PRINT-002                             Synthetic stock item B                     0                                             capsules
+

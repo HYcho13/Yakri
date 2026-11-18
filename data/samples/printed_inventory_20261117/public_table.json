@@ -1,0 +1,34 @@
+[
+  [
+    "item_id",
+    "ndc_or_sku",
+    "name",
+    "category",
+    "location",
+    "quantity"
+  ],
+  [
+    "PH-OTC-001",
+    "UPC-0001",
+    "OTC pain relief",
+    "OTC",
+    "Aisle OTC-1",
+    "14"
+  ],
+  [
+    "PH-SUP-018",
+    "SKU-BAG-02",
+    "Prescription bags",
+    "Packaging",
+    "Counter cabinet",
+    "500"
+  ],
+  [
+    "PH-DEV-041",
+    "SKU-METER-01",
+    "Glucose meter",
+    "Devices",
+    "Locked cabinet",
+    "7"
+  ]
+]

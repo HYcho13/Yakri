@@ -1,0 +1,118 @@
+{
+  "engine" : "Apple Vision macOS revision3",
+  "image" : "synthetic_stock_print.png",
+  "lines" : [
+    {
+      "confidence" : 1,
+      "height" : 0.039295460080732703,
+      "left" : 0.35174419046292782,
+      "text" : "YakRi synthetic OCR control",
+      "top" : 0.067480720017400353,
+      "width" : 0.29651161887428978
+    },
+    {
+      "confidence" : 1,
+      "height" : 0.025064267352185032,
+      "left" : 0.040697664665244805,
+      "text" : "Synthetic QA only - invented products and quantities, not actual medicine or pharmacy stock. Source timestamp must be entered by reviewer.",
+      "top" : 0.13946015442036863,
+      "width" : 0.74854653098366475
+    },
+    {
+      "confidence" : 0.5,
+      "height" : 0.026992287917737778,
+      "left" : 0.043604650609683028,
+      "text" : "product_code",
+      "top" : 0.22365038618649424,
+      "width" : 0.084302326549183237
+    },
+    {
+      "confidence" : 1,
+      "height" : 0.025438132200265584,
+      "left" : 0.043551726723346666,
+      "text" : "QA-PRINT-001",
+      "top" : 0.29118237125161972,
+      "width" : 0.09167561617764558
+    },
+    {
+      "confidence" : 1,
+      "height" : 0.025499623355031864,
+      "left" : 0.043548611047061356,
+      "text" : "QA-PRINT-002",
+      "top" : 0.35686004433112728,
+      "width" : 0.093135334361683239
+    },
+    {
+      "confidence" : 0.5,
+      "height" : 0.028064811137770707,
+      "left" : 0.27605670988391162,
+      "text" : "display_name",
+      "top" : 0.22313391865267429,
+      "width" : 0.084514486139470879
+    },
+    {
+      "confidence" : 1,
+      "height" : 0.024640656988541121,
+      "left" : 0.27616279317121761,
+      "text" : "Synthetic stock item A",
+      "top" : 0.29158110885719535,
+      "width" : 0.13372092507102273
+    },
+    {
+      "confidence" : 1,
+      "height" : 0.026694045275219791,
+      "left" : 0.27616279052038811,
+      "text" : "Synthetic stock item B",
+      "top" : 0.35728952764370425,
+      "width" : 0.13226744218306108
+    },
+    {
+      "confidence" : 1,
+      "height" : 0.025064267352185032,
+      "left" : 0.50726744240663402,
+      "text" : "quantity",
+      "top" : 0.22365038504324941,
+      "width" : 0.050872091813520925
+    },
+    {
+      "confidence" : 1,
+      "height" : 0.02063285538347337,
+      "left" : 0.50872093017146958,
+      "text" : "12",
+      "top" : 0.29363449701740096,
+      "width" : 0.017441860545765242
+    },
+    {
+      "confidence" : 1,
+      "height" : 0.018480492128504555,
+      "left" : 0.50726744204989993,
+      "text" : "0",
+      "top" : 0.36344969218010093,
+      "width" : 0.01162790645252576
+    },
+    {
+      "confidence" : 0.30000001192092896,
+      "height" : 0.020788575199392034,
+      "left" : 0.7383720929264318,
+      "text" : "unit",
+      "top" : 0.22792607818734323,
+      "width" : 0.026162790818647919
+    },
+    {
+      "confidence" : 0.5,
+      "height" : 0.024640656988541121,
+      "left" : 0.73837209295456863,
+      "text" : "tablets",
+      "top" : 0.29158110867205389,
+      "width" : 0.045058139454234758
+    },
+    {
+      "confidence" : 1,
+      "height" : 0.024729074120215078,
+      "left" : 0.73982558077464833,
+      "text" : "capsules",
+      "top" : 0.35925449867123671,
+      "width" : 0.056686047640713833
+    }
+  ]
+}

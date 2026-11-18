@@ -1,0 +1,56 @@
+{
+  "scope": "Actual macOS Vision blocks -> production Dart same-baseline grouping -> unverified stock row parser. Not physical iOS accuracy or model training.",
+  "files": [
+    {
+      "image": "public_template_print.png",
+      "grouped_line_count": 6,
+      "grouped_lines": [
+        "Public pharmacy inventory example",
+        "Inventorily public example - values unchanged, rendered locally. Units and stock timestamp are absent. Do not import as Korean stock.",
+        "item_id  ndc_or_sku  name  category  location  quantity",
+        "PH-OTG-001  UPC-0001  OTC pain relief  OTC  Aisle OTC-1  14",
+        "PH-SUP-018  SKU-BAG-02  Prescription bags  Packaging  Counter cabinet  500",
+        "PH-DEV-041  SKU-METER-01  Glucose meter  Devices  Locked cabinet  7"
+      ],
+      "draft_count": 0,
+      "draft_rows": [],
+      "commit_ready_without_review": false,
+      "missing_fields_not_guessed": [
+        "as_of",
+        "unit and Korean catalog code"
+      ]
+    },
+    {
+      "image": "synthetic_stock_print.png",
+      "grouped_line_count": 5,
+      "grouped_lines": [
+        "YakRi synthetic OCR control",
+        "Synthetic QA only - invented products and quantities, not actual medicine or pharmacy stock. Source timestamp must be entered by reviewer.",
+        "product_code  display_name  quantity  unit",
+        "QA-PRINT-001  Synthetic stock item A  12  tablets",
+        "QA-PRINT-002  Synthetic stock item B  0  capsules"
+      ],
+      "draft_count": 2,
+      "draft_rows": [
+        {
+          "product_code": "QA-PRINT-001",
+          "display_name": "Synthetic stock item A",
+          "quantity": "12",
+          "unit": "tablets",
+          "as_of": ""
+        },
+        {
+          "product_code": "QA-PRINT-002",
+          "display_name": "Synthetic stock item B",
+          "quantity": "0",
+          "unit": "capsules",
+          "as_of": ""
+        }
+      ],
+      "commit_ready_without_review": false,
+      "missing_fields_not_guessed": [
+        "as_of"
+      ]
+    }
+  ]
+}

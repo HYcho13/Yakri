@@ -20,11 +20,13 @@ class DemoInquiry {
     this.responses = const [],
     this.createdAt,
     this.receivedAt,
+    this.responseOrigin = 'staff_manual',
   });
   factory DemoInquiry.fromMap(Map<String, dynamic> row) => DemoInquiry(
     id: row['id'] as String,
     pharmacyName: row['pharmacy_name'] as String,
     status: row['status'] as String,
+    responseOrigin: row['response_origin'] as String? ?? 'staff_manual',
     createdAt: DateTime.tryParse(row['created_at'] as String? ?? ''),
     receivedAt: DateTime.tryParse(row['received_at'] as String? ?? ''),
     expiresAt: DateTime.parse(row['expires_at'] as String),
@@ -40,6 +42,7 @@ class DemoInquiry {
   final String id;
   final String pharmacyName;
   final String status;
+  final String responseOrigin;
   final DateTime expiresAt;
   final DateTime? respondedAt;
   final DateTime? responseExpiresAt;
@@ -68,3 +71,10 @@ class DemoMedicineResponse {
   final String name;
   final String status;
 }
+
+String demoResponseLabel(String status) => switch (status) {
+  'available' => '원처방약 보유 응답',
+  'consultation_possible' => '동일성분 후보 약사 상담 가능',
+  'unavailable' => '보유하지 않음 응답',
+  _ => '확인 필요',
+};

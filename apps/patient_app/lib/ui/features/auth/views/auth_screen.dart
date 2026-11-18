@@ -352,11 +352,14 @@ class _AuthScreenState extends State<AuthScreen> {
                                 ),
                               ],
                             ),
-                            if (_staffMode)
-                              const Padding(
+                            YakriExpandablePanel(
+                              key: const Key('auth-role-notice'),
+                              expanded: _staffMode,
+                              child: const Padding(
                                 padding: EdgeInsets.only(top: 12),
                                 child: Text('로그인 후 약국 정보와 면허·등록 증빙을 제출해 주세요. 승인 상태는 서버에서 확인합니다.'),
                               ),
+                            ),
                           ],
                           const SizedBox(height: 20),
                           if (!widget.repository.isConfigured) ...[

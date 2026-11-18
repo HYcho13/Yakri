@@ -1,0 +1,162 @@
+{
+  "engine" : "Apple Vision macOS revision3",
+  "image" : "public_template_print.png",
+  "lines" : [
+    {
+      "confidence" : 1,
+      "text" : "Public pharmacy inventory example",
+      "x" : 0.31831395076225549,
+      "y" : 0.8971722361822303
+    },
+    {
+      "confidence" : 1,
+      "text" : "Inventorily public example - values unchanged, rendered locally. Units and stock timestamp are absent. Do not import as Korean stock.",
+      "x" : 0.039244193710153419,
+      "y" : 0.83354755785853851
+    },
+    {
+      "confidence" : 0.5,
+      "text" : "item_id",
+      "x" : 0.04209639096339364,
+      "y" : 0.74928899724954712
+    },
+    {
+      "confidence" : 0.5,
+      "text" : "PH-OTG-001",
+      "x" : 0.043533754895081551,
+      "y" : 0.68331071800492937
+    },
+    {
+      "confidence" : 0.5,
+      "text" : "PH-SUP-018",
+      "x" : 0.043418693217241726,
+      "y" : 0.61680341668525662
+    },
+    {
+      "confidence" : 0.5,
+      "text" : "PH-DEV-041",
+      "x" : 0.043604650035359883,
+      "y" : 0.55012853487210822
+    },
+    {
+      "confidence" : 0.5,
+      "text" : "ndc_or_sku",
+      "x" : 0.19909334140304472,
+      "y" : 0.74930139989379618
+    },
+    {
+      "confidence" : 0.5,
+      "text" : "UPC-0001",
+      "x" : 0.19904575144692982,
+      "y" : 0.683379956170726
+    },
+    {
+      "confidence" : 0.5,
+      "text" : "SKU-BAG-02",
+      "x" : 0.19912790787354775,
+      "y" : 0.61601642708542137
+    },
+    {
+      "confidence" : 0.5,
+      "text" : "SKU-METER-01",
+      "x" : 0.19912790610017536,
+      "y" : 0.55012853486732549
+    },
+    {
+      "confidence" : 1,
+      "text" : "name",
+      "x" : 0.35319767426528126,
+      "y" : 0.75128534675825986
+    },
+    {
+      "confidence" : 1,
+      "text" : "OTC pain relief",
+      "x" : 0.35465116134699037,
+      "y" : 0.68377823425044659
+    },
+    {
+      "confidence" : 1,
+      "text" : "Prescription bags",
+      "x" : 0.35305685806279991,
+      "y" : 0.61542838249440557
+    },
+    {
+      "confidence" : 1,
+      "text" : "Glucose meter",
+      "x" : 0.35319767514102024,
+      "y" : 0.55012853506178594
+    },
+    {
+      "confidence" : 1,
+      "text" : "category",
+      "x" : 0.50711673828189352,
+      "y" : 0.74944622981133013
+    },
+    {
+      "confidence" : 0.5,
+      "text" : "OTC",
+      "x" : 0.50872093051876666,
+      "y" : 0.68573264760195474
+    },
+    {
+      "confidence" : 1,
+      "text" : "Packaging",
+      "x" : 0.5077820973912478,
+      "y" : 0.61167778002757744
+    },
+    {
+      "confidence" : 1,
+      "text" : "Devices",
+      "x" : 0.5085458653017314,
+      "y" : 0.54945975688312321
+    },
+    {
+      "confidence" : 1,
+      "text" : "location",
+      "x" : 0.65986397621027049,
+      "y" : 0.75144841251258476
+    },
+    {
+      "confidence" : 0.5,
+      "text" : "Aisle OTC.1",
+      "x" : 0.66275918899738062,
+      "y" : 0.68359902933904526
+    },
+    {
+      "confidence" : 1,
+      "text" : "Counter cabinet",
+      "x" : 0.66279069940560265,
+      "y" : 0.61806981548930229
+    },
+    {
+      "confidence" : 1,
+      "text" : "Locked cabinet",
+      "x" : 0.6627906999789337,
+      "y" : 0.55012853502132963
+    },
+    {
+      "confidence" : 1,
+      "text" : "quantity",
+      "x" : 0.81686046565923875,
+      "y" : 0.74935732600778504
+    },
+    {
+      "confidence" : 1,
+      "text" : "14",
+      "x" : 0.81831395351650893,
+      "y" : 0.685732647545791
+    },
+    {
+      "confidence" : 1,
+      "text" : "500",
+      "x" : 0.81831395321407518,
+      "y" : 0.61806981540749384
+    },
+    {
+      "confidence" : 1,
+      "text" : "7",
+      "x" : 0.81686046530571388,
+      "y" : 0.55236139680022411
+    }
+  ]
+}

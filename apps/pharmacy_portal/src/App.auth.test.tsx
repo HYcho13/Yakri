@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "./App";
 vi.mock("./pages/PatientWebPage", () => ({
   PatientWebPage: () => <main>인증 계정 화면</main>,
@@ -14,24 +14,28 @@ vi.mock("./pages/EmailVerificationPage", () => ({
 vi.mock("./pages/IntroPage", () => ({
   IntroPage: () => <main>소개 화면</main>,
 }));
+beforeEach(() => {
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+});
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   window.history.replaceState(null, "", "/");
 });
-it("만료 인증 fragment로 들어오면 소개 대신 계정 화면을 연다", () => {
+it("만료 인증 fragment로 들어오면 소개 대신 계정 화면을 연다", async () => {
   window.history.replaceState(
     null,
     "",
     "/#error=access_denied&error_code=otp_expired",
   );
   render(<App />);
-  expect(screen.getByText("이메일 인증 전용 화면")).toBeTruthy();
+  expect(await screen.findByText("이메일 인증 전용 화면")).toBeTruthy();
   expect(screen.queryByText("소개 화면")).toBeNull();
 });
-it("인증 성공 후 hash가 없어져도 콜백 query가 계정 화면을 유지한다", () => {
+it("인증 성공 후 hash가 없어져도 콜백 query가 계정 화면을 유지한다", async () => {
   window.history.replaceState(null, "", "/?auth_callback=1");
   render(<App />);
-  expect(screen.getByText("이메일 인증 전용 화면")).toBeTruthy();
+  expect(await screen.findByText("이메일 인증 전용 화면")).toBeTruthy();
 });
 it("인증 후에도 사용자가 소개 링크를 선택하면 소개 화면으로 이동한다", () => {
   window.history.replaceState(null, "", "/?auth_callback=1#/");
@@ -143,4 +147,52 @@ it("Returning to the current route during exit cancels the stale transition", as
   ).toBe(true);
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+it("opens the integrated public service guide and restores focus on Escape", async () => {
+  const { fireEvent } = await import("@testing-library/react");
+  localStorage.setItem("yakri.website.language", "ko");
+  window.history.replaceState(null, "", "/#/");
+  render(<App />);
+  const trigger = screen.getByRole("button", { name: "서비스 이용 도움말" });
+  trigger.focus();
+  fireEvent.click(trigger);
+  await screen.findByRole("dialog", { name: "서비스 이용 도움말" });
+  fireEvent.click(
+    screen.getByRole("button", { name: "위치 권한을 거절했어요" }),
+  );
+  expect(screen.getByRole("link", { name: /주변 약국 화면 열기/ }))
+    .toBeTruthy();
+  fireEvent.keyDown(document, { key: "Escape" });
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog", { name: "서비스 이용 도움말" }))
+      .toBeNull()
+  );
+  expect(document.activeElement).toBe(trigger);
+});
+it("owns browser scroll restoration only while the staff route is mounted", () => {
+  window.history.scrollRestoration = "auto";
+  window.history.replaceState(null, "", "/#/pharmacy-workspace");
+  document.documentElement.style.scrollBehavior = "smooth";
+  vi.mocked(window.scrollTo).mockImplementation(() => {
+    expect(document.documentElement.style.scrollBehavior).toBe("auto");
+  });
+  const { unmount } = render(<App />);
+  expect(document.documentElement.style.scrollBehavior).toBe("smooth");
+  expect(window.history.scrollRestoration).toBe("manual");
+  expect(window.scrollTo).toHaveBeenCalledWith({
+    top: 0,
+    left: 0,
+    behavior: "auto",
+  });
+  unmount();
+  expect(window.history.scrollRestoration).toBe("auto");
+  document.documentElement.style.scrollBehavior = "";
+});
+
+it("상단 웹 검색 선택은 담당자도 명시적 사용자 검색 화면으로 연결한다", () => {
+  localStorage.setItem("yakri.website.language", "ko");
+  render(<App />);
+  expect(screen.getByRole("link", { name: "웹으로 찾기" }).getAttribute("href"))
+    .toBe("#/web?view=patient");
 });

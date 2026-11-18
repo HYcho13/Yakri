@@ -8,6 +8,7 @@ export interface DemoInquiry {
   response_items?: { displayName: string; status: string }[];
   responded_at?: string | null;
   response_expires_at?: string | null;
+  response_origin?: "staff_manual" | "demo_auto";
   created_at: string;
   expires_at: string;
   received_at: string | null;
@@ -45,7 +46,7 @@ export class SupabaseDemoRepository implements DemoRepository {
     const { data, error } = await this.client
       .from("demo_inquiries")
       .select(
-        "id,pharmacy_name,medicine_items,status,created_at,expires_at,received_at,response_items,responded_at,response_expires_at",
+        "id,pharmacy_name,medicine_items,status,created_at,expires_at,received_at,response_items,responded_at,response_expires_at,response_origin",
       )
       .order("created_at", { ascending: false })
       .limit(50);

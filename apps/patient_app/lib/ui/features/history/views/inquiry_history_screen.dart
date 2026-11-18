@@ -1,3 +1,9 @@
+import 'dart:async';
+
+import 'package:yakri_patient/data/repositories/demo_inquiry_repository.dart';
+import 'package:yakri_patient/domain/models/demo_inquiry.dart';
+import 'package:yakri_patient/ui/features/search/views/demo_inquiry_screen.dart';
+import 'package:yakri_patient/ui/core/widgets/yakri_route.dart';
 import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_app_bar.dart';
@@ -20,7 +26,46 @@ class InquiryHistoryScreen extends StatefulWidget {
 class _InquiryHistoryScreenState extends State<InquiryHistoryScreen> {
   late Future<List<InquiryHistoryEntry>> _history = widget.repository.fetchOwnInquiryHistory();
 
+  Timer? _poll;
+  bool _refreshing = false;
+  bool _waiting = false;
+  int _generation = 0;
+  @override
+  void initState() {
+    super.initState();
+    _poll = Timer.periodic(const Duration(seconds: 2), (_) async {
+      if (!_waiting ||
+          _refreshing ||
+          ModalRoute.of(context)?.isCurrent != true ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        return;
+      }
+      _refreshing = true;
+      final generation = _generation;
+      try {
+        final rows = await widget.repository.fetchOwnInquiryHistory();
+        if (mounted && generation == _generation) {
+          setState(() {
+            _history = Future.value(rows);
+          });
+        }
+      } catch (_) {
+        // Retain visible history on background network failure.
+      } finally {
+        _refreshing = false;
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _generation++;
+    _poll?.cancel();
+    super.dispose();
+  }
+
   void _retry() {
+    _generation++;
     final next = widget.repository.fetchOwnInquiryHistory();
     setState(() {
       _history = next;
@@ -41,7 +86,7 @@ class _InquiryHistoryScreenState extends State<InquiryHistoryScreen> {
         child: FutureBuilder<List<InquiryHistoryEntry>>(
           future: _history,
           builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
+            if (snapshot.connectionState != ConnectionState.done && !snapshot.hasData) {
               return const Center(child: CircularProgressIndicator());
             }
             if (snapshot.hasError) {
@@ -56,6 +101,7 @@ class _InquiryHistoryScreenState extends State<InquiryHistoryScreen> {
               );
             }
             final entries = snapshot.data ?? const [];
+            _waiting = entries.any((entry) => entry.record.status == InquiryStatus.open);
             if (entries.isEmpty) {
               return const _HistoryState(
                 icon: LucideIcons.history,
@@ -74,6 +120,28 @@ class _InquiryHistoryScreenState extends State<InquiryHistoryScreen> {
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (context, index) => _HistoryCard(
                   entry: entries[index],
+                  onOpen:
+                      entries[index].demoInquiry == null ||
+                          widget.repository is! DemoInquiryRepository
+                      ? null
+                      : () async {
+                          final entry = entries[index];
+                          await Navigator.of(context).push(
+                            YakriRoute<void>(
+                              builder: (_) => DemoInquiryScreen(
+                                repository: widget.repository as DemoInquiryRepository,
+                                initialRecord: entry.demoInquiry,
+                                draft: InquiryDraft(
+                                  medicineItems: entry.medicineItems,
+                                  radiusMeters: entry.record.radiusMeters,
+                                  location: const EphemeralLocation(latitude: 0, longitude: 0),
+                                ),
+                                pharmacies: const [],
+                              ),
+                            ),
+                          );
+                          if (mounted) _retry();
+                        },
                   onRepeat: widget.onRepeat == null ? null : () => widget.onRepeat!(entries[index]),
                 ),
               ),
@@ -86,15 +154,24 @@ class _InquiryHistoryScreenState extends State<InquiryHistoryScreen> {
 }
 
 class _HistoryCard extends StatelessWidget {
-  const _HistoryCard({required this.entry, this.onRepeat});
+  const _HistoryCard({required this.entry, this.onRepeat, this.onOpen});
 
   final InquiryHistoryEntry entry;
-  final VoidCallback? onRepeat;
+  final VoidCallback? onRepeat, onOpen;
 
   @override
   Widget build(BuildContext context) {
+    final phase = entry.demoInquiry?.phaseAt(DateTime.now());
+    final phaseLabel = switch (phase) {
+      DemoInquiryPhase.waitingReceipt || DemoInquiryPhase.waitingResponse => '미응답',
+      DemoInquiryPhase.expired => '미응답 · 문의 만료',
+      DemoInquiryPhase.responseReady => '응답 도착',
+      DemoInquiryPhase.responseStale => '응답 만료 · 재확인 필요',
+      DemoInquiryPhase.responseUnverified => '유효정보 확인 필요',
+      _ => null,
+    };
     final status = switch (entry.record.status) {
-      InquiryStatus.open => ('응답 대기 중', context.palette.success),
+      InquiryStatus.open => ('미응답', context.palette.textSecondary),
       InquiryStatus.completed => ('완료', context.palette.textPrimary),
       InquiryStatus.cancelled => ('취소됨', context.palette.textSecondary),
       InquiryStatus.expired => ('기간 종료', context.palette.textSecondary),
@@ -105,19 +182,17 @@ class _HistoryCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Text(
-                    entry.medicineItems.isEmpty
-                        ? '약품 정보 없음'
-                        : entry.medicineItems.first.displayName,
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-                  ),
-                ),
                 Text(
-                  status.$1,
-                  style: TextStyle(color: status.$2, fontWeight: FontWeight.w800),
+                  entry.medicineItems.isEmpty ? '약품 정보 없음' : entry.medicineItems.first.displayName,
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  phaseLabel ?? status.$1,
+                  style: TextStyle(color: status.$2, fontWeight: FontWeight.w700),
                 ),
               ],
             ),
@@ -139,6 +214,14 @@ class _HistoryCard extends StatelessWidget {
               '만료된 약국 응답 내용은 기록에 보관하지 않습니다.',
               style: TextStyle(color: context.palette.textSecondary, fontSize: 12),
             ),
+            if (onOpen != null) ...[
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: onOpen,
+                icon: const Icon(Icons.receipt_long),
+                label: const Text('응답 상세 보기'),
+              ),
+            ],
             if (onRepeat != null && entry.medicineItems.isNotEmpty) ...[
               const SizedBox(height: 12),
               OutlinedButton.icon(

@@ -1,0 +1,129 @@
+{
+  "scope": "macOS Apple Vision revision3, same language settings as iOS; not iPhone camera accuracy or training",
+  "files": [
+    {
+      "image": "public_template_print.png",
+      "image_sha256": "cea3a75f14fc6336cc498dde9b2cd18ef998f8766b2800b05eff72f7a12024fd",
+      "regions": 26,
+      "expected_cell_tokens": 18,
+      "recovered_cell_tokens": 16,
+      "token_checks": [
+        {
+          "token": "PH-OTC-001",
+          "found": false
+        },
+        {
+          "token": "UPC-0001",
+          "found": true
+        },
+        {
+          "token": "OTC pain relief",
+          "found": true
+        },
+        {
+          "token": "OTC",
+          "found": true
+        },
+        {
+          "token": "Aisle OTC-1",
+          "found": false
+        },
+        {
+          "token": "14",
+          "found": true
+        },
+        {
+          "token": "PH-SUP-018",
+          "found": true
+        },
+        {
+          "token": "SKU-BAG-02",
+          "found": true
+        },
+        {
+          "token": "Prescription bags",
+          "found": true
+        },
+        {
+          "token": "Packaging",
+          "found": true
+        },
+        {
+          "token": "Counter cabinet",
+          "found": true
+        },
+        {
+          "token": "500",
+          "found": true
+        },
+        {
+          "token": "PH-DEV-041",
+          "found": true
+        },
+        {
+          "token": "SKU-METER-01",
+          "found": true
+        },
+        {
+          "token": "Glucose meter",
+          "found": true
+        },
+        {
+          "token": "Devices",
+          "found": true
+        },
+        {
+          "token": "Locked cabinet",
+          "found": true
+        },
+        {
+          "token": "7",
+          "found": true
+        }
+      ],
+      "native_channel_limitation": "Recognized regions are separate table cells. No row reconstruction or quantity/unit inference performed."
+    },
+    {
+      "image": "synthetic_stock_print.png",
+      "image_sha256": "70cae277c6b35a726f136ccf2795aa6111c7144a8ec527a137e1c2922836e8df",
+      "regions": 14,
+      "expected_cell_tokens": 8,
+      "recovered_cell_tokens": 7,
+      "token_checks": [
+        {
+          "token": "QA-PRINT-001",
+          "found": true
+        },
+        {
+          "token": "Synthetic stock item A",
+          "found": true
+        },
+        {
+          "token": "12",
+          "found": true
+        },
+        {
+          "token": "tablets",
+          "found": true
+        },
+        {
+          "token": "QA-PRINT-002",
+          "found": false
+        },
+        {
+          "token": "Synthetic stock item B",
+          "found": true
+        },
+        {
+          "token": "0",
+          "found": true
+        },
+        {
+          "token": "capsules",
+          "found": true
+        }
+      ],
+      "native_channel_limitation": "Recognized regions are separate table cells. No row reconstruction or quantity/unit inference performed."
+    }
+  ]
+}

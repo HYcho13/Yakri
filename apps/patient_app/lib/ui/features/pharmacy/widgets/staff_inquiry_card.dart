@@ -1,9 +1,11 @@
+import 'package:yakri_patient/ui/core/localization/yakri_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:yakri_patient/data/repositories/staff_account_repository.dart';
 import 'package:yakri_patient/domain/models/demo_inquiry.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_palette.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_radius.dart';
+import 'package:yakri_patient/ui/features/pharmacy/widgets/staff_response_choices.dart';
 
 class StaffInquiryCard extends StatelessWidget {
   const StaffInquiryCard({
@@ -23,17 +25,26 @@ class StaffInquiryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final record = inquiry.record, now = DateTime.now();
-    final inactive = record.status == 'cancelled' || !record.expiresAt.isAfter(now);
+    final inactive =
+        record.status == 'responded' ||
+        record.status == 'cancelled' ||
+        !record.expiresAt.isAfter(now);
     final label = switch (record.phaseAt(now)) {
-      DemoInquiryPhase.waitingReceipt => '새 문의',
-      DemoInquiryPhase.waitingResponse => '응답 대기',
-      DemoInquiryPhase.responseReady => '응답 완료',
-      DemoInquiryPhase.responseStale => '재확인 필요',
-      DemoInquiryPhase.responseUnverified => '유효정보 확인 필요',
-      DemoInquiryPhase.expired => '기한 만료',
-      DemoInquiryPhase.cancelled => '취소됨',
-      DemoInquiryPhase.unavailable => '상태 확인 필요',
+      DemoInquiryPhase.waitingReceipt => context.l10n.staffPhaseNew,
+      DemoInquiryPhase.waitingResponse => context.l10n.staffPhaseWaiting,
+      DemoInquiryPhase.responseReady => context.l10n.staffCompleted,
+      DemoInquiryPhase.responseStale => context.l10n.staffPhaseRecheck,
+      DemoInquiryPhase.responseUnverified => context.l10n.staffPhaseUnverified,
+      DemoInquiryPhase.expired => context.l10n.staffPhaseExpired,
+      DemoInquiryPhase.cancelled => context.l10n.staffCancelled,
+      DemoInquiryPhase.unavailable => context.l10n.staffStatusUnknown,
     };
+    final selectedCount = List.generate(
+      inquiry.medicineNames.length,
+      (i) => i,
+    ).where((i) => StaffResponseChoices.supports(drafts[i])).length;
+    final complete =
+        inquiry.medicineNames.isNotEmpty && selectedCount == inquiry.medicineNames.length;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -60,16 +71,28 @@ class StaffInquiryCard extends StatelessWidget {
                 ),
               ),
               Text(
-                '문의 ${record.id.length > 8 ? record.id.substring(0, 8) : record.id}',
+                '${context.l10n.staffInquiryLabel} ${record.id.length > 8 ? record.id.substring(0, 8) : record.id}',
                 style: TextStyle(color: context.palette.textSecondary),
               ),
             ],
           ),
+          if (record.status == 'responded') ...[
+            const SizedBox(height: 12),
+            Text(
+              switch (inquiry.responseOrigin) {
+                'demo_auto' => context.l10n.staffOriginDemo,
+                'staff_manual' => context.l10n.staffOriginManual,
+                _ => context.l10n.staffOriginUnknown,
+              },
+              key: const Key('staff-response-origin'),
+              style: TextStyle(color: context.palette.textSecondary),
+            ),
+          ],
           const SizedBox(height: 16),
           Text(record.pharmacyName, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
           Text(
-            '약품 ${inquiry.medicineNames.length}개 · 응답 기한 ${DateFormat('MM.dd HH:mm').format(record.expiresAt.toLocal())}',
+            '${context.l10n.staffMedicineCount(inquiry.medicineNames.length)} · ${context.l10n.staffDueLabel} ${DateFormat('MM.dd HH:mm').format(record.expiresAt.toLocal())}',
             style: TextStyle(color: context.palette.textSecondary),
           ),
           const SizedBox(height: 20),
@@ -90,23 +113,14 @@ class StaffInquiryCard extends StatelessWidget {
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final status in const {
-                        'available': '확인됨',
-                        'unavailable': '확인되지 않음',
-                        'checking': '추가 확인 필요',
-                      }.entries)
-                        ChoiceChip(
-                          key: ValueKey('staff-response-${record.id}-$i-${status.key}'),
-                          label: Text(status.value),
-                          materialTapTargetSize: MaterialTapTargetSize.padded,
-                          selected: drafts[i] == status.key,
-                          onSelected: busy || inactive ? null : (_) => onSelect(i, status.key),
-                        ),
-                    ],
+                  StaffResponseChoices(
+                    inquiryId: record.id,
+                    index: i,
+                    selected: record.status == 'responded' && i < record.responses.length
+                        ? record.responses[i].status
+                        : drafts[i],
+                    disabled: busy || inactive,
+                    onSelect: (status) => onSelect(i, status),
                   ),
                 ],
               ),
@@ -114,34 +128,50 @@ class StaffInquiryCard extends StatelessWidget {
             const SizedBox(height: 12),
           ],
           Text(
-            '${drafts.length}/${inquiry.medicineNames.length}개 품목 상태 선택 · 전체 선택 후 전송',
-            style: TextStyle(color: context.palette.textSecondary, height: 1.5),
+            record.status == 'responded'
+                ? context.l10n.staffResponseReadOnly
+                : context.l10n.staffSelectedProgress(selectedCount, inquiry.medicineNames.length),
+            style: TextStyle(
+              color: complete && !inactive ? context.palette.accent : context.palette.textSecondary,
+              fontWeight: complete && !inactive ? FontWeight.w700 : FontWeight.w400,
+              height: 1.5,
+            ),
           ),
+          if (complete && !inactive) ...[
+            const SizedBox(height: 8),
+            Text(
+              context.l10n.staffReviewBeforeSend,
+              style: TextStyle(color: context.palette.textSecondary),
+            ),
+          ],
           const SizedBox(height: 16),
           if (!inactive) ...[
             if (record.status == 'queued')
               OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(textStyle: Theme.of(context).textTheme.labelLarge),
                 onPressed: busy ? null : onReceive,
                 icon: const Icon(Icons.mark_email_read_outlined),
-                label: const Text('문의 수신 확인'),
+                label: Text(context.l10n.staffReceive),
               ),
             const SizedBox(height: 10),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
                 key: ValueKey('staff-send-${record.id}'),
-                onPressed:
-                    busy ||
-                        inquiry.medicineNames.isEmpty ||
-                        drafts.length != inquiry.medicineNames.length
-                    ? null
-                    : onSend,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 56),
+                  textStyle: Theme.of(context).textTheme.labelLarge,
+                ),
+                onPressed: busy || !complete ? null : onSend,
                 icon: const Icon(Icons.send_outlined),
-                label: const Text('사용자에게 응답 보내기'),
+                label: Text(context.l10n.staffSendResponse),
               ),
             ),
           ] else
-            Text('취소되었거나 만료된 문의입니다.', style: TextStyle(color: context.palette.textSecondary)),
+            Text(
+              record.status == 'responded' ? context.l10n.staffSent : context.l10n.staffInactive,
+              style: TextStyle(color: context.palette.textSecondary),
+            ),
         ],
       ),
     );

@@ -396,14 +396,6 @@ class _HomeScreenState extends State<HomeScreen> {
                                     style: Theme.of(context).textTheme.titleLarge,
                                   ),
                                 ),
-                                const SizedBox(width: 12),
-                                Flexible(
-                                  child: Text(
-                                    context.l10n.shortcuts,
-                                    textAlign: TextAlign.end,
-                                    style: TextStyle(color: context.palette.textSecondary),
-                                  ),
-                                ),
                               ],
                             ),
                             const SizedBox(height: 14),

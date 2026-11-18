@@ -1,3 +1,5 @@
+import 'package:yakri_patient/data/repositories/saved_pharmacy_repository.dart';
+import 'package:yakri_patient/ui/core/widgets/saved_pharmacy_scope.dart';
 import 'package:yakri_patient/data/repositories/app_language_repository.dart';
 import 'package:yakri_patient/ui/core/localization/app_language_controller.dart';
 import 'package:flutter/material.dart';
@@ -77,20 +79,25 @@ Future<void> main() async {
     const SharedPreferencesAppLanguageRepository(),
   );
   runApp(
-    YakriApp(
-      languageController: languageController,
-      // Paused pending the legal review recorded in LEGAL_COMPLIANCE.md.
-      // A build flag must not reopen the symptom-to-product flow.
-      symptomSearchRepository: null,
-      authRepository: authRepository,
-      agreementRepository: agreementRepository,
-      medicineCatalogRepository: medicineCatalogRepository,
-      savedMedicineRepository: savedMedicineRepository,
-      onboardingRepository: SharedPreferencesOnboardingRepository(),
-      serviceScopeRepository: SharedPreferencesServiceScopeRepository(),
-      inquiryRepository: inquiryRepository,
-      locationRepository: locationRepository,
-      prescriptionOcrRepository: DevicePrescriptionOcrRepository(),
+    SavedPharmacyScope(
+      repository: SharedPreferencesSavedPharmacyRepository(
+        currentUserId: () => authRepository.currentUser?.id,
+      ),
+      child: YakriApp(
+        languageController: languageController,
+        // Paused pending the legal review recorded in LEGAL_COMPLIANCE.md.
+        // A build flag must not reopen the symptom-to-product flow.
+        symptomSearchRepository: null,
+        authRepository: authRepository,
+        agreementRepository: agreementRepository,
+        medicineCatalogRepository: medicineCatalogRepository,
+        savedMedicineRepository: savedMedicineRepository,
+        onboardingRepository: SharedPreferencesOnboardingRepository(),
+        serviceScopeRepository: SharedPreferencesServiceScopeRepository(),
+        inquiryRepository: inquiryRepository,
+        locationRepository: locationRepository,
+        prescriptionOcrRepository: DevicePrescriptionOcrRepository(),
+      ),
     ),
   );
 }

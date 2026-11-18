@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:yakri_patient/data/services/inventory_ocr_geometry.dart';
 
 const MethodChannel _defaultChannel = MethodChannel(
   'kr.ac.daelim.yakri/prescription_ocr',
@@ -21,5 +22,19 @@ class PrescriptionTextRecognizer {
       <String, Object?>{'path': imagePath},
     );
     return lines ?? const <String>[];
+  }
+
+  /// Inventory-only geometry path. Legacy native builds fall back to original
+  /// lines without changing prescription OCR behavior or guessing cell rows.
+  Future<List<String>> recognizeInventoryLines(String imagePath) async {
+    try {
+      final blocks = await _channel.invokeListMethod<dynamic>(
+        'recognizeInventoryBlocks',
+        <String, Object?>{'path': imagePath},
+      );
+      return groupInventoryOcrBlocks(blocks ?? const []);
+    } on MissingPluginException {
+      return recognizeLines(imagePath);
+    }
   }
 }

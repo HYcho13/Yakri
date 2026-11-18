@@ -1,3 +1,6 @@
+import 'package:yakri_patient/data/services/staff_push/staff_push_manager.dart';
+import 'package:yakri_patient/data/services/staff_push/staff_push_registry.dart';
+import 'package:yakri_patient/data/repositories/pharmacy_inventory_repository.dart';
 import 'package:yakri_patient/data/repositories/operations_repository.dart';
 import 'package:yakri_patient/data/repositories/admin_review_repository.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -44,7 +47,8 @@ class StaffPharmacy {
 }
 
 class StaffInquiry {
-  const StaffInquiry({required this.record, required this.medicineNames});
+  const StaffInquiry({required this.record, required this.medicineNames, this.responseOrigin});
+  final String? responseOrigin;
   final DemoInquiry record;
   final List<String> medicineNames;
 }
@@ -92,6 +96,10 @@ abstract interface class StaffBusinessVerifier {
   });
 }
 
+abstract interface class StaffPushProvider {
+  StaffPushManager createStaffPushManager();
+}
+
 abstract interface class StaffAccountProvider {
   StaffAccountRepository get staffAccounts;
 }
@@ -103,9 +111,15 @@ class SupabaseStaffAccountRepository
         StaffEvidenceUploader,
         StaffAdminLink,
         AdminReviewProvider,
-        OperationsProvider {
+        OperationsProvider,
+        PharmacyInventoryProvider,
+        StaffPushProvider {
   const SupabaseStaffAccountRepository(this.client);
   final SupabaseClient client;
+  @override
+  StaffPushManager createStaffPushManager() => staffPushManagerFor(client);
+  @override
+  PharmacyInventoryRepository get inventory => SupabasePharmacyInventoryRepository(client);
   @override
   AdminReviewRepository get adminReviews => SupabaseAdminReviewRepository(client);
   @override
@@ -316,6 +330,7 @@ class SupabaseStaffAccountRepository
       for (final row in rows)
         StaffInquiry(
           record: DemoInquiry.fromMap(Map<String, dynamic>.from(row as Map)),
+          responseOrigin: row['response_origin'] as String?,
           medicineNames: [
             for (final item in row['medicine_items'] as List) item['displayName'] as String,
           ],

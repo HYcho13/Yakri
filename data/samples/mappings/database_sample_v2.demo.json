@@ -1,0 +1,60 @@
+{
+  "mode": "synthetic_fixture_only",
+  "description": "공개 샘플 식별자를 격리 QA 코드로 연결. 한국 의약품 매칭 아님.",
+  "medicines": {
+    "1": {
+      "product_code": "qa-sample-v2-1",
+      "display_name": "[모의] Folic Acid 5 mg/ml (MED-73405)",
+      "unit": "개",
+      "unit_note": "원본에 실제 단위가 없어 개발용 모의 개수로 명시함. 실제 포장/낱알 단위 아님."
+    },
+    "13": {
+      "product_code": "qa-sample-v2-13",
+      "display_name": "[모의] Budesonide 500 mg (MED-87099)",
+      "unit": "개",
+      "unit_note": "원본에 실제 단위가 없어 개발용 모의 개수로 명시함. 실제 포장/낱알 단위 아님."
+    },
+    "34": {
+      "product_code": "qa-sample-v2-34",
+      "display_name": "[모의] Melatonin 100 mg (MED-35298)",
+      "unit": "개",
+      "unit_note": "원본에 실제 단위가 없어 개발용 모의 개수로 명시함. 실제 포장/낱알 단위 아님."
+    },
+    "55": {
+      "product_code": "qa-sample-v2-55",
+      "display_name": "[모의] Metoprolol 1 g (MED-84246)",
+      "unit": "개",
+      "unit_note": "원본에 실제 단위가 없어 개발용 모의 개수로 명시함. 실제 포장/낱알 단위 아님."
+    },
+    "114": {
+      "product_code": "qa-sample-v2-114",
+      "display_name": "[모의] Allopurinol 5 mg/ml (MED-17470)",
+      "unit": "개",
+      "unit_note": "원본에 실제 단위가 없어 개발용 모의 개수로 명시함. 실제 포장/낱알 단위 아님."
+    },
+    "135": {
+      "product_code": "qa-sample-v2-135",
+      "display_name": "[모의] Paracetamol 40 mg (MED-64935)",
+      "unit": "개",
+      "unit_note": "원본에 실제 단위가 없어 개발용 모의 개수로 명시함. 실제 포장/낱알 단위 아님."
+    },
+    "164": {
+      "product_code": "qa-sample-v2-164",
+      "display_name": "[모의] Ciprofloxacin 1 g (MED-42499)",
+      "unit": "개",
+      "unit_note": "원본에 실제 단위가 없어 개발용 모의 개수로 명시함. 실제 포장/낱알 단위 아님."
+    },
+    "184": {
+      "product_code": "qa-sample-v2-184",
+      "display_name": "[모의] Budesonide 1% (MED-02386)",
+      "unit": "개",
+      "unit_note": "원본에 실제 단위가 없어 개발용 모의 개수로 명시함. 실제 포장/낱알 단위 아님."
+    },
+    "186": {
+      "product_code": "qa-sample-v2-186",
+      "display_name": "[모의] Doxycycline 250 mg (MED-76279)",
+      "unit": "개",
+      "unit_note": "원본에 실제 단위가 없어 개발용 모의 개수로 명시함. 실제 포장/낱알 단위 아님."
+    }
+  }
+}

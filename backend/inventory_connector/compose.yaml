@@ -1,0 +1,27 @@
+name: yakri-inventory-demo
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: inventory_demo
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?generate local env first}
+      MYSQL_USER: inventory_reader
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?generate local env first}
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/01-inventory.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    # No host DB port; this container contains only synthetic stock.
+  inventory-connector:
+    build: .
+    depends_on:
+      mysql: {condition: service_healthy}
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      INVENTORY_CONNECTOR_KEY: ${INVENTORY_CONNECTOR_KEY:?generate local env first}
+      DEMO_PHARMACY_ID: 11111111-1111-4111-8111-111111111111
+    ports: ["127.0.0.1:8799:8799"]

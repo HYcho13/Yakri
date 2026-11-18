@@ -8,13 +8,19 @@
     "build": "tsc -b && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "ocr:assets": "node scripts/copy-inventory-ocr-assets.mjs",
+    "prebuild": "npm run ocr:assets",
+    "predev": "npm run ocr:assets"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.0",
     "@supabase/supabase-js": "2.116.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/kor": "1.0.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "tesseract.js": "7.0.0",
     "three": "^0.186.0"
   },
   "devDependencies": {

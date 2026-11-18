@@ -7,6 +7,7 @@ import 'package:yakri_patient/ui/core/theme/yakri_radius.dart';
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/data/repositories/admin_review_repository.dart';
 import 'package:yakri_patient/domain/models/project_pharmacy_claim.dart';
+import 'package:yakri_patient/domain/models/admin_review.dart';
 import 'package:yakri_patient/ui/features/admin/widgets/admin_review_card.dart';
 
 class ProjectClaimReviewSection extends StatefulWidget {
@@ -117,6 +118,46 @@ class _ProjectClaimReviewSectionState extends State<ProjectClaimReviewSection>
     }
   }
 
+  Future<void> _review(ProjectPharmacyClaim claim) async {
+    if (_busy || claim.status != 'pending' || claim.approved) return;
+    final needsRead = widget.repository is ProjectClaimProofReader;
+    if (claim.proofComplete && (!needsRead || _proof != null) && _checked.contains(claim.id)) {
+      await _approve(claim);
+      return;
+    }
+    final next = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('${claim.name} 가입 검토'),
+        content: SingleChildScrollView(
+          child: Text(
+            !claim.proofComplete
+                ? '필수 신청 자료가 누락되어 승인할 수 없어요. 미승인 사유를 작성해 검토를 완료하고, 신청자에게 자료 보완·재제출을 요청할 수 있어요.'
+                : needsRead && _proof == null
+                ? '신청자·증빙정보를 먼저 확인해 주세요. 확인 후 승인 확인란에 체크하거나 미승인 사유를 작성할 수 있어요.'
+                : '승인하려면 신청 내용 확인란에 체크해 주세요. 미승인으로 처리하려면 사유를 작성해 주세요.',
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('돌아가기')),
+          if (claim.proofComplete && needsRead && _proof == null)
+            TextButton(
+              onPressed: () => Navigator.pop(context, 'read'),
+              child: const Text('신청 자료 확인'),
+            ),
+          if (widget.repository is ProjectClaimDecisionRepository)
+            FilledButton(
+              onPressed: () => Navigator.pop(context, 'reject'),
+              child: const Text('미승인 처리'),
+            ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (next == 'read') await _readProof(claim);
+    if (next == 'reject') await _reject(claim);
+  }
+
   Future<void> _readProof(ProjectPharmacyClaim claim) async {
     final repo = widget.repository;
     if (repo is! ProjectClaimProofReader || _reading) {
@@ -145,6 +186,74 @@ class _ProjectClaimReviewSectionState extends State<ProjectClaimReviewSection>
     }
     if (mounted && gen == _generation) {
       setState(() => _reading = false);
+    }
+  }
+
+  Future<void> _reject(ProjectPharmacyClaim claim) async {
+    final repo = widget.repository;
+    if (_busy || repo is! ProjectClaimDecisionRepository || claim.status != 'pending') return;
+    var draft = '';
+    final note = await showDialog<String>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, update) => AlertDialog(
+          title: const Text('검토 완료 · 미승인'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('${claim.name} 신청자에게 수정할 항목을 안내해 주세요. 수정 후 다시 제출할 수 있어요.'),
+                const SizedBox(height: 16),
+                TextField(
+                  minLines: 3,
+                  maxLines: 5,
+                  maxLength: 500,
+                  decoration: const InputDecoration(
+                    labelText: '미승인 사유',
+                    hintText: '누락되거나 수정이 필요한 자료를 적어 주세요 (5자 이상)',
+                  ),
+                  onChanged: (value) => update(() => draft = value),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('취소')),
+            FilledButton(
+              onPressed: draft.trim().length < 5
+                  ? null
+                  : () => Navigator.pop(context, draft.trim()),
+              child: const Text('미승인 확정'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || note == null) return;
+    setState(() => _busy = true);
+    try {
+      await (repo as ProjectClaimDecisionRepository).rejectProjectClaim(
+        claim.id,
+        version: claim.version,
+        note: note,
+      );
+      if (mounted) {
+        await _load();
+        if (mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('미승인으로 검토를 완료했어요. 신청자가 수정 후 다시 제출할 수 있어요.')));
+        }
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(
+          () =>
+              _error = error is AdminReviewException ? error.message : '반려를 처리하지 못했어요. 다시 시도해 주세요.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -227,7 +336,7 @@ class _ProjectClaimReviewSectionState extends State<ProjectClaimReviewSection>
         const SizedBox(height: 20),
         Row(
           children: [
-            _metric('검토 대기', _rows.where((r) => !r.approved).length),
+            _metric('검토 대기', _rows.where((r) => !r.approved && r.status == 'pending').length),
             const SizedBox(width: 12),
             _metric('승인됨', _rows.where((r) => r.approved).length),
           ],
@@ -295,7 +404,7 @@ class _ProjectClaimReviewSectionState extends State<ProjectClaimReviewSection>
                             row.approved
                                 ? '승인됨'
                                 : row.status == 'rejected'
-                                ? '반려 · 수정 요청'
+                                ? '검토 완료 · 미승인'
                                 : '검토 대기',
                           ),
                           const Spacer(),
@@ -346,7 +455,7 @@ class _ProjectClaimReviewSectionState extends State<ProjectClaimReviewSection>
                   selected.approved
                       ? '프로젝트 승인 완료'
                       : selected.status == 'rejected'
-                      ? '반려 · 수정 요청'
+                      ? '검토 완료 · 미승인'
                       : '관리자 검토 대기',
                 ),
                 if (selected.reviewNote != null) _field('보완 요청', selected.reviewNote!),
@@ -372,7 +481,14 @@ class _ProjectClaimReviewSectionState extends State<ProjectClaimReviewSection>
                   ),
                 ),
                 const SizedBox(height: 16),
-                if (!selected.proofComplete) const Text('신청자 정보·사업자번호·면허·소속 증빙 보완이 필요해요.'),
+                if (!selected.proofComplete)
+                  const Text(
+                    '필수 자료가 없어 승인 확인란이 잠겨 있어요. 신청자 정보·사업자번호·면허·소속 증빙을 보완해야 합니다. 아래에서 반려 사유를 보내 재제출을 요청할 수 있어요.',
+                  ),
+                if (selected.status == 'rejected') ...[
+                  const Text('검토 완료 · 미승인 — 수정·재제출 대기'),
+                  if (selected.reviewNote != null) Text(selected.reviewNote!),
+                ],
                 if (selected.proofComplete && needsRead)
                   OutlinedButton.icon(
                     onPressed: _reading ? null : () => _readProof(selected),
@@ -404,7 +520,11 @@ class _ProjectClaimReviewSectionState extends State<ProjectClaimReviewSection>
                       controlAffinity: ListTileControlAffinity.leading,
                       title: const Text('신청 내용을 검토했고 프로젝트 약국으로 승인합니다'),
                       value: _checked.contains(selected.id),
-                      onChanged: _busy || !selected.proofComplete || (needsRead && _proof == null)
+                      onChanged:
+                          _busy ||
+                              selected.status == 'rejected' ||
+                              !selected.proofComplete ||
+                              (needsRead && _proof == null)
                           ? null
                           : (value) => setState(() {
                               if (value == true) {
@@ -418,16 +538,28 @@ class _ProjectClaimReviewSectionState extends State<ProjectClaimReviewSection>
                   const SizedBox(height: 12),
                   FilledButton.icon(
                     key: ValueKey('project-approve-${selected.id}'),
-                    onPressed:
-                        _busy ||
-                            selected.status == 'rejected' ||
-                            !selected.proofComplete ||
-                            !_checked.contains(selected.id)
+                    onPressed: _busy || selected.status != 'pending'
                         ? null
-                        : () => _approve(selected),
+                        : () => _review(selected),
                     icon: const Icon(Icons.check_circle_outline),
-                    label: Text(_busy ? '처리 중…' : '검토 완료 · 승인'),
+                    label: Text(
+                      _busy
+                          ? '처리 중…'
+                          : _checked.contains(selected.id)
+                          ? '검토 완료 · 승인'
+                          : '검토하기',
+                    ),
                   ),
+                  if (widget.repository is ProjectClaimDecisionRepository &&
+                      selected.status == 'pending') ...[
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      key: ValueKey('project-reject-${selected.id}'),
+                      onPressed: _busy ? null : () => _reject(selected),
+                      icon: const Icon(Icons.edit_note_outlined),
+                      label: const Text('미승인 처리 · 자료 보완 요청'),
+                    ),
+                  ],
                 ],
               ],
             ),

@@ -5,6 +5,10 @@ additional_redirect_urls = ["kr.ac.daelim.yakri://login-callback/", "https://yak
 [functions.delete-account]
 verify_jwt = false
 
+[functions.inventory-source]
+# getUser + live-session/assigned-pharmacy RPC guard; no client DB credentials.
+verify_jwt = false
+
 [functions.legal]
 verify_jwt = false
 
@@ -19,4 +23,9 @@ verify_jwt = false
 
 [functions.consent-evidence]
 # Custom getUser + live-session/profile/confirmed-email validation in handler.
+verify_jwt = false
+
+[functions.staff-push-worker]
+# Gateway JWT check disabled: handler requires a separate server-only scheduler secret,
+# no user-provided job/recipient/body, and DB worker RPCs require service_role.
 verify_jwt = false

@@ -16,32 +16,37 @@ class DelayedProfileAuth extends FakeAuthRepository {
 }
 
 void main() {
-  testWidgets('nearby entry opens location without medicine or symptom selection', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: YakriTheme.light,
-        home: HomeScreen(
-          authRepository: FakeAuthRepository(),
-          agreementRepository: FakeAgreementRepository(),
-          medicineCatalogRepository: FakeMedicineCatalogRepository(),
-          symptomSearchRepository: const UnavailableSymptomSearchRepository(),
+  testWidgets(
+    'nearby entry opens map with location actions without medicine or symptom selection',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: YakriTheme.light,
+          home: HomeScreen(
+            authRepository: FakeAuthRepository(),
+            agreementRepository: FakeAgreementRepository(),
+            medicineCatalogRepository: FakeMedicineCatalogRepository(),
+            symptomSearchRepository: const UnavailableSymptomSearchRepository(),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('통증·해열'), findsNothing);
-    expect(find.byKey(const Key('symptom-search-button')), findsNothing);
-    await tester.ensureVisible(find.byKey(const Key('nearby-pharmacies-button')));
-    await tester.tap(find.byKey(const Key('nearby-pharmacies-button')));
-    await tester.pumpAndSettle();
-    expect(find.text('위치 사용 안내'), findsOneWidget);
-    expect(find.byKey(const Key('confirm-inquiry-medicine-button')), findsNothing);
-    expect(find.text('두통'), findsNothing);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('nearby-pharmacies-button')), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('통증·해열'), findsNothing);
+      expect(find.byKey(const Key('symptom-search-button')), findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('nearby-pharmacies-button')));
+      await tester.tap(find.byKey(const Key('nearby-pharmacies-button')));
+      await tester.pumpAndSettle();
+      expect(find.text('주변 약국 찾기'), findsOneWidget);
+      expect(find.text('위치 사용 안내'), findsNothing);
+      expect(find.byKey(const Key('allow-inquiry-location-button')), findsOneWidget);
+      expect(find.byKey(const Key('confirm-inquiry-medicine-button')), findsNothing);
+      expect(find.text('두통'), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('nearby-pharmacies-button')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('delayed nickname keeps home content at the same position', (tester) async {
     final auth = DelayedProfileAuth();
@@ -87,7 +92,9 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('nearby-pharmacies-button')));
     await tester.tap(find.byKey(const Key('nearby-pharmacies-button')));
     await tester.pumpAndSettle();
-    expect(find.text('위치 사용 안내'), findsOneWidget);
+    expect(find.text('주변 약국 찾기'), findsOneWidget);
+    expect(find.text('위치 사용 안내'), findsNothing);
+    expect(find.byKey(const Key('allow-inquiry-location-button')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
