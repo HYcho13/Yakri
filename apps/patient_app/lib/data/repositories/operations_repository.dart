@@ -12,11 +12,24 @@ abstract interface class OperationsRepository {
   Future<void> createSupport(String category, String subject, String body, bool consent);
 }
 
+abstract interface class RegionalOperationsRepository {
+  Future<List<AdminOperationRegion>> regions();
+  Future<AdminOperationPage> regionalList(
+    AdminModule kind, {
+    String province = '',
+    String district = '',
+    String pharmacyId = '',
+    String status = '',
+    String search = '',
+    int offset = 0,
+  });
+}
+
 abstract interface class OperationsProvider {
   OperationsRepository get operations;
 }
 
-class SupabaseOperationsRepository implements OperationsRepository {
+class SupabaseOperationsRepository implements OperationsRepository, RegionalOperationsRepository {
   const SupabaseOperationsRepository(this.client);
   final SupabaseClient client;
   Future<dynamic> _rpc(String name, [Map<String, dynamic> params = const {}]) async {
@@ -37,6 +50,43 @@ class SupabaseOperationsRepository implements OperationsRepository {
     } catch (_) {
       throw const OperationsException('서버에 연결하지 못했어요. 다시 시도해 주세요.');
     }
+  }
+
+  @override
+  Future<List<AdminOperationRegion>> regions() async => [
+    for (final row in await _rpc('admin_operation_regions') as List)
+      AdminOperationRegion.fromMap(Map<String, dynamic>.from(row as Map)),
+  ];
+  @override
+  Future<AdminOperationPage> regionalList(
+    AdminModule kind, {
+    String province = '',
+    String district = '',
+    String pharmacyId = '',
+    String status = '',
+    String search = '',
+    int offset = 0,
+  }) async {
+    final data = Map<String, dynamic>.from(
+      await _rpc('admin_regional_operations', {
+        'module_kind': kind.name,
+        'province_filter': province,
+        'district_filter': district,
+        'pharmacy_filter': pharmacyId.isEmpty ? null : pharmacyId,
+        'status_filter': status,
+        'search_text': search.trim(),
+        'page_offset': offset,
+      }) as Map,
+    );
+    return AdminOperationPage(
+      rows: [
+        for (final row in data['rows'] as List)
+          OperationItem.fromMap(kind, Map<String, dynamic>.from(row as Map)),
+      ],
+      total: (data['total'] as num).toInt(),
+      offset: (data['offset'] as num).toInt(),
+      limit: (data['limit'] as num).toInt(),
+    );
   }
 
   @override

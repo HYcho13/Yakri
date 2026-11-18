@@ -41,12 +41,18 @@ class OperationItem {
     subtitle: kind == AdminModule.pharmacies
         ? m['address'] as String
         : kind == AdminModule.inquiries
-        ? '약품 ${m['medicine_count']}개'
+        ? '${m['province'] == null ? '' : '${m['province']} ${m['district'] ?? ''} · '}약품 ${m['medicine_count']}개'
         : kind == AdminModule.support
         ? supportCategory(m['category'] as String)
         : eventType(m['entity_type'] as String),
     status: kind == AdminModule.pharmacies
-        ? (m['is_paused'] == true ? '운영 제한' : '접수 가능')
+        ? (m['is_paused'] == true
+              ? '운영 제한'
+              : m.containsKey('is_participating') &&
+                    m['is_participating'] != true &&
+                    m['data_source'] != 'yakri_project_test'
+              ? '공공 목록 · 미참여'
+              : '운영 제한 없음')
         : m['status'] as String? ?? '기록',
     data: m,
   );
@@ -93,3 +99,33 @@ String eventType(String value) => switch (value) {
   'support' => '고객 문의',
   _ => value,
 };
+
+class AdminOperationRegion {
+  const AdminOperationRegion({
+    required this.province,
+    required this.district,
+    required this.pharmacyCount,
+    required this.participatingCount,
+    required this.waitingCount,
+  });
+  final String province, district;
+  final int pharmacyCount, participatingCount, waitingCount;
+  factory AdminOperationRegion.fromMap(Map<String, dynamic> m) => AdminOperationRegion(
+    province: m['province'] as String,
+    district: m['district'] as String,
+    pharmacyCount: (m['pharmacy_count'] as num).toInt(),
+    participatingCount: (m['participating_count'] as num).toInt(),
+    waitingCount: (m['waiting_count'] as num).toInt(),
+  );
+}
+
+class AdminOperationPage {
+  const AdminOperationPage({
+    required this.rows,
+    required this.total,
+    this.offset = 0,
+    this.limit = 50,
+  });
+  final List<OperationItem> rows;
+  final int total, offset, limit;
+}

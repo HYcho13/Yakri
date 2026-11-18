@@ -23,7 +23,7 @@ final class PrescriptionTextRecognizer: NSObject, FlutterPlugin {
   }
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-    guard call.method == "recognizeLines" else {
+    guard call.method == "recognizeLines" || call.method == "recognizeInventoryBlocks" else {
       result(FlutterMethodNotImplemented)
       return
     }
@@ -40,10 +40,10 @@ final class PrescriptionTextRecognizer: NSObject, FlutterPlugin {
       )
       return
     }
-    recognizeLines(atPath: path, result: result)
+    recognizeLines(atPath: path, inventory: call.method == "recognizeInventoryBlocks", result: result)
   }
 
-  private func recognizeLines(atPath path: String, result: @escaping FlutterResult) {
+  private func recognizeLines(atPath path: String, inventory: Bool, result: @escaping FlutterResult) {
     guard
       let image = UIImage(contentsOfFile: path),
       let cgImage = image.cgImage
@@ -66,7 +66,8 @@ final class PrescriptionTextRecognizer: NSObject, FlutterPlugin {
       // 한국어는 revision 3(iOS 16+)부터 지원한다. 처방전에 섞이는 영문 약품명을 위해
       // en-US를 함께 둔다.
       request.recognitionLanguages = ["ko-KR", "en-US"]
-      request.usesLanguageCorrection = true
+      request.usesLanguageCorrection = !inventory
+      if inventory { request.revision = VNRecognizeTextRequestRevision3 }
 
       do {
         let handler = VNImageRequestHandler(
@@ -75,10 +76,30 @@ final class PrescriptionTextRecognizer: NSObject, FlutterPlugin {
           options: [:]
         )
         try handler.perform([request])
-        let lines = (request.results ?? []).compactMap {
-          $0.topCandidates(1).first?.string
+        if inventory {
+          let observations = request.results ?? []
+          if observations.count > 2000 || observations.reduce(0, { $0 + ($1.topCandidates(1).first?.string.count ?? 0) }) > 100000 {
+            DispatchQueue.main.async {
+              result(FlutterError(code: "inventory_ocr_too_large", message: "표를 나눠 촬영해 주세요.", details: nil))
+            }
+            return
+          }
+          let blocks: [[String: Any]] = observations.compactMap { observation in
+            guard let candidate = observation.topCandidates(1).first else { return nil }
+            let box = observation.boundingBox
+            return [
+              "text": candidate.string,
+              "left": box.minX, "top": 1 - box.maxY,
+              "width": box.width, "height": box.height
+            ]
+          }
+          DispatchQueue.main.async { result(blocks) }
+        } else {
+          let lines = (request.results ?? []).compactMap {
+            $0.topCandidates(1).first?.string
+          }
+          DispatchQueue.main.async { result(lines) }
         }
-        DispatchQueue.main.async { result(lines) }
       } catch {
         DispatchQueue.main.async {
           result(

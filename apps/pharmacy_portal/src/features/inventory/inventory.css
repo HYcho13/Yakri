@@ -1,0 +1,582 @@
+.inventoryPanel {
+  display: grid;
+  gap: 24px;
+  margin-block: 24px 40px;
+  color: var(--text-primary);
+  scroll-margin-block-start: 8rem;
+}
+.inventoryPanel *,
+.inventoryPanel *::before,
+.inventoryPanel *::after {
+  box-sizing: border-box;
+  min-inline-size: 0;
+}
+.inventoryPanel h2,
+.inventoryPanel h3,
+.inventoryPanel p {
+  margin: 0;
+}
+.inventoryPanel h2 {
+  font-size: clamp(22px, 2.4vw, 30px);
+  line-height: 1.4;
+}
+.inventoryPanel h3 {
+  font-size: 18px;
+  line-height: 1.5;
+}
+.inventoryPanel p {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.inventoryHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 24px;
+}
+.inventoryHeading > div {
+  display: grid;
+  gap: 8px;
+}
+.inventoryHeading > div > p,
+.inventoryFileMeta,
+.inventoryHint,
+.inventoryFootnote {
+  color: var(--muted);
+  font-size: 14px;
+}
+.inventoryPanel label {
+  display: grid;
+  gap: 8px;
+  font-weight: var(--weight-control);
+}
+.inventoryPharmacy {
+  flex: 0 1 360px;
+  font-size: 13px;
+}
+.inventoryPanel select,
+.inventoryPanel input {
+  min-height: 46px;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text-primary);
+  padding: 10px 12px;
+  font: inherit;
+}
+.inventoryPanel button,
+.inventoryPanel a.smallButton {
+  min-height: 44px;
+  font: inherit;
+  font-weight: var(--weight-control);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.inventoryPanel .smallButton {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+}
+.inventoryPanel .primaryButton {
+  background: var(--band);
+  color: var(--on-band);
+  min-height: 46px;
+  border-radius: var(--r-sm);
+  padding: 12px 20px;
+}
+.inventoryPanel button:disabled,
+.inventoryPanel input:disabled,
+.inventoryPanel select:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+.inventoryPanel button:focus-visible,
+.inventoryPanel a:focus-visible,
+.inventoryPanel input:focus-visible,
+.inventoryPanel select:focus-visible,
+.inventoryPanel summary:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 3px;
+}
+.inventorySteps {
+  display: flex;
+  gap: 24px;
+  padding: 16px 20px;
+  margin: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.inventorySteps li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex: 1;
+  color: var(--muted);
+  font-size: 14px;
+}
+.inventorySteps li > span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+}
+.inventorySteps li[aria-current],
+.inventorySteps li[data-complete="true"] {
+  color: var(--accent-text);
+  font-weight: var(--weight-title);
+}
+.inventorySteps li[aria-current] > span {
+  background: var(--band);
+  border-color: var(--band);
+  color: var(--on-band);
+}
+.inventoryImportGrid {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  gap: 20px;
+  align-items: start;
+}
+.inventoryCard {
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 24px;
+  background: var(--surface);
+  display: grid;
+  gap: 20px;
+}
+.inventoryCard > header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.inventoryCard > header > div {
+  display: grid;
+  gap: 6px;
+}
+.inventoryCard > header p {
+  color: var(--muted);
+  font-size: 13px;
+}
+.inventorySectionNumber {
+  color: var(--accent-text);
+  font-size: 12px;
+  font-weight: var(--weight-title);
+}
+.inventoryBadge {
+  display: inline-flex;
+  margin-inline-start: auto;
+  border-radius: var(--r-pill);
+  background: var(--surface-muted);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: var(--weight-control);
+  padding: 6px 10px;
+}
+.inventoryBadge.success,
+.inventorySuccess {
+  background: var(--surface-success);
+  color: var(--accent-text);
+}
+.inventoryBadge.error,
+.inventoryError {
+  background: var(--surface-danger);
+  color: var(--danger);
+}
+.inventoryFile {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 28px 20px;
+  border: 1px dashed var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-muted);
+  text-align: center;
+}
+.inventoryFile > svg {
+  color: var(--accent-text);
+}
+.inventoryFile.hasFile {
+  border-style: solid;
+  border-color: var(--accent-text);
+  background: var(--surface-success);
+}
+.inventoryFileName {
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  line-height: 1.6;
+}
+.inventoryPanel .inventoryNativeFile {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.inventoryActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.inventoryFile > .inventoryActions {
+  justify-content: center;
+}
+.inventoryHelp {
+  font-size: 13px;
+}
+.inventoryHelp summary {
+  cursor: pointer;
+  color: var(--accent-text);
+  font-weight: var(--weight-control);
+}
+.inventoryHelp[open] > * + * {
+  margin-top: 12px;
+}
+.inventoryHelp code {
+  display: block;
+  padding: 10px;
+  border-radius: var(--r-sm);
+  background: var(--surface-muted);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.inventoryReviewEmpty,
+.inventoryStockEmpty {
+  display: grid;
+  gap: 10px;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  padding: 32px 20px;
+  min-height: 180px;
+  color: var(--muted);
+}
+.inventoryReviewEmpty strong,
+.inventoryStockEmpty strong {
+  color: var(--text-primary);
+  font-size: 16px;
+}
+.inventoryMessage {
+  border-radius: var(--r-md);
+  padding: 14px 16px;
+  line-height: 1.7;
+  display: grid;
+  gap: 8px;
+  background: var(--surface-muted);
+}
+.inventoryMessage.inventoryError {
+  background: var(--surface-danger);
+}
+.inventoryMessage.inventorySuccess {
+  background: var(--surface-success);
+}
+.inventoryValidationSummary {
+  display: grid;
+  gap: 8px;
+}
+.inventoryValidationSummary > strong {
+  font-size: 18px;
+}
+.inventoryValidationSummary > span,
+.inventoryErrorHelp {
+  font-size: 13px;
+  color: var(--muted);
+}
+.inventoryErrorList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: 240px;
+  overflow: auto;
+  display: grid;
+  gap: 8px;
+}
+.inventoryErrorList li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  border-left: 3px solid var(--danger);
+  background: var(--surface-danger);
+  color: var(--danger);
+  padding: 12px;
+  border-radius: var(--r-sm);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.inventoryPreviewRows,
+.inventoryStockList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.inventoryPreviewRows {
+  max-height: 300px;
+  overflow: auto;
+}
+.inventoryStockLine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 16px;
+  row-gap: 6px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+}
+.inventoryStockLine:last-child {
+  border-bottom: 0;
+}
+.inventoryProduct {
+  display: grid;
+  gap: 6px;
+}
+.inventoryProduct strong {
+  font-size: 15px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.inventoryProduct small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.inventoryQuantity {
+  font-size: 20px;
+  white-space: nowrap;
+  text-align: right;
+}
+.inventoryQuantity > span {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: var(--weight-body);
+}
+.inventoryTimestamp {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.inventoryTimestamp small {
+  font-size: inherit;
+}
+.inventoryStock > header {
+  justify-content: space-between;
+}
+.inventoryCount {
+  margin-inline-start: 8px;
+  color: var(--accent-text);
+  font-size: 14px;
+  font-weight: var(--weight-control);
+}
+.inventorySearch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+.inventorySearch label {
+  flex: 1 1 220px;
+  font-size: 13px;
+}
+.inventorySearch .smallButton {
+  min-height: 46px;
+}
+.inventoryPagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.inventoryPagination > div {
+  display: flex;
+  gap: 8px;
+}
+.inventoryFootnote {
+  line-height: 1.7;
+}
+@media (max-width: 850px) {
+  .inventoryHeading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .inventoryPharmacy {
+    flex-basis: auto;
+  }
+  .inventoryImportGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .inventoryPanel {
+    gap: 18px;
+  }
+  .inventoryCard {
+    padding: 18px;
+  }
+  .inventorySteps {
+    padding: 12px;
+    gap: 8px;
+  }
+  .inventorySteps li {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .inventorySteps li > span {
+    width: 24px;
+    height: 24px;
+    flex-basis: 24px;
+  }
+  .inventoryFile {
+    padding: 24px 12px;
+  }
+  .inventoryErrorList li {
+    grid-template-columns: minmax(0,1fr);
+    gap: 4px;
+  }
+  .inventoryActions > button {
+    flex: 1 1 auto;
+  }
+}
+
+.inventoryFileName {
+  font-weight: var(--weight-title);
+}
+.staffInventoryPage > .portalHeading {
+  margin-bottom: 24px;
+  scroll-margin-block-start: 8rem;
+}
+.staffInventoryPage > .portalHeading h1 {
+  font-size: clamp(28px, 3.6vw, 40px);
+  line-height: 1.4;
+  margin-block: 8px;
+}
+.staffInventoryPage > .portalHeading > p {
+  max-width: 65ch;
+  line-height: 1.7;
+}
+
+.staffInventoryPage .inventorySignOut {
+  color: var(--text-primary);
+  margin-top: 8px;
+}
+
+.staffInventoryPage .inventoryBackButton,
+.staffInventoryPage .inventorySignOut {
+  display: inline-flex;
+  width: fit-content;
+  justify-self: start;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+}
+
+.inventoryPrintedImport {
+  margin-top: 20px;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.inventoryPrintedImport summary {
+  cursor: pointer;
+  font-weight: var(--weight-control);
+  min-height: 44px;
+}
+.inventoryPrintedImport > * + * {
+  margin-top: 14px;
+}
+.inventoryImagePicker input::file-selector-button {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--r-sm);
+  color: var(--on-band);
+  background: var(--band);
+  font: inherit;
+  cursor: pointer;
+  margin-right: 10px;
+}
+.inventoryOcrDraft {
+  display: grid;
+  gap: 14px;
+}
+.inventoryOcrDraft h4 {
+  margin: 0;
+  font-size: 16px;
+}
+.inventoryOcrDraft fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 14px;
+}
+.inventoryOcrDraft legend {
+  padding: 0 6px;
+  color: var(--muted);
+}
+.inventoryOcrFields {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.inventoryOcrFields label:nth-child(2),
+.inventoryOcrFields label:last-child {
+  grid-column: 1 / -1;
+}
+.inventoryOcrVerification {
+  grid-template-columns: 24px minmax(0,1fr);
+  align-items: start;
+  line-height: 1.6;
+}
+.inventoryOcrVerification input {
+  min-height: 24px;
+  width: 24px;
+  accent-color: var(--accent-text);
+}
+.inventoryPrintedImport progress {
+  width: 100%;
+  accent-color: var(--accent-text);
+}
+@media (max-width:480px) {
+  .inventoryOcrFields {
+    grid-template-columns: minmax(0,1fr);
+  }
+}
+.inventoryOriginalPreview {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.inventoryOriginalPreview img {
+  width: 100%;
+  max-height: 280px;
+  object-fit: contain;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+.inventoryOriginalPreview figcaption {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}

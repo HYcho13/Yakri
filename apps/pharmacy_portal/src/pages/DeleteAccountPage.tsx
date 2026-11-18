@@ -1,10 +1,10 @@
 import { LocalizedContent } from "../features/localization/LocalizedContent";
 import { PasswordField } from "../components/forms/PasswordField";
-import { useState, type FormEvent } from "react";
+import { type FormEvent, useState } from "react";
 import {
   AccountDeletionError,
-  createAccountDeletionRepository,
   type AccountDeletionRepository,
+  createAccountDeletionRepository,
 } from "../features/account/accountDeletionRepository";
 
 const confirmationPhrase = "계정 삭제";
@@ -21,9 +21,9 @@ export function DeleteAccountPage({
   const [submitting, setSubmitting] = useState(false);
   const [deleted, setDeleted] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cleanupWarning, setCleanupWarning] = useState<string | null>(null);
 
-  const canSubmit =
-    repository !== null &&
+  const canSubmit = repository !== null &&
     email.trim().length > 0 &&
     password.length > 0 &&
     confirmation === confirmationPhrase &&
@@ -41,6 +41,12 @@ export function DeleteAccountPage({
       setPassword("");
       setDeleted(true);
     } catch (caught) {
+      if (caught instanceof AccountDeletionError && caught.serverDeleted) {
+        setPassword("");
+        setCleanupWarning(caught.message);
+        setDeleted(true);
+        return;
+      }
       setError(
         caught instanceof AccountDeletionError
           ? caught.message
@@ -59,6 +65,7 @@ export function DeleteAccountPage({
             <section className="deleteAccountSuccess" aria-live="polite">
               <span aria-hidden="true">✓</span>
               <h1>계정과 서버 데이터를 삭제했어요</h1>
+              {cleanupWarning && <p role="alert">{cleanupWarning}</p>}
               <p>
                 모든 기기의 로그인 세션을 해제했습니다. 삭제한 계정과 연결
                 데이터는 복구할 수 없습니다.

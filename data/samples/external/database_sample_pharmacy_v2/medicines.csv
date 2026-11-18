@@ -1,0 +1,241 @@
+id,category_id,dosage_form_id,manufacturer_id,name,packaging_type_id,price,requires_prescription,scientific_name,sku,strength
+1,10,1,8,Folic Acid,4,19.40,true,Folic Acid,MED-73405,5 mg/ml
+2,1,2,5,Metformin,1,2.02,true,Metformin,MED-87471,40 mg
+3,11,8,3,Esomeprazole,4,76.88,false,Esomeprazole,MED-47523,500 mg
+4,1,8,5,Pantoprazole,1,68.18,true,Pantoprazole,MED-86193,5 mg
+5,6,4,1,Famotidine,6,68.99,false,Famotidine,MED-55886,250 mg
+6,10,8,1,Prednisone,1,15.07,true,Prednisone,MED-88020,20 mg
+7,1,8,23,Ciprofloxacin,5,50.01,true,Ciprofloxacin,MED-79348,5 mg
+8,1,3,19,Ciprofloxacin,1,2.00,true,Ciprofloxacin,MED-10169,1%
+9,5,1,1,Diclofenac,1,38.75,true,Diclofenac,MED-22309,10 mg
+10,1,2,1,Fluoxetine,3,13.24,true,Fluoxetine,MED-95457,5 mg
+11,1,2,9,Ferrous Sulfate,6,53.26,true,Ferrous Sulfate,MED-09515,5 mg/ml
+12,1,2,12,Losartan,5,37.19,false,Losartan,MED-30080,20 mg
+13,3,1,19,Budesonide,6,71.32,true,Budesonide,MED-87099,500 mg
+14,12,1,2,Clopidogrel,5,6.01,true,Clopidogrel,MED-57301,1 g
+15,11,4,1,Azithromycin,3,21.73,true,Azithromycin,MED-81228,5 mg/ml
+16,10,3,18,Hydrochlorothiazide,3,11.99,true,Hydrochlorothiazide,MED-69033,5 mg
+17,7,2,1,Montelukast,6,4.33,false,Montelukast,MED-66325,1%
+18,12,2,26,Simvastatin,1,16.47,true,Simvastatin,MED-77132,250 mg
+19,8,1,1,Budesonide,3,31.15,false,Budesonide,MED-60573,250 mg
+20,8,1,9,Finasteride,1,13.60,false,Finasteride,MED-94554,1 g
+21,5,3,30,Allopurinol,6,87.33,true,Allopurinol,MED-55081,500 mg
+22,1,2,9,Fluoxetine,3,12.58,true,Fluoxetine,MED-73302,5 mg/ml
+23,3,6,25,Loratadine,1,5.50,false,Loratadine,MED-68906,100 mg
+24,2,1,6,Metoprolol,1,13.85,true,Metoprolol,MED-57428,40 mg
+25,1,4,9,Diclofenac,2,63.69,true,Diclofenac,MED-01524,40 mg
+26,1,2,3,Allopurinol,4,2.54,true,Allopurinol,MED-17582,5 mg/ml
+27,2,1,6,Budesonide,1,6.97,false,Budesonide,MED-13461,1 g
+28,8,1,2,Escitalopram,1,6.33,true,Escitalopram,MED-45660,1 g
+29,4,8,14,Warfarin,2,40.19,false,Warfarin,MED-31880,500 mg
+30,2,1,29,Gabapentin,1,62.71,false,Gabapentin,MED-18173,5 mg
+31,1,6,2,Insulin Glargine,3,39.86,false,Insulin Glargine,MED-66826,5 mg/ml
+32,2,3,1,Naproxen,4,2.57,false,Naproxen,MED-87373,100 mg
+33,1,4,1,Tamsulosin,1,12.76,false,Tamsulosin,MED-25217,1%
+34,1,5,3,Melatonin,1,43.83,false,Melatonin,MED-35298,100 mg
+35,1,1,3,Omeprazole,3,15.80,false,Omeprazole,MED-98379,1 g
+36,11,8,1,Gabapentin,1,5.70,true,Gabapentin,MED-88888,5 mg/ml
+37,12,8,29,Ibuprofen,5,2.00,false,Ibuprofen,MED-34276,500 mg
+38,3,7,2,Metformin,1,85.80,false,Metformin,MED-75612,40 mg
+39,9,1,17,Diclofenac,2,32.00,true,Diclofenac,MED-69589,1%
+40,4,1,26,Insulin Glargine,1,43.48,true,Insulin Glargine,MED-90450,500 mg
+41,1,7,5,Rosuvastatin,1,10.19,true,Rosuvastatin,MED-05943,10 mg
+42,1,1,7,Zinc Sulfate,3,2.66,false,Zinc Sulfate,MED-06982,40 mg
+43,9,1,2,Folic Acid,1,2.21,true,Folic Acid,MED-60729,5 mg
+44,9,1,28,Lisinopril,3,13.59,true,Lisinopril,MED-98302,250 mg
+45,3,2,5,Ciprofloxacin,2,8.73,true,Ciprofloxacin,MED-22108,500 mg
+46,7,2,23,Metoprolol,5,47.18,false,Metoprolol,MED-36116,1 g
+47,11,1,30,Levothyroxine,2,15.19,false,Levothyroxine,MED-47904,1%
+48,1,2,2,Fluticasone,1,17.22,false,Fluticasone,MED-97010,20 mg
+49,7,7,10,Budesonide,2,40.75,false,Budesonide,MED-30893,40 mg
+50,7,5,9,Loratadine,4,4.09,true,Loratadine,MED-56488,40 mg
+51,7,8,10,Simvastatin,1,90.62,false,Simvastatin,MED-13372,1%
+52,8,3,10,Simvastatin,1,8.33,true,Simvastatin,MED-61287,1%
+53,11,1,1,Insulin Glargine,6,78.56,false,Insulin Glargine,MED-55307,5 mg
+54,3,3,13,Cetirizine,3,80.82,true,Cetirizine,MED-14380,500 mg
+55,5,5,4,Metoprolol,2,34.98,true,Metoprolol,MED-84246,1 g
+56,3,2,17,Melatonin,1,4.53,true,Melatonin,MED-29892,20 mg
+57,6,1,1,Losartan,1,93.73,false,Losartan,MED-32789,10 mg
+58,6,7,10,Naproxen,5,24.81,false,Naproxen,MED-28305,40 mg
+59,1,1,9,Doxycycline,4,10.07,true,Doxycycline,MED-08954,10 mg
+60,1,4,1,Hydrochlorothiazide,2,4.69,false,Hydrochlorothiazide,MED-60031,5 mg/ml
+61,9,8,7,Omeprazole,1,4.87,false,Omeprazole,MED-20909,10 mg
+62,11,1,12,Lisinopril,1,13.92,true,Lisinopril,MED-33699,10 mg
+63,5,1,18,Finasteride,5,8.93,true,Finasteride,MED-81687,40 mg
+64,1,2,11,Lisinopril,2,5.79,true,Lisinopril,MED-08563,1%
+65,1,3,1,Esomeprazole,1,14.36,true,Esomeprazole,MED-06874,20 mg
+66,8,1,11,Metoprolol,1,78.72,false,Metoprolol,MED-64759,1%
+67,1,5,10,Allopurinol,1,2.00,false,Allopurinol,MED-48041,1%
+68,10,5,1,Metformin,3,60.47,true,Metformin,MED-98121,500 mg
+69,4,1,27,Famotidine,2,41.60,true,Famotidine,MED-32462,500 mg
+70,8,1,1,Loperamide,3,74.41,false,Loperamide,MED-12976,20 mg
+71,1,6,15,Gabapentin,1,83.94,true,Gabapentin,MED-24206,500 mg
+72,1,2,1,Lisinopril,6,2.73,true,Lisinopril,MED-08733,10 mg
+73,1,7,3,Amoxicillin,6,24.03,true,Amoxicillin,MED-79111,1%
+74,3,3,27,Warfarin,2,6.95,true,Warfarin,MED-22030,100 mg
+75,1,1,10,Prednisone,1,57.71,true,Prednisone,MED-36667,100 mg
+76,8,7,3,Paracetamol,4,5.44,false,Paracetamol,MED-82794,20 mg
+77,1,3,1,Budesonide,1,9.65,true,Budesonide,MED-24341,1%
+78,1,6,1,Loratadine,5,3.92,true,Loratadine,MED-11022,40 mg
+79,1,7,7,Lisinopril,6,2.69,true,Lisinopril,MED-17336,10 mg
+80,6,7,29,Melatonin,1,58.03,true,Melatonin,MED-03840,5 mg/ml
+81,1,1,9,Losartan,3,7.63,false,Losartan,MED-72241,40 mg
+82,4,3,5,Montelukast,2,2.01,true,Montelukast,MED-55283,250 mg
+83,12,1,17,Naproxen,1,52.29,true,Naproxen,MED-93814,5 mg
+84,1,4,17,Metoprolol,5,26.60,true,Metoprolol,MED-75298,250 mg
+85,2,7,11,Hydrocortisone,6,54.86,false,Hydrocortisone,MED-05488,5 mg
+86,5,2,4,Azithromycin,5,21.77,false,Azithromycin,MED-51293,1 g
+87,9,3,2,Fluticasone,3,33.59,false,Fluticasone,MED-96516,40 mg
+88,11,4,1,Clopidogrel,1,24.78,true,Clopidogrel,MED-17587,1%
+89,11,1,29,Finasteride,1,7.81,false,Finasteride,MED-06054,5 mg/ml
+90,11,1,16,Amlodipine,1,77.65,true,Amlodipine,MED-79694,100 mg
+91,4,6,1,Sertraline,1,3.61,true,Sertraline,MED-68228,100 mg
+92,2,8,9,Azithromycin,1,19.59,false,Azithromycin,MED-55538,20 mg
+93,2,8,22,Metformin,1,18.22,true,Metformin,MED-25510,500 mg
+94,2,7,5,Diclofenac,6,51.49,true,Diclofenac,MED-41769,100 mg
+95,11,1,4,Levothyroxine,3,76.01,false,Levothyroxine,MED-20869,5 mg/ml
+96,1,2,2,Loperamide,2,33.25,true,Loperamide,MED-97177,10 mg
+97,10,3,1,Montelukast,3,72.82,true,Montelukast,MED-71069,1 g
+98,11,2,22,Melatonin,1,83.26,false,Melatonin,MED-01033,250 mg
+99,4,1,4,Ondansetron,2,45.28,true,Ondansetron,MED-26693,250 mg
+100,4,7,20,Loperamide,3,84.33,true,Loperamide,MED-25109,1 g
+101,6,6,18,Montelukast,1,17.24,true,Montelukast,MED-21095,5 mg
+102,12,3,2,Ibuprofen,6,22.34,false,Ibuprofen,MED-01615,250 mg
+103,6,8,9,Amlodipine,1,56.36,true,Amlodipine,MED-93064,500 mg
+104,6,1,21,Ferrous Sulfate,2,88.60,false,Ferrous Sulfate,MED-23505,5 mg/ml
+105,6,1,1,Melatonin,1,71.16,false,Melatonin,MED-53327,10 mg
+106,2,4,25,Tamsulosin,1,87.19,true,Tamsulosin,MED-87832,40 mg
+107,7,1,25,Bupropion,5,3.43,true,Bupropion,MED-62449,1 g
+108,4,1,20,Doxycycline,4,34.21,false,Doxycycline,MED-66834,1%
+109,1,1,7,Warfarin,1,58.35,true,Warfarin,MED-96432,250 mg
+110,1,1,8,Losartan,1,2.05,false,Losartan,MED-86095,100 mg
+111,9,1,3,Amoxicillin,6,5.12,true,Amoxicillin,MED-01141,20 mg
+112,10,1,4,Furosemide,1,18.47,false,Furosemide,MED-90988,5 mg/ml
+113,6,2,2,Doxycycline,1,9.26,true,Doxycycline,MED-38558,100 mg
+114,3,2,5,Allopurinol,1,94.80,true,Allopurinol,MED-17470,5 mg/ml
+115,4,1,1,Lisinopril,1,35.34,true,Lisinopril,MED-65819,10 mg
+116,5,8,10,Famotidine,4,35.89,true,Famotidine,MED-17455,20 mg
+117,5,7,9,Naproxen,1,71.81,false,Naproxen,MED-78282,500 mg
+118,6,1,29,Loperamide,3,69.23,true,Loperamide,MED-73950,5 mg
+119,7,6,12,Levothyroxine,1,39.10,true,Levothyroxine,MED-82846,1 g
+120,7,3,6,Cholecalciferol,4,17.92,true,Cholecalciferol,MED-33478,1%
+121,7,2,15,Clotrimazole,1,8.04,false,Clotrimazole,MED-57358,500 mg
+122,3,1,1,Fluticasone,2,65.65,true,Fluticasone,MED-99170,250 mg
+123,5,1,1,Clopidogrel,1,23.82,true,Clopidogrel,MED-37321,1 g
+124,1,2,12,Fluoxetine,4,3.93,false,Fluoxetine,MED-90965,5 mg/ml
+125,6,6,16,Ibuprofen,1,16.15,true,Ibuprofen,MED-42948,100 mg
+126,1,3,3,Metformin,6,84.91,true,Metformin,MED-90565,5 mg
+127,4,1,12,Naproxen,4,2.02,false,Naproxen,MED-87359,10 mg
+128,6,1,24,Clotrimazole,1,2.42,false,Clotrimazole,MED-25599,40 mg
+129,9,7,6,Metoprolol,3,33.60,false,Metoprolol,MED-77572,10 mg
+130,2,8,22,Insulin Glargine,1,19.53,true,Insulin Glargine,MED-67118,500 mg
+131,6,4,15,Atorvastatin,3,68.95,true,Atorvastatin,MED-48792,5 mg
+132,6,1,16,Insulin Glargine,5,78.27,true,Insulin Glargine,MED-81896,1 g
+133,4,5,21,Cetirizine,6,32.06,true,Cetirizine,MED-04096,1 g
+134,7,6,29,Losartan,3,42.81,true,Losartan,MED-69268,1%
+135,4,8,14,Paracetamol,3,19.31,true,Paracetamol,MED-64935,40 mg
+136,1,2,10,Azithromycin,1,5.41,false,Azithromycin,MED-44341,1 g
+137,5,1,24,Ibuprofen,3,44.93,true,Ibuprofen,MED-06041,1%
+138,6,3,1,Ferrous Sulfate,1,43.51,true,Ferrous Sulfate,MED-16619,500 mg
+139,12,1,1,Ondansetron,6,91.77,true,Ondansetron,MED-51514,250 mg
+140,1,1,16,Budesonide,2,68.32,false,Budesonide,MED-69497,40 mg
+141,7,1,5,Warfarin,1,79.33,false,Warfarin,MED-04424,20 mg
+142,1,4,15,Simvastatin,1,19.90,true,Simvastatin,MED-71111,500 mg
+143,1,4,23,Rosuvastatin,1,53.56,true,Rosuvastatin,MED-71214,500 mg
+144,7,4,27,Hydrochlorothiazide,2,58.59,true,Hydrochlorothiazide,MED-05676,5 mg
+145,4,5,2,Lisinopril,1,28.59,false,Lisinopril,MED-34920,5 mg/ml
+146,4,6,1,Cholecalciferol,2,55.31,true,Cholecalciferol,MED-51887,1%
+147,1,1,30,Amoxicillin,1,67.11,true,Amoxicillin,MED-11708,5 mg
+148,1,5,27,Losartan,2,5.82,true,Losartan,MED-78161,250 mg
+149,9,6,13,Ciprofloxacin,1,74.44,true,Ciprofloxacin,MED-76892,100 mg
+150,1,8,3,Zinc Sulfate,1,71.35,true,Zinc Sulfate,MED-78824,1%
+151,4,6,7,Esomeprazole,3,58.40,false,Esomeprazole,MED-43561,5 mg
+152,10,7,21,Ferrous Sulfate,6,54.95,true,Ferrous Sulfate,MED-00083,40 mg
+153,6,2,15,Metoprolol,2,8.73,true,Metoprolol,MED-31816,5 mg/ml
+154,1,2,2,Clotrimazole,2,15.84,false,Clotrimazole,MED-46228,5 mg
+155,8,8,6,Melatonin,3,8.64,true,Melatonin,MED-80850,20 mg
+156,1,2,9,Fluoxetine,3,42.35,true,Fluoxetine,MED-50799,20 mg
+157,12,5,6,Naproxen,3,42.82,false,Naproxen,MED-98549,5 mg/ml
+158,10,5,1,Melatonin,1,85.05,true,Melatonin,MED-65578,1 g
+159,4,4,24,Clopidogrel,2,72.72,true,Clopidogrel,MED-72742,20 mg
+160,11,4,17,Esomeprazole,5,58.95,false,Esomeprazole,MED-01958,40 mg
+161,2,7,18,Amoxicillin,1,82.81,true,Amoxicillin,MED-44316,10 mg
+162,1,6,1,Loratadine,1,20.75,false,Loratadine,MED-02952,5 mg/ml
+163,1,2,2,Diclofenac,4,21.64,false,Diclofenac,MED-14886,40 mg
+164,1,3,1,Ciprofloxacin,4,12.24,false,Ciprofloxacin,MED-42499,1 g
+165,4,1,8,Bupropion,4,44.47,true,Bupropion,MED-76781,40 mg
+166,1,1,22,Loratadine,2,5.20,true,Loratadine,MED-48027,10 mg
+167,10,1,3,Fluticasone,1,31.13,true,Fluticasone,MED-86546,1%
+168,4,6,1,Furosemide,6,2.92,true,Furosemide,MED-09848,250 mg
+169,7,8,7,Budesonide,1,28.52,true,Budesonide,MED-23442,20 mg
+170,1,1,5,Levothyroxine,2,4.50,false,Levothyroxine,MED-67865,1 g
+171,1,3,6,Insulin Glargine,2,94.73,false,Insulin Glargine,MED-83519,10 mg
+172,10,1,11,Allopurinol,1,84.58,false,Allopurinol,MED-62327,100 mg
+173,1,1,24,Gabapentin,1,42.85,true,Gabapentin,MED-17409,250 mg
+174,2,1,11,Montelukast,1,3.98,false,Montelukast,MED-99071,10 mg
+175,9,4,21,Naproxen,2,37.21,false,Naproxen,MED-89477,20 mg
+176,1,5,7,Fluoxetine,1,47.39,true,Fluoxetine,MED-30410,10 mg
+177,3,1,3,Pantoprazole,5,25.39,true,Pantoprazole,MED-57948,5 mg/ml
+178,11,5,30,Finasteride,6,9.69,true,Finasteride,MED-62806,5 mg
+179,2,3,2,Lisinopril,3,22.25,false,Lisinopril,MED-26920,5 mg/ml
+180,8,7,26,Folic Acid,1,27.26,true,Folic Acid,MED-72703,1%
+181,1,4,4,Bupropion,3,4.27,false,Bupropion,MED-81990,250 mg
+182,12,2,6,Escitalopram,1,2.01,true,Escitalopram,MED-44825,5 mg/ml
+183,8,1,2,Prednisone,2,25.29,false,Prednisone,MED-66116,5 mg/ml
+184,4,7,1,Budesonide,3,2.63,true,Budesonide,MED-02386,1%
+185,1,1,8,Atorvastatin,1,2.04,true,Atorvastatin,MED-13173,5 mg/ml
+186,6,4,15,Doxycycline,4,2.81,true,Doxycycline,MED-76279,250 mg
+187,11,2,1,Folic Acid,2,83.65,true,Folic Acid,MED-74824,10 mg
+188,4,1,7,Tamsulosin,4,22.24,false,Tamsulosin,MED-10048,10 mg
+189,8,1,20,Clopidogrel,5,51.87,false,Clopidogrel,MED-50671,1%
+190,7,1,16,Atorvastatin,1,19.34,true,Atorvastatin,MED-97800,40 mg
+191,1,1,29,Pantoprazole,1,4.57,true,Pantoprazole,MED-24365,500 mg
+192,8,6,4,Hydrochlorothiazide,2,68.94,true,Hydrochlorothiazide,MED-82967,20 mg
+193,12,2,2,Tamsulosin,3,28.78,true,Tamsulosin,MED-02604,5 mg/ml
+194,4,4,1,Gabapentin,1,2.56,false,Gabapentin,MED-89398,500 mg
+195,7,1,20,Esomeprazole,1,47.52,true,Esomeprazole,MED-76967,1 g
+196,1,3,1,Sertraline,6,2.05,false,Sertraline,MED-91458,5 mg
+197,1,1,14,Cetirizine,2,5.49,true,Cetirizine,MED-68145,1%
+198,4,4,23,Melatonin,1,22.91,true,Melatonin,MED-52703,1 g
+199,4,1,10,Sertraline,1,22.06,false,Sertraline,MED-07077,1%
+200,1,4,3,Ondansetron,3,28.25,true,Ondansetron,MED-85606,1%
+201,8,2,1,Hydrocortisone,1,12.46,true,Hydrocortisone,MED-86572,10 mg
+202,1,6,20,Metformin,1,8.18,true,Metformin,MED-38464,40 mg
+203,12,2,23,Folic Acid,1,55.02,true,Folic Acid,MED-35490,500 mg
+204,11,2,16,Tamsulosin,1,38.77,true,Tamsulosin,MED-79647,1%
+205,1,1,14,Allopurinol,1,5.55,false,Allopurinol,MED-63913,20 mg
+206,4,4,5,Loperamide,3,26.73,true,Loperamide,MED-17827,500 mg
+207,4,3,6,Fluticasone,1,70.79,false,Fluticasone,MED-35929,1%
+208,1,2,10,Loratadine,3,72.21,false,Loratadine,MED-72701,100 mg
+209,12,6,1,Rosuvastatin,1,57.23,true,Rosuvastatin,MED-75131,1%
+210,7,6,18,Melatonin,3,67.48,true,Melatonin,MED-72526,100 mg
+211,2,1,24,Salbutamol,4,22.68,false,Salbutamol,MED-05164,40 mg
+212,2,3,28,Ibuprofen,1,33.13,false,Ibuprofen,MED-59679,100 mg
+213,5,1,22,Simvastatin,2,13.42,true,Simvastatin,MED-34910,10 mg
+214,1,1,8,Esomeprazole,1,34.40,true,Esomeprazole,MED-50750,250 mg
+215,12,1,2,Allopurinol,1,65.24,false,Allopurinol,MED-67426,100 mg
+216,7,2,1,Losartan,1,2.78,true,Losartan,MED-96533,500 mg
+217,12,1,14,Escitalopram,3,2.33,true,Escitalopram,MED-18775,5 mg/ml
+218,6,1,13,Ferrous Sulfate,6,90.17,false,Ferrous Sulfate,MED-34755,1 g
+219,11,6,5,Doxycycline,1,6.86,true,Doxycycline,MED-61425,500 mg
+220,7,4,4,Esomeprazole,2,76.97,true,Esomeprazole,MED-14513,40 mg
+221,1,3,1,Rosuvastatin,4,17.49,false,Rosuvastatin,MED-42096,10 mg
+222,1,6,1,Salbutamol,1,37.08,false,Salbutamol,MED-60951,10 mg
+223,11,7,1,Loperamide,1,3.67,false,Loperamide,MED-79266,5 mg
+224,4,1,16,Allopurinol,5,34.70,true,Allopurinol,MED-67995,250 mg
+225,1,1,2,Levothyroxine,2,63.26,true,Levothyroxine,MED-76561,40 mg
+226,1,3,9,Metformin,4,51.22,false,Metformin,MED-27626,250 mg
+227,1,2,11,Azithromycin,1,48.93,false,Azithromycin,MED-22447,40 mg
+228,1,4,27,Ferrous Sulfate,6,2.23,true,Ferrous Sulfate,MED-30250,5 mg
+229,1,2,10,Simvastatin,3,19.43,true,Simvastatin,MED-78568,20 mg
+230,3,8,8,Lisinopril,1,7.15,false,Lisinopril,MED-11368,250 mg
+231,1,6,14,Atorvastatin,3,87.11,true,Atorvastatin,MED-77927,100 mg
+232,12,3,9,Diclofenac,2,71.07,false,Diclofenac,MED-92345,1%
+233,4,2,1,Pantoprazole,2,51.04,true,Pantoprazole,MED-49934,10 mg
+234,1,4,3,Gabapentin,1,57.18,true,Gabapentin,MED-75166,250 mg
+235,8,2,7,Bupropion,4,15.13,true,Bupropion,MED-39147,40 mg
+236,7,1,1,Fluoxetine,1,28.58,true,Fluoxetine,MED-89237,500 mg
+237,1,8,2,Losartan,4,12.98,true,Losartan,MED-24669,10 mg
+238,10,1,3,Montelukast,1,7.75,true,Montelukast,MED-58874,500 mg
+239,10,1,2,Pantoprazole,2,29.56,true,Pantoprazole,MED-57868,500 mg
+240,1,2,2,Ferrous Sulfate,6,5.67,true,Ferrous Sulfate,MED-80557,1%

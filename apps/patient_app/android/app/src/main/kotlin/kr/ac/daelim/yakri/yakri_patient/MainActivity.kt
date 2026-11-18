@@ -21,7 +21,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
-                if (call.method != "recognizeLines") {
+                if (call.method != "recognizeLines" && call.method != "recognizeInventoryBlocks") {
                     result.notImplemented()
                     return@setMethodCallHandler
                 }
@@ -30,11 +30,11 @@ class MainActivity : FlutterActivity() {
                     result.error("missing_path", "인식할 이미지 경로가 필요합니다.", null)
                     return@setMethodCallHandler
                 }
-                recognizeLines(path, result)
+                recognizeLines(path, call.method == "recognizeInventoryBlocks", result)
             }
     }
 
-    private fun recognizeLines(path: String, result: MethodChannel.Result) {
+    private fun recognizeLines(path: String, inventory: Boolean, result: MethodChannel.Result) {
         val file = File(path)
         if (!file.exists()) {
             result.error("unreadable_image", "이미지를 열지 못했습니다.", null)
@@ -51,11 +51,35 @@ class MainActivity : FlutterActivity() {
         val recognizer = TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build())
         recognizer.process(image)
             .addOnSuccessListener { recognized ->
-                val lines = recognized.textBlocks.flatMap { block ->
-                    block.lines.map { line -> line.text }
+                if (inventory) {
+                    val width = if (image.rotationDegrees % 180 == 0) image.width else image.height
+                    val height = if (image.rotationDegrees % 180 == 0) image.height else image.width
+                    val rawLines = recognized.textBlocks.flatMap { block -> block.lines }
+                    if (rawLines.size > 2000 || rawLines.sumOf { it.text.length } > 100000) {
+                        recognizer.close()
+                        result.error("inventory_ocr_too_large", "표를 나눠 촬영해 주세요.", null)
+                        return@addOnSuccessListener
+                    }
+                    val blocks = rawLines.mapNotNull { line ->
+                        val box = line.boundingBox ?: return@mapNotNull null
+                        if (width <= 0 || height <= 0) return@mapNotNull null
+                        mapOf(
+                            "text" to line.text,
+                            "left" to box.left.toDouble() / width,
+                            "top" to box.top.toDouble() / height,
+                            "width" to box.width().toDouble() / width,
+                            "height" to box.height().toDouble() / height
+                        )
+                    }
+                    recognizer.close()
+                    result.success(blocks)
+                } else {
+                    val lines = recognized.textBlocks.flatMap { block ->
+                        block.lines.map { line -> line.text }
+                    }
+                    recognizer.close()
+                    result.success(lines)
                 }
-                recognizer.close()
-                result.success(lines)
             }
             .addOnFailureListener { error ->
                 recognizer.close()

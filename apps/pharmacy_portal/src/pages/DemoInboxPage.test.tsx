@@ -10,8 +10,8 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DemoInboxPage } from "./DemoInboxPage";
 import type {
-  DemoRepository,
   DemoInquiry,
+  DemoRepository,
 } from "../features/demo/demoRepository";
 afterEach(cleanup);
 class FakeDemo implements DemoRepository {
@@ -78,7 +78,7 @@ describe("Owner inquiry status", () => {
             name: "내 문의 로그인",
           }) as HTMLButtonElement
         ).disabled,
-      ).toBe(false),
+      ).toBe(false)
     );
     fireEvent.change(screen.getByLabelText("이메일"), {
       target: { value: "test@example.test" },
@@ -136,7 +136,7 @@ it("Cancels queued inquiries once, refreshes the owner state and hides cancellat
   expect(screen.queryByText("문의 취소")).toBeNull();
   fake.rows[0].status = "received";
   fireEvent.click(screen.getByText("내 문의 새로고침"));
-  await screen.findByText("수신 확인 완료 · 응답 대기");
+  await screen.findByText("미응답");
   expect(screen.queryByText("문의 취소")).toBeNull();
 });
 it("Refreshes a staff-receipt race without falsely reporting cancellation", async () => {
@@ -147,7 +147,7 @@ it("Refreshes a staff-receipt race without falsely reporting cancellation", asyn
   };
   render(<DemoInboxPage repository={fake} />);
   fireEvent.click(await screen.findByText("문의 취소"));
-  await screen.findByText("수신 확인 완료 · 응답 대기");
+  await screen.findByText("미응답");
   await screen.findByText("담당자 수신으로 취소하지 못했어요.");
   expect(screen.queryByText("취소된 문의")).toBeNull();
 });
@@ -162,4 +162,38 @@ it("Displays the response expiry alongside its response time", async () => {
   render(<DemoInboxPage repository={fake} />);
   expect(await screen.findByText(/응답 유효 시각:/)).toBeTruthy();
   expect(screen.queryByText("문의 취소")).toBeNull();
+});
+
+it("완전한 품목별 응답은 약품명을 반복하지 않고 문의 번호는 펼쳐 볼 수 있다", async () => {
+  const fake = new FakeDemo();
+  fake.rows[0] = {
+    ...fake.rows[0],
+    status: "responded",
+    response_expires_at: "2099-10-06T00:00:00Z",
+    response_items: [{ displayName: "시연 약품", status: "available" }],
+  };
+  render(<DemoInboxPage repository={fake} />);
+  await screen.findByText("시연 약국");
+  expect(screen.getAllByText(/시연 약품/)).toHaveLength(1);
+  expect(screen.getByText("응답 도착")).toBeTruthy();
+  const summary = screen.getByText("문의 번호 확인");
+  const details = summary.closest("details")!;
+  expect(details.open).toBe(false);
+  fireEvent.click(summary);
+  expect(details.open).toBe(true);
+  expect(screen.getByText("문의 번호: one")).toBeTruthy();
+});
+
+it("부분 응답에서는 빠진 약품명도 문의 목록에 유지한다", async () => {
+  const fake = new FakeDemo();
+  fake.rows[0] = {
+    ...fake.rows[0],
+    status: "responded",
+    medicine_items: [{ displayName: "첫 품목" }, { displayName: "둘째 품목" }],
+    response_expires_at: "2099-10-06T00:00:00Z",
+    response_items: [{ displayName: "첫 품목", status: "available" }],
+  };
+  render(<DemoInboxPage repository={fake} />);
+  expect(await screen.findByText("둘째 품목")).toBeTruthy();
+  expect(screen.getByText("첫 품목 · 원처방약 보유 응답")).toBeTruthy();
 });

@@ -11,9 +11,13 @@ const steps = [
   [
     "02",
     "주변 약국 문의",
-    "선택한 범위의 실제 참여 약국에 같은 내용을 전달합니다.",
+    "선택한 약국에 문의를 보냅니다. 시연 환경에서는 모의 응답이 제공될 수 있습니다.",
   ],
-  ["03", "약국 직접 응답", "약사가 조제 상담 가능 여부를 확인해 응답합니다."],
+  [
+    "03",
+    "응답 확인",
+    "담당자의 수동 응답과 시연용 자동 응답을 구분해 보여줍니다.",
+  ],
   [
     "04",
     "사용자가 선택",
@@ -29,7 +33,7 @@ const principles = [
   ],
   [
     "약국 응답",
-    "약국이 직접 답한 내용과 응답 시각·유효시간을 함께 표시합니다.",
+    "응답 출처와 응답 시각·유효시간을 함께 표시합니다.",
   ],
   ["선택의 기준", "유료 우선 노출 없이 사용자가 직접 방문할 곳을 고릅니다."],
 ];
@@ -132,7 +136,7 @@ export function IntroPage() {
                 <br />
                 방문할 곳은 사용자가 직접 선택합니다.
               </p>
-              <a className="introHeroCta" href="#/web">
+              <a className="introHeroCta" href="#/web?view=patient">
                 웹에서 체험하기 <span aria-hidden="true">↗</span>
               </a>
             </div>
@@ -216,7 +220,7 @@ export function IntroPage() {
               ))}
             </ol>
             <div className="introProcessAction">
-              <a href="#/web">
+              <a href="#/web?view=patient">
                 웹에서 흐름 체험하기 <span aria-hidden="true">↗</span>
               </a>
             </div>
@@ -271,7 +275,7 @@ export function IntroPage() {
               </em>
             </h2>
             <div className="introFinalLinks">
-              <a className="introRevealItem" href="#/web">
+              <a className="introRevealItem" href="#/web?view=patient">
                 환자용 웹 <span aria-hidden="true">↗</span>
               </a>
               <a className="introRevealItem" href="#/pharmacy">
@@ -318,13 +322,13 @@ function AnimatedTitleWord({ text, start }: { text: string; start: number }) {
         <>
           {Array.from(text).map((character, index) => (
             <span
-              className={`introTitleChar${character === "." ? " introTitlePunctuation" : ""}`}
+              className={`introTitleChar${
+                character === "." ? " introTitlePunctuation" : ""
+              }`}
               key={index}
-              style={
-                {
-                  "--char-delay": `${120 + (start + index) * 44}ms`,
-                } as CSSProperties
-              }
+              style={{
+                "--char-delay": `${120 + (start + index) * 44}ms`,
+              } as CSSProperties}
             >
               {character}
             </span>
@@ -334,4 +338,4 @@ function AnimatedTitleWord({ text, start }: { text: string; start: number }) {
     </LocalizedContent>
   );
 }
-import { useEffect, useRef, type CSSProperties } from "react";
+import { type CSSProperties, useEffect, useRef } from "react";

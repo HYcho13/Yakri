@@ -1,0 +1,49 @@
+.staffWorkspacePage {
+  align-content: start;
+  grid-auto-rows: max-content;
+}
+.staffWorkspaceBoot {
+  min-block-size: 70vh;
+}
+.staffWorkspaceSkeleton {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+  min-block-size: 360px;
+}
+.staffWorkspaceSkeleton > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.staffSkeletonContent {
+  display: grid;
+  gap: 16px;
+}
+.staffSkeletonBar,
+.staffSkeletonField {
+  background: var(--surface-muted);
+  border-radius: var(--r-sm);
+}
+.staffSkeletonBar {
+  block-size: 16px;
+}
+.staffSkeletonWide {
+  inline-size: min(100%, 520px);
+}
+.staffSkeletonLabel {
+  inline-size: min(45%, 220px);
+}
+.staffSkeletonField {
+  block-size: 48px;
+}
+.staffSkeletonItem {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+  padding: 24px;
+  min-block-size: 160px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}

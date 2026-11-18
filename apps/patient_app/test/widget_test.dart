@@ -6,6 +6,7 @@ import 'package:yakri_patient/domain/models/medicine_catalog_item.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_theme.dart';
 import 'package:yakri_patient/ui/features/auth/views/auth_screen.dart';
 import 'package:yakri_patient/ui/features/search/views/inquiry_screen.dart';
+import 'package:yakri_patient/ui/features/search/views/inquiry_setup_screen.dart';
 import 'package:yakri_patient/ui/features/splash/views/splash_screen.dart';
 
 import 'support/fakes.dart';
@@ -180,10 +181,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('start-inquiry-button')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('confirm-inquiry-medicine-button')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('allow-inquiry-location-button')));
-      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('inquiry-radius-stage')), findsOneWidget);
+      expect(find.byKey(const Key('confirm-inquiry-medicine-button')), findsNothing);
       final sendButton = find.byKey(const Key('send-inquiry-button'));
       await tester.ensureVisible(sendButton);
       await tester.tap(sendButton);
@@ -626,12 +625,11 @@ void main() {
 }
 
 Future<void> _advanceInquirySetup(WidgetTester tester) async {
-  expect(find.byKey(const Key('confirm-inquiry-medicine-button')), findsOneWidget);
-  await tester.tap(find.byKey(const Key('confirm-inquiry-medicine-button')));
-  await tester.pumpAndSettle();
-
-  expect(find.byKey(const Key('allow-inquiry-location-button')), findsOneWidget);
-  await tester.tap(find.byKey(const Key('allow-inquiry-location-button')));
+  expect(find.byKey(const Key('inquiry-radius-stage')), findsOneWidget);
+  expect(find.byKey(const Key('confirm-inquiry-medicine-button')), findsNothing);
+  expect(find.text('위치 사용 안내'), findsNothing);
+  final setup = tester.widget<InquirySetupScreen>(find.byType(InquirySetupScreen));
+  expect(setup.medicineItems!.every((item) => item.productCode?.isNotEmpty == true), isTrue);
   await tester.pumpAndSettle();
 
   final sendButton = find.byKey(const Key('send-inquiry-button'));

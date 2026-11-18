@@ -1,0 +1,12 @@
+{
+  "url": "https://www.inventorily.net/pharmacy-inventory-template",
+  "retrieved_on": "2026-11-17",
+  "html_sha256": "ae818f0e3f46ca18a39be80d386d7b9488fcd87a216ad5dd20f6e733efdf2ad1",
+  "kind": "Public sample table re-rendered locally for print OCR, not original vendor export",
+  "missing_fields": [
+    "unit",
+    "as_of",
+    "Korean catalog product_code"
+  ],
+  "not_actual_stock": true
+}

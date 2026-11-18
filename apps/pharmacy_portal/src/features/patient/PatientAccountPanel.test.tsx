@@ -162,7 +162,9 @@ it("재발송 실패를 성공으로 표시하지 않고 다시 시도할 수 �
   ).toHaveProperty("disabled", false);
 });
 
-function roleRepository(role: "admin" | "user"): PatientAccountRepository {
+function roleRepository(
+  role: "admin" | "pharmacist" | "user",
+): PatientAccountRepository {
   const user = { id: "role-user", email: "role@example.test" };
   return {
     currentUser: async () => user,
@@ -268,4 +270,17 @@ it("Login/logout replaces account content immediately and never restores the pre
   expect(password.value).toBe("");
   expect(password.type).toBe("password");
   expect(screen.queryByText("motion@example.test")).toBeNull();
+});
+
+it("명시적으로 웹 검색을 선택한 담당자는 역할 홈으로 튕기지 않는다", async () => {
+  const access = vi.fn();
+  history.replaceState(null, "", "#/web?view=patient");
+  render(
+    <PatientAccountPanel
+      repository={roleRepository("pharmacist")}
+      onSearchAccessChange={access}
+    />,
+  );
+  await waitFor(() => expect(access).toHaveBeenCalledWith("role-user"));
+  expect(location.hash).toBe("#/web?view=patient");
 });

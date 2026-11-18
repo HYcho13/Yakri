@@ -1,11 +1,21 @@
+import "./staff-workspace-page.css";
+import {
+  StaffWorkspaceHeading,
+  StaffWorkspaceLoading,
+} from "../components/StaffWorkspaceLoading";
+import { InventoryPanel } from "../features/inventory/InventoryPanel";
+import {
+  createInventoryRepository,
+  type InventoryRepository,
+} from "../features/inventory/inventoryRepository";
 import { LocalizedContent } from "../features/localization/LocalizedContent";
 import { StaffEnrollmentPanel } from "../features/pharmacy/StaffEnrollmentPanel";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   createStaffWorkspaceRepository,
-  StaffWorkspaceAccessError,
   type ResponseStatus,
   type StaffPharmacy,
+  StaffWorkspaceAccessError,
   type StaffWorkspaceRepository,
 } from "../features/pharmacy/staffWorkspaceRepository";
 import type { DemoInquiry } from "../features/demo/demoRepository";
@@ -13,10 +23,12 @@ export function StaffWorkspacePage({
   repository,
   initialMode = "login",
   onAccessChange,
+  inventoryRepository,
 }: {
   repository?: StaffWorkspaceRepository;
   initialMode?: "login" | "signup";
   onAccessChange?: (allowed: boolean) => void;
+  inventoryRepository?: InventoryRepository;
 }) {
   const repo = useMemo(
     () => repository ?? createStaffWorkspaceRepository(),
@@ -39,8 +51,51 @@ export function StaffWorkspacePage({
     fetching = useRef(false),
     generation = useRef(0),
     access = useRef(false),
-    accountEmail = useRef<string | null>(null),
+    accountEmail = useRef<string | null | undefined>(undefined),
     acting = useRef(false);
+  const sessionRequest = useRef(0);
+  const headingRef = useRef<HTMLElement>(null);
+  const [showInventory, setShowInventory] = useState(false);
+  const [inventoryAllowed, setInventoryAllowed] = useState(false);
+  const inventoryRepo = useMemo(
+    () =>
+      inventoryRepository ?? (repository ? null : createInventoryRepository()),
+    [inventoryRepository, repository],
+  );
+  useEffect(() => {
+    let active = true, checking = false;
+    if (!allowed || !inventoryRepo) {
+      setInventoryAllowed(false);
+      setShowInventory(false);
+      return;
+    }
+    const check = async () => {
+      if (checking) return;
+      checking = true;
+      try {
+        const scopes = await inventoryRepo.pharmacies();
+        if (active) {
+          setInventoryAllowed(scopes.length > 0);
+          if (!scopes.length) setShowInventory(false);
+        }
+      } catch {
+        if (active) {
+          setInventoryAllowed(false);
+          setShowInventory(false);
+        }
+      } finally {
+        checking = false;
+      }
+    };
+    // Initial scope is resolved with the first workspace snapshot.
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== "hidden") void check();
+    }, 30000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [allowed, email, inventoryRepo]);
   const [filter, setFilter] = useState<"all" | "waiting" | "responded">("all");
   useEffect(() => {
     active.current = true;
@@ -49,6 +104,7 @@ export function StaffWorkspacePage({
     };
   }, []);
   const clearWorkspace = useCallback((message = "") => {
+    sessionRequest.current++;
     generation.current++;
     access.current = false;
     acting.current = false;
@@ -106,38 +162,62 @@ export function StaffWorkspacePage({
   }, [repo, clearWorkspace]);
   const loadSession = useCallback(async () => {
     if (!repo) return;
-    const version = generation.current;
+    const version = generation.current, request = ++sessionRequest.current;
+    const current = () =>
+      active.current && version === generation.current &&
+      request === sessionRequest.current;
     try {
       const account = await repo.email();
-      if (!active.current || version !== generation.current) return;
+      if (!current()) return;
       accountEmail.current = account;
       setEmail(account);
       if (account && repo.accountRole) {
         const role = await repo.accountRole();
-        if (!active.current || version !== generation.current) return;
+        if (!current()) return;
         if (role === "admin") {
           window.location.hash = "#/admin";
           clearWorkspace();
+          setLoading(true);
           return;
         }
       }
       const ok = !!account && (await repo.allowed());
-      if (!active.current || version !== generation.current) return;
+      if (!current()) return;
       if (!ok) {
         clearWorkspace();
         return;
       }
+      const [snapshot, canManageInventory] = await Promise.all([
+        (async () => {
+          const list = await repo.pharmacies();
+          const choice = list.some((p) => p.pharmacy_id === selection.current)
+            ? selection.current
+            : list[0]?.pharmacy_id ?? "";
+          const result = choice ? await repo.inquiries(choice) : [];
+          return { list, choice, result };
+        })(),
+        inventoryRepo
+          ? inventoryRepo.pharmacies().then((scopes) => scopes.length > 0)
+            .catch(() => false)
+          : Promise.resolve(false),
+      ]);
+      if (!current()) return;
       access.current = true;
+      selection.current = snapshot.choice;
+      setSelected(snapshot.choice);
+      setPharmacies(snapshot.list);
+      setRows(snapshot.result);
+      setInventoryAllowed(canManageInventory);
       setAllowed(true);
       setError("");
-      await refresh();
     } catch {
-      if (active.current && version === generation.current)
+      if (current()) {
         clearWorkspace("계정 권한을 확인하지 못했어요. 다시 확인해 주세요.");
+      }
     } finally {
-      if (active.current && version === generation.current) setLoading(false);
+      if (current()) setLoading(false);
     }
-  }, [repo, refresh, clearWorkspace]);
+  }, [repo, inventoryRepo, clearWorkspace]);
   useEffect(() => {
     void loadSession();
   }, [loadSession]);
@@ -145,12 +225,13 @@ export function StaffWorkspacePage({
     if (!repo) return;
     let timer: number | undefined;
     const unsubscribe = repo.watchAuth((account) => {
-      if (account === accountEmail.current && account !== null) return;
+      if (account === accountEmail.current) return;
+      const initial = accountEmail.current === undefined;
       clearWorkspace();
       accountEmail.current = account;
       setEmail(account);
       window.clearTimeout(timer);
-      if (account) {
+      if (account || initial) {
         setLoading(true);
         // Run async Auth/RPC calls outside the SDK's auth event callback.
         timer = window.setTimeout(() => void loadSession(), 0);
@@ -207,12 +288,13 @@ export function StaffWorkspacePage({
       if (refreshAfter) await refresh();
     } catch (caught) {
       if (active.current && version === generation.current) {
-        if (!accessChecked || caught instanceof StaffWorkspaceAccessError)
+        if (!accessChecked || caught instanceof StaffWorkspaceAccessError) {
           clearWorkspace("담당자 업무 권한과 연결을 다시 확인해 주세요.");
-        else
+        } else {
           setError(
             caught instanceof Error ? caught.message : "다시 시도해 주세요.",
           );
+        }
       }
     } finally {
       if (active.current && version === generation.current) {
@@ -237,20 +319,20 @@ export function StaffWorkspacePage({
         Number(needsResponse(b)) - Number(needsResponse(a)) ||
         Date.parse(a.expires_at) - Date.parse(b.expires_at),
     );
+  if (loading && repo) return <StaffWorkspaceLoading />;
   return (
     <LocalizedContent>
       {
-        <main className="portalPage contentWidth staffWorkspacePage">
-          <header className="portalHeading">
-            <p className="eyebrow">PHARMACY WORKSPACE</p>
-            <h1>약국 업무</h1>
-            <p>
-              도착한 문의에 약품별로 응답해 주세요. 사용자 앱에 응답 상태가 자동
-              반영됩니다.
-            </p>
-          </header>
+        <main
+          className={`portalPage contentWidth staffWorkspacePage staffWorkspaceReady ${
+            allowed ? "staffWorkspaceActive" : ""
+          } ${showInventory ? "staffInventoryPage" : ""}`}
+        >
+          <StaffWorkspaceHeading
+            inventory={showInventory}
+            headingRef={headingRef}
+          />
           {!repo && <p role="alert">서버 연결 설정이 필요합니다.</p>}
-          {loading && repo && <p role="status">계정 권한 확인 중…</p>}
           {repo && !loading && !allowed && (
             <StaffEnrollmentPanel
               key={email ?? "signed-out"}
@@ -262,7 +344,32 @@ export function StaffWorkspacePage({
           )}
           {error && <p role="alert">{error}</p>}
           {notice && <p role="status">{notice}</p>}
-          {allowed && (
+          {allowed && inventoryAllowed && (
+            <button
+              className={`staffWorkspaceInventoryAction ${
+                showInventory ? "inventoryBackButton" : ""
+              }`}
+              onClick={() => {
+                setShowInventory((v) => !v);
+                window.requestAnimationFrame?.(() =>
+                  headingRef.current?.scrollIntoView?.({
+                    block: "start",
+                    behavior:
+                      window.matchMedia?.("(prefers-reduced-motion: reduce)")
+                          .matches
+                        ? "auto"
+                        : "smooth",
+                  })
+                );
+              }}
+            >
+              {showInventory ? "문의함으로 돌아가기" : "재고 관리 · 가져오기"}
+            </button>
+          )}
+          {allowed && inventoryAllowed && showInventory && inventoryRepo && (
+            <InventoryPanel repository={inventoryRepo} />
+          )}
+          {allowed && !showInventory && (
             <>
               <section
                 className="staffQueueSummary"
@@ -274,37 +381,40 @@ export function StaffWorkspacePage({
                 <span>
                   접수 내용을 확인하고, 각 품목의 상태를 선택해 보내 주세요.
                 </span>
+                <small>최근 조회한 문의 기준 · 최대 50건</small>
               </section>
-              <label>
-                업무 약국
-                <select
-                  value={selected}
+              <div className="staffWorkspaceControls">
+                <label className="staffWorkspacePharmacy">
+                  업무 약국
+                  <select
+                    value={selected}
+                    disabled={busy}
+                    onChange={(e) => {
+                      generation.current++;
+                      selection.current = e.target.value;
+                      setSelected(e.target.value);
+                      setRows([]);
+                      setDrafts({});
+                      void refresh();
+                    }}
+                  >
+                    <option value="">약국 선택</option>
+                    {pharmacies.map((p) => (
+                      <option key={p.pharmacy_id} value={p.pharmacy_id}>
+                        {p.display_name} · 대기 {p.pending_count}건
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  className="staffWorkspaceRefresh"
                   disabled={busy}
-                  onChange={(e) => {
-                    generation.current++;
-                    selection.current = e.target.value;
-                    setSelected(e.target.value);
-                    setRows([]);
-                    setDrafts({});
-                    void refresh();
-                  }}
+                  onClick={() => void refresh()}
                 >
-                  <option value="">약국 선택</option>
-                  {pharmacies.map((p) => (
-                    <option key={p.pharmacy_id} value={p.pharmacy_id}>
-                      {p.display_name} · 대기 {p.pending_count}건
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                className="button primaryButton"
-                disabled={busy}
-                onClick={() => void refresh()}
-              >
-                문의함 새로고침
-              </button>
-              <p>
+                  문의함 새로고침
+                </button>
+              </div>
+              <p className="staffWorkspaceSyncNote">
                 화면을 보는 동안 새 문의와 업무 권한을 주기적으로 확인합니다.
               </p>
               <div
@@ -321,7 +431,7 @@ export function StaffWorkspacePage({
                 ).map(([value, label]) => (
                   <button
                     type="button"
-                    className="smallButton"
+                    className="staffQueueFilter"
                     key={value}
                     aria-pressed={filter === value}
                     onClick={() => setFilter(value)}
@@ -331,13 +441,13 @@ export function StaffWorkspacePage({
                 ))}
               </div>
               {!rows.length && (
-                <p>
+                <p className="staffQueueEmpty">
                   아직 도착한 문의가 없어요. 사용자 앱에서 약국을 선택해 문의를
                   보내 주세요.
                 </p>
               )}
               {rows.length > 0 && visibleRows.length === 0 && (
-                <p>선택한 조건의 문의가 없어요.</p>
+                <p className="staffQueueEmpty">선택한 조건의 문의가 없어요.</p>
               )}
               <div className="demoInboxList">
                 {visibleRows.map((row) => {
@@ -348,14 +458,13 @@ export function StaffWorkspacePage({
                   const draft: Record<number, ResponseStatus> =
                     row.status === "responded"
                       ? Object.fromEntries(
-                          row.medicine_items.map((_, i) => [
-                            i,
-                            row.response_items?.[i]?.status as ResponseStatus,
-                          ]),
-                        )
+                        row.medicine_items.map((_, i) => [
+                          i,
+                          row.response_items?.[i]?.status as ResponseStatus,
+                        ]),
+                      )
                       : (drafts[row.id] ?? {});
-                  const complete =
-                    row.medicine_items.length > 0 &&
+                  const complete = row.medicine_items.length > 0 &&
                     row.medicine_items.every((_, i) => !!draft[i]);
                   return (
                     <article className="demoInboxItem" key={row.id}>
@@ -364,18 +473,20 @@ export function StaffWorkspacePage({
                         {row.status === "responded"
                           ? "응답 완료"
                           : row.status === "cancelled"
-                            ? "취소된 문의"
-                            : enabled
-                              ? "응답 대기"
-                              : "만료된 문의"}
+                          ? "취소된 문의"
+                          : enabled
+                          ? "응답 대기"
+                          : "만료된 문의"}
                       </p>
                       <small>문의 번호: {row.id}</small>
                       <p className="staffInquiryMeta">
-                        접수 {new Date(row.created_at).toLocaleString("ko-KR")}{" "}
-                        ·{" "}
-                        {row.status === "responded"
+                        접수 {new Date(row.created_at).toLocaleString("ko-KR")}
+                        {" "}
+                        · {row.status === "responded"
                           ? "응답 기록"
-                          : `문의 유효 ${new Date(row.expires_at).toLocaleTimeString("ko-KR")}`}
+                          : `문의 유효 ${
+                            new Date(row.expires_at).toLocaleTimeString("ko-KR")
+                          }`}
                       </p>
                       {row.medicine_items.map((item, i) => (
                         <fieldset
@@ -390,9 +501,13 @@ export function StaffWorkspacePage({
                           >
                             {(
                               [
-                                ["available", "확인됨"],
-                                ["unavailable", "확인되지 않음"],
-                                ["checking", "추가 확인 필요"],
+                                ["available", "원처방약 보유 응답"],
+                                [
+                                  "consultation_possible",
+                                  "동일성분 후보 약사 상담 가능",
+                                ],
+                                ["unavailable", "보유하지 않음 응답"],
+                                ["checking", "확인 필요"],
                               ] as const
                             ).map(([value, label]) => (
                               <button
@@ -408,8 +523,7 @@ export function StaffWorkspacePage({
                                       ...current[row.id],
                                       [i]: value,
                                     },
-                                  }))
-                                }
+                                  }))}
                               >
                                 {label}
                               </button>
@@ -419,8 +533,18 @@ export function StaffWorkspacePage({
                       ))}
                       <p className="staffSelectionCount">
                         {row.status === "responded"
-                          ? `저장된 응답 ${row.medicine_items.filter((_, i) => !!draft[i]).length}/${row.medicine_items.length}개 · 응답 완료`
-                          : `${row.medicine_items.filter((_, i) => !!draft[i]).length}/${row.medicine_items.length}개 품목 상태 선택 · 전체 선택 후 전송`}
+                          ? `저장된 응답 ${
+                            row.medicine_items.filter((_, i) => !!draft[i])
+                              .length
+                          }/${row.medicine_items.length}개 · 응답 완료`
+                          : row.status === "cancelled"
+                          ? "취소되어 응답할 수 없어요."
+                          : !enabled
+                          ? "만료되어 응답할 수 없어요."
+                          : `${
+                            row.medicine_items.filter((_, i) => !!draft[i])
+                              .length
+                          }/${row.medicine_items.length}개 품목 상태 선택 · 전체 선택 후 전송`}
                       </p>
                       {row.status === "queued" && enabled && (
                         <button
@@ -430,8 +554,7 @@ export function StaffWorkspacePage({
                             void action(
                               () => repo!.receive(row.id),
                               "문의 수신을 확인했어요.",
-                            )
-                          }
+                            )}
                         >
                           문의 수신 확인
                         </button>
@@ -448,8 +571,7 @@ export function StaffWorkspacePage({
                                   row.medicine_items.map((_, i) => draft[i]),
                                 ),
                               "사용자에게 응답을 보냈어요.",
-                            )
-                          }
+                            )}
                         >
                           사용자에게 응답 보내기
                         </button>
@@ -468,7 +590,9 @@ export function StaffWorkspacePage({
           )}
           {email && (
             <button
-              className="button primaryButton"
+              className={`staffWorkspaceSignOut ${
+                showInventory ? "inventorySignOut" : ""
+              }`}
               disabled={busy}
               onClick={() =>
                 void action(
@@ -481,16 +605,19 @@ export function StaffWorkspacePage({
                   "",
                   false,
                   false,
-                )
-              }
+                )}
             >
               로그아웃
             </button>
           )}
-          <p className="portalPrivacyNote">
-            프로젝트 운영 담당자의 수동 응답입니다. 실제 방문·조제 가능 여부는
-            약국에 확인해 주세요.
-          </p>
+          <>
+            {!showInventory && (
+              <p className="portalPrivacyNote">
+                프로젝트 운영 담당자의 수동 응답입니다. 실제 방문·조제 가능
+                여부는 약국에 확인해 주세요.
+              </p>
+            )}
+          </>
         </main>
       }
     </LocalizedContent>

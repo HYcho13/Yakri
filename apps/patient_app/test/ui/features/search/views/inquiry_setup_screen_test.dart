@@ -1,5 +1,10 @@
+import 'dart:async';
+
+import 'package:yakri_patient/ui/core/widgets/saved_pharmacy_scope.dart';
+import 'package:yakri_patient/data/repositories/saved_pharmacy_repository.dart';
 import 'package:yakri_patient/data/repositories/demo_inquiry_repository.dart';
 import 'package:yakri_patient/domain/models/demo_inquiry.dart';
+import 'package:yakri_patient/ui/features/search/widgets/inquiry_confirmation_sheet.dart';
 import 'package:yakri_patient/ui/features/search/views/demo_inquiry_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,7 +18,335 @@ import 'package:yakri_patient/ui/features/search/views/inquiry_setup_screen.dart
 
 import '../../../../support/fakes.dart';
 
+Future<void> openAddress(WidgetTester tester) async {
+  final change = find.text('위치 다시 설정');
+  await tester.scrollUntilVisible(change, 150);
+  await tester.tap(change);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('주소로 직접 설정'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _mountReview(
+  WidgetTester tester,
+  _DemoDirectoryRepository repository, {
+  List<InquiryMedicineItem>? medicines,
+  double scale = 1,
+}) async {
+  final auth = FakeAuthRepository(signedIn: true);
+  addTearDown(auth.dispose);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: YakriTheme.light,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+        child: child!,
+      ),
+      home: Builder(
+        builder: (context) {
+          return Scaffold(
+            body: TextButton(
+              child: const Text('FLOW-HOME'),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => InquirySetupScreen(
+                      medicineName: '시험 약품 A',
+                      medicineItems:
+                          medicines ??
+                          [InquiryMedicineItem(displayName: '시험 약품 A', productCode: 'TEST-A')],
+                      repository: const MockPharmacyRepository(),
+                      authRepository: auth,
+                      agreementRepository: FakeAgreementRepository(),
+                      inquiryRepository: repository,
+                      locationRepository: _PermissionLocationRepository(true),
+                    ),
+                  ),
+                );
+              },
+            ),
+          );
+        },
+      ),
+    ),
+  );
+  await tester.tap(find.text('FLOW-HOME'));
+  await tester.pumpAndSettle();
+  final list = find.byKey(const Key('choose-pharmacy-list'));
+  await tester.scrollUntilVisible(list, 180);
+  await tester.tap(list);
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('pharmacy-list-public')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('send-inquiry-button')));
+  await tester.pumpAndSettle();
+}
+
 void main() {
+  testWidgets('back closes final review without sending and retains selection', (tester) async {
+    final repository = _DemoDirectoryRepository();
+    await _mountReview(tester, repository);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(repository.sends, 0);
+    expect(find.byType(InquiryConfirmationSheet), findsNothing);
+    final submit = find.byKey(const Key('send-inquiry-button'));
+    await tester.ensureVisible(submit);
+    expect(tester.widget<FilledButton>(submit).onPressed, isNotNull);
+  });
+
+  testWidgets('failed count on location reset preserves selected pharmacy', (tester) async {
+    final repository = _DemoDirectoryRepository();
+    await _mountReview(tester, repository);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    repository.failCounts = true;
+    await tester.scrollUntilVisible(find.text('위치 다시 설정'), -150);
+    await tester.tap(find.text('위치 다시 설정'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('현재 위치 사용'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('inquiry-location-error')), findsOneWidget);
+    final submit = find.byKey(const Key('send-inquiry-button'));
+    await tester.ensureVisible(submit);
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(submit).onPressed, isNotNull);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(find.byType(InquiryConfirmationSheet), findsOneWidget);
+    expect(repository.sends, 0);
+  });
+
+  testWidgets('failed location reset shows error and retains address alternative', (tester) async {
+    final auth = FakeAuthRepository(signedIn: true);
+    addTearDown(auth.dispose);
+    final location = _FailsOnLocationReset();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: InquirySetupScreen.browse(
+          repository: const MockPharmacyRepository(),
+          authRepository: auth,
+          agreementRepository: FakeAgreementRepository(),
+          locationRepository: location,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('위치 다시 설정'), 150);
+    await tester.tap(find.text('위치 다시 설정'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('현재 위치 사용'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('inquiry-location-error')), findsOneWidget);
+    await tester.ensureVisible(find.text('위치 다시 설정'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('위치 다시 설정'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: find.byType(BottomSheet), matching: find.text('주소로 직접 설정')),
+      findsOneWidget,
+    );
+  });
+  testWidgets('unverified product stays blocked and does not request location', (tester) async {
+    final auth = FakeAuthRepository(signedIn: true);
+    addTearDown(auth.dispose);
+    final location = _FirstPermissionLocation();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: InquirySetupScreen(
+          medicineName: '확인 안 된 이름',
+          repository: const MockPharmacyRepository(),
+          authRepository: auth,
+          agreementRepository: FakeAgreementRepository(),
+          locationRepository: location,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(location.locationCalls, 0);
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('confirm-inquiry-medicine-button')))
+          .onPressed,
+      isNull,
+    );
+  });
+  testWidgets('first permission denial stays on map and provides explicit address alternative', (
+    tester,
+  ) async {
+    final auth = FakeAuthRepository(signedIn: true);
+    addTearDown(auth.dispose);
+    final location = _DeniedFirstLocation();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: InquirySetupScreen(
+          medicineName: '시험 약품',
+          medicineItems: [InquiryMedicineItem(displayName: '시험 약품', productCode: 'TEST')],
+          repository: const MockPharmacyRepository(),
+          authRepository: auth,
+          agreementRepository: FakeAgreementRepository(),
+          locationRepository: location,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(location.locationCalls, 1);
+    expect(find.text('주변 약국 찾기'), findsOneWidget);
+    expect(find.text('위치 사용 안내'), findsNothing);
+    final address = find.byKey(const Key('use-inquiry-address-button'));
+    await tester.scrollUntilVisible(address, 120);
+    await tester.tap(address);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('inquiry-address-field')), '역삼동');
+    await tester.tap(find.byKey(const Key('confirm-inquiry-address-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('location-result-0')));
+    await tester.pumpAndSettle();
+    expect(location.locationCalls, 1);
+    expect(find.byKey(const Key('inquiry-radius-stage')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+  for (final dismissByDrag in [false, true]) {
+    testWidgets(
+      'review sheet dismiss ${dismissByDrag ? 'drag' : 'barrier'} sends nothing and retains pharmacy',
+      (tester) async {
+        final repository = _DemoDirectoryRepository();
+        await _mountReview(tester, repository);
+        expect(find.byType(InquiryConfirmationSheet), findsOneWidget);
+        expect(repository.sends, 0);
+        if (dismissByDrag) {
+          final rect = tester.getRect(find.byType(BottomSheet));
+          await tester.dragFrom(Offset(rect.center.dx, rect.top + 12), const Offset(0, 700));
+        } else {
+          await tester.tapAt(const Offset(15, 15));
+        }
+        await tester.pumpAndSettle();
+        expect(find.byType(InquiryConfirmationSheet), findsNothing);
+        expect(repository.sends, 0);
+        final submit = find.byKey(const Key('send-inquiry-button'));
+        await tester.ensureVisible(submit);
+        await tester.pumpAndSettle();
+        expect(tester.widget<FilledButton>(submit).onPressed, isNotNull);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+  }
+  testWidgets(
+    'multiple verified products are sent once and a late success survives back attempts',
+    (tester) async {
+      final repository = _DemoDirectoryRepository()..pending = Completer<DemoInquiry>();
+      await _mountReview(
+        tester,
+        repository,
+        medicines: [
+          InquiryMedicineItem(displayName: '시험 약품 A 10mg', productCode: 'TEST-A'),
+          InquiryMedicineItem(displayName: '시험 약품 B 20mg', productCode: 'TEST-B'),
+        ],
+      );
+      final confirm = tester
+          .widget<FilledButton>(find.byKey(const Key('confirm-inquiry-send')))
+          .onPressed!;
+      confirm();
+      confirm();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 13));
+      expect(repository.sends, 1);
+      expect(repository.sentDraft!.medicineItems, hasLength(2));
+      expect(find.byKey(const Key('inquiry-send-delayed')), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(find.byType(InquirySetupScreen), findsOneWidget);
+      expect(find.byType(DemoInquiryScreen), findsNothing);
+      repository.pending!.complete(repository.row('queued'));
+      await tester.pumpAndSettle();
+      expect(repository.sends, 1);
+      expect(
+        tester.widget<DemoInquiryScreen>(find.byType(DemoInquiryScreen)).initialRecord,
+        isNotNull,
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('FLOW-HOME'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+  testWidgets('large text review sheet remains scrollable and does not overflow', (tester) async {
+    tester.view.physicalSize = const Size(320, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await _mountReview(
+      tester,
+      _DemoDirectoryRepository(),
+      scale: 2,
+      medicines: [
+        InquiryMedicineItem(displayName: '아주 긴 시험 약품 A 성분 10mg 제형 확인', productCode: 'A'),
+        InquiryMedicineItem(displayName: '아주 긴 시험 약품 B 성분 20mg 제형 확인', productCode: 'B'),
+      ],
+    );
+    expect(find.byType(InquiryConfirmationSheet), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('지도에서 다시 확인'));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'failed send keeps the selected pharmacy and requires a new explicit confirmation for retry',
+    (tester) async {
+      final repository = _DemoDirectoryRepository()..fail = true;
+      await _mountReview(tester, repository);
+      await tester.tap(find.byKey(const Key('confirm-inquiry-send')));
+      await tester.pumpAndSettle();
+      expect(repository.sends, 1);
+      expect(find.byKey(const Key('inquiry-send-error')), findsOneWidget);
+      expect(find.byType(DemoInquiryScreen), findsNothing);
+      final submit = find.byKey(const Key('send-inquiry-button'));
+      await tester.ensureVisible(submit);
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(submit).onPressed, isNotNull);
+      repository.fail = false;
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      expect(find.byType(InquiryConfirmationSheet), findsOneWidget);
+      expect(repository.sends, 1);
+      await tester.tap(find.byKey(const Key('confirm-inquiry-send')));
+      await tester.pumpAndSettle();
+      expect(repository.sends, 2);
+      expect(repository.target, 'public');
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets('saved visible pharmacy restores selection and can be cleared', (tester) async {
+    final auth = FakeAuthRepository(signedIn: true);
+    addTearDown(auth.dispose);
+    final saved = _SavedPharmacyFake();
+    await tester.pumpWidget(
+      SavedPharmacyScope(
+        repository: saved,
+        child: MaterialApp(
+          home: InquirySetupScreen.browse(
+            repository: const MockPharmacyRepository(),
+            authRepository: auth,
+            agreementRepository: FakeAgreementRepository(),
+            inquiryRepository: _DemoDirectoryRepository(),
+            locationRepository: _PermissionLocationRepository(true),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final clear = find.byKey(const Key('clear-saved-pharmacy'));
+    await tester.scrollUntilVisible(clear, 180);
+    await tester.pumpAndSettle();
+    expect(find.text('저장된 약국 · 선택 갱신'), findsOneWidget);
+    await tester.tap(clear);
+    await tester.pumpAndSettle();
+    expect(saved.saved, isNull);
+    expect(find.byKey(const Key('save-selected-pharmacy')), findsNothing);
+  });
+
   testWidgets('first-use nearby entry requests OS location through repository once', (
     tester,
   ) async {
@@ -105,14 +438,6 @@ void main() {
             ),
           ),
         );
-        await tester.scrollUntilVisible(
-          find.byKey(const Key('confirm-inquiry-medicine-button')),
-          150,
-          scrollable: find
-              .descendant(of: find.byType(ListView), matching: find.byType(Scrollable))
-              .first,
-        );
-        await tester.tap(find.byKey(const Key('confirm-inquiry-medicine-button')));
         await tester.pumpAndSettle();
         await tester.scrollUntilVisible(find.text('위치 정보 없는 약국 1곳 확인'), 200);
         await tester.tap(find.text('위치 정보 없는 약국 1곳 확인'));
@@ -156,10 +481,8 @@ void main() {
         );
         await tester.tap(submit);
         await tester.pumpAndSettle();
-        expect(
-          tester.widget<DemoInquiryScreen>(find.byType(DemoInquiryScreen)).initialPharmacyId,
-          'public',
-        );
+        expect(find.byType(InquiryConfirmationSheet), findsOneWidget);
+        expect(repository.target, isNull);
         expect(find.text('문의할 약국을 선택해 주세요'), findsNothing);
         await tester.tap(find.text('문의 보내기'));
         await tester.pumpAndSettle();
@@ -190,14 +513,14 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.byKey(const Key('confirm-inquiry-medicine-button')));
       await tester.pumpAndSettle();
-      expect(find.text('위치 사용 안내'), allowed ? findsNothing : findsOneWidget);
-      expect(location.locationCalls, allowed ? 1 : 0);
+      expect(find.text('위치 사용 안내'), findsNothing);
+      expect(find.byKey(const Key('inquiry-radius-stage')), findsOneWidget);
+      expect(location.locationCalls, 1);
     });
   }
 
-  testWidgets('browse starts at location and never counts or sends inquiries', (tester) async {
+  testWidgets('browse starts at map and never counts or sends inquiries', (tester) async {
     final repository = _DirectoryInquiryRepository();
     await tester.pumpWidget(
       MaterialApp(
@@ -212,7 +535,6 @@ void main() {
       ),
     );
     expect(find.byKey(const Key('confirm-inquiry-medicine-button')), findsNothing);
-    await tester.tap(find.byKey(const Key('allow-inquiry-location-button')));
     await tester.pumpAndSettle();
     expect(repository.requestedRadii, isEmpty);
     await tester.scrollUntilVisible(find.text('주변 약국 위치 1곳 · 최대 50곳'), 150);
@@ -221,7 +543,7 @@ void main() {
     await tester.scrollUntilVisible(find.text('위치 다시 설정'), 150);
     await tester.tap(find.text('위치 다시 설정'));
     await tester.pumpAndSettle();
-    expect(find.text('위치 사용 안내'), findsOneWidget);
+    expect(find.text('위치 설정'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   testWidgets('zero members do not hide public pharmacy directory or enable inquiries', (
@@ -243,15 +565,13 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.byKey(const Key('confirm-inquiry-medicine-button')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('allow-inquiry-location-button')));
     await tester.pumpAndSettle();
     expect(find.text('주변 약국 찾기'), findsOneWidget);
     final publicHeader = find.text('주변 약국 위치 1곳 · 최대 50곳');
     await tester.scrollUntilVisible(publicHeader, 150);
     expect(publicHeader, findsOneWidget);
-    expect(find.text('주변 1곳'), findsNWidgets(3));
+    expect(tester.widget<Slider>(find.byKey(const Key('inquiry-radius-slider'))).divisions, 2);
     expect(find.text('문의 0곳'), findsNothing);
     final button = find.byKey(const Key('send-inquiry-button'));
     await tester.scrollUntilVisible(button, 150);
@@ -278,9 +598,8 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.byKey(const Key('confirm-inquiry-medicine-button')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('use-inquiry-address-button')));
+    await openAddress(tester);
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('inquiry-address-field')), '역삼동');
     await tester.tap(find.byKey(const Key('confirm-inquiry-address-button')));
@@ -308,16 +627,15 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.byKey(const Key('confirm-inquiry-medicine-button')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('use-inquiry-address-button')));
+    await openAddress(tester);
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('inquiry-address-field')), '은행동');
     await tester.tap(find.byKey(const Key('confirm-inquiry-address-button')));
     await tester.pumpAndSettle();
     expect(find.text('경기도 성남시 중원구 은행동 · 주소'), findsOneWidget);
     expect(find.text('경기도 시흥시 은행동 · 주소'), findsOneWidget);
-    expect(find.text('주변 약국 찾기'), findsNothing);
+    expect(find.text('주변 약국 찾기'), findsOneWidget);
     await tester.tap(find.byKey(const Key('location-result-1')));
     await tester.pumpAndSettle();
     expect(find.text('주변 약국 찾기'), findsOneWidget);
@@ -339,9 +657,8 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.byKey(const Key('confirm-inquiry-medicine-button')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('use-inquiry-address-button')));
+    await openAddress(tester);
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('inquiry-address-field')), '시흥대야역');
     await tester.tap(find.byKey(const Key('confirm-inquiry-address-button')));
@@ -353,7 +670,7 @@ void main() {
     expect(find.text('주변 약국 찾기'), findsOneWidget);
   });
 
-  testWidgets('medicine, location, and radius stages preserve the inquiry draft', (
+  testWidgets('verified products skip duplicate medicine/location pages and retain radius choice', (
     tester,
   ) async {
     final authRepository = FakeAuthRepository(signedIn: true);
@@ -374,18 +691,17 @@ void main() {
       ),
     );
 
-    expect(find.text('이 약으로\n문의할까요?'), findsOneWidget);
-    expect(find.text('타이레놀정 500mg'), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('confirm-inquiry-medicine-button')));
     await tester.pumpAndSettle();
-    expect(find.text('주변 약국을 찾으려면\n위치가 필요해요'), findsOneWidget);
+    expect(find.text('이 약으로\n문의할까요?'), findsNothing);
+    expect(find.byKey(const Key('inquiry-radius-stage')), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('allow-inquiry-location-button')));
+    await tester.pumpAndSettle();
+    expect(find.text('주변 약국을 찾으려면\n위치가 필요해요'), findsNothing);
+
     await tester.pumpAndSettle();
     expect(find.text('문의 가능 약국 5곳'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('inquiry-radius-2000')));
+    tester.widget<Slider>(find.byKey(const Key('inquiry-radius-slider'))).onChanged!(2000);
     await tester.pumpAndSettle();
     expect(find.text('문의 가능 약국 9곳'), findsOneWidget);
     expect(find.text('9곳에 한 번에 문의하기'), findsOneWidget);
@@ -411,9 +727,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byKey(const Key('confirm-inquiry-medicine-button')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('allow-inquiry-location-button')));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('이 반경의 앱 문의 가입 약국: 0곳'), findsOneWidget);
@@ -423,8 +737,7 @@ void main() {
     );
     expect(button.onPressed, isNull);
 
-    await tester.ensureVisible(find.byKey(const Key('inquiry-radius-2000')));
-    await tester.tap(find.byKey(const Key('inquiry-radius-2000')));
+    tester.widget<Slider>(find.byKey(const Key('inquiry-radius-slider'))).onChanged!(2000);
     await tester.pumpAndSettle();
     final enabledButton = tester.widget<FilledButton>(
       find.byKey(const Key('send-inquiry-button')),
@@ -462,10 +775,8 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
-    await tester.scrollUntilVisible(
-      find.byKey(const Key('confirm-inquiry-medicine-button')),
-      300,
-    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.byKey(const Key('send-inquiry-button')), 300);
     expect(tester.takeException(), isNull);
   });
 
@@ -489,14 +800,12 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byKey(const Key('confirm-inquiry-medicine-button')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('allow-inquiry-location-button')));
     await tester.pumpAndSettle();
 
     expect(inquiryRepository.requestedRadii, [1000, 2000, 3000]);
     expect(find.text('문의 가능 약국 2곳'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('inquiry-radius-3000')));
+    tester.widget<Slider>(find.byKey(const Key('inquiry-radius-slider'))).onChanged!(3000);
     await tester.pumpAndSettle();
     expect(find.text('문의 가능 약국 6곳'), findsOneWidget);
   });
@@ -618,17 +927,29 @@ class _PermissionLocationRepository extends _FakeLocationRepository
 class _DemoDirectoryRepository extends _DirectoryInquiryRepository
     implements DemoInquiryRepository {
   String? target;
+  int sends = 0;
+  bool fail = false;
+  bool failCounts = false;
+  InquiryDraft? sentDraft;
+  Completer<DemoInquiry>? pending;
   @override
   Future<int> countNearbyParticipatingPharmacies({
     required EphemeralLocation location,
     required int radiusMeters,
-  }) async => 1;
+  }) async {
+    if (failCounts) throw const InquiryRepositoryException('약국 수를 확인하지 못했어요.');
+    return 1;
+  }
+
   DemoInquiry row(String status) =>
       DemoInquiry(id: 'test', pharmacyName: '공개 약국', status: status, expiresAt: DateTime(2099));
   @override
   Future<DemoInquiry> sendDemo(InquiryDraft draft, String pharmacyId) async {
     target = pharmacyId;
-    return row('queued');
+    sends++;
+    sentDraft = draft;
+    if (fail) throw const InquiryRepositoryException('현재 약국은 문의 접수가 중지되어 있어요.');
+    return pending != null ? await pending!.future : row('queued');
   }
 
   @override
@@ -642,4 +963,42 @@ class _FirstPermissionLocation extends _PermissionLocationRepository
   _FirstPermissionLocation() : super(false);
   @override
   Future<bool> needsLocationPermissionPrompt() async => true;
+}
+
+class _SavedPharmacyFake implements SavedPharmacyRepository {
+  SavedPharmacy? saved = const SavedPharmacy(id: 'public', name: '공개 약국');
+  @override
+  Future<SavedPharmacy?> load() async => saved;
+  @override
+  Future<void> save(SavedPharmacy pharmacy) async {
+    saved = pharmacy;
+  }
+
+  @override
+  Future<void> clear() async {
+    saved = null;
+  }
+}
+
+class _DeniedFirstLocation extends _FirstPermissionLocation {
+  @override
+  Future<EphemeralLocation> currentLocation() async {
+    locationCalls++;
+    throw const LocationRepositoryException(
+      LocationFailureReason.denied,
+      '위치 권한을 허용하지 않았어요. 주소로 설정할 수 있어요.',
+    );
+  }
+}
+
+class _FailsOnLocationReset extends _PermissionLocationRepository {
+  _FailsOnLocationReset() : super(true);
+
+  @override
+  Future<EphemeralLocation> currentLocation() async {
+    if (locationCalls > 0) {
+      throw const LocationRepositoryException(LocationFailureReason.denied, '위치를 확인할 수 없어요.');
+    }
+    return super.currentLocation();
+  }
 }

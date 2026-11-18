@@ -1,3 +1,6 @@
+import 'package:yakri_patient/l10n/app_localizations.dart';
+import 'package:yakri_patient/data/services/patient_inquiry_live_activity.dart';
+import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart';
 import 'package:yakri_patient/ui/features/search/widgets/inquiry_receipt_hero.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_theme.dart';
@@ -30,7 +33,7 @@ class FakeDemo implements DemoInquiryRepository {
   }
 
   @override
-  Future<DemoInquiry> fetchDemo(String id) async => nextResponse ?? row('received');
+  Future<DemoInquiry> fetchDemo(String id) async => nextResponse ?? row('queued');
   @override
   Future<DemoInquiry> cancelDemo(String id) async => row('cancelled');
 }
@@ -75,6 +78,201 @@ Future<void> mount(
 }
 
 void main() {
+  testWidgets('Live Activity medicine visibility starts off and explains exposure', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    const liveChannel = MethodChannel('kr.ac.daelim.yakri/staff_live_activity');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      liveChannel,
+      (_) async => true,
+    );
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(liveChannel, null),
+    );
+    final fake = FakeDemo();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DemoInquiryScreen(
+          repository: fake,
+          initialRecord: fake.row('queued'),
+          draft: InquiryDraft(
+            medicineItems: const [InquiryMedicineItem(displayName: '가상 약품')],
+            radiusMeters: 1000,
+            location: const EphemeralLocation(latitude: 37, longitude: 127),
+          ),
+          pharmacies: const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final toggle = find.byKey(const Key('live-activity-medicine-toggle'));
+    await tester.scrollUntilVisible(toggle, 150);
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+    expect(find.textContaining('다른 사람이 볼 수 있어요'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    debugDefaultTargetPlatformOverride = null;
+  });
+  testWidgets('medicine display is explicit, removable and bound to the original account', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    const channel = MethodChannel('test/live-medicine-choice');
+    final calls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      (call) async {
+        calls.add(call);
+        return true;
+      },
+    );
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null),
+    );
+    var owner = 'owner-a';
+    final fake = FakeDemo();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DemoInquiryScreen(
+          repository: fake,
+          initialRecord: fake.row('queued'),
+          liveActivityService: const PatientInquiryLiveActivity(channel: channel),
+          liveOwnerForTesting: () => owner,
+          draft: InquiryDraft(
+            medicineItems: const [
+              InquiryMedicineItem(displayName: '가상 약 A'),
+              InquiryMedicineItem(displayName: '가상 약 B'),
+            ],
+            radiusMeters: 1000,
+            location: const EphemeralLocation(latitude: 37, longitude: 127),
+          ),
+          pharmacies: const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final toggle = find.byKey(const Key('live-activity-medicine-toggle'));
+    await tester.scrollUntilVisible(toggle, 150);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+    final shown = calls.lastWhere((call) => call.method == 'patientUpdate');
+    expect((shown.arguments as Map)['medicineSummary'], '가상 약 A 외 1개');
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    final hidden = calls.lastWhere((call) => call.method == 'patientUpdate');
+    expect((hidden.arguments as Map).containsKey('medicineSummary'), isFalse);
+    final before = calls.where((call) => call.method == 'patientUpdate').length;
+    owner = 'owner-b';
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+    expect(calls.where((call) => call.method == 'patientUpdate').length, before);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    debugDefaultTargetPlatformOverride = null;
+  });
+  testWidgets('medicine visibility choice explains exposure in English', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    const channel = MethodChannel('test/english-live-privacy');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      (_) async => true,
+    );
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null),
+    );
+    final fake = FakeDemo();
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: DemoInquiryScreen(
+          repository: fake,
+          initialRecord: fake.row('queued'),
+          liveActivityService: const PatientInquiryLiveActivity(channel: channel),
+          draft: InquiryDraft(
+            medicineItems: const [InquiryMedicineItem(displayName: 'Test medicine')],
+            radiusMeters: 1000,
+            location: const EphemeralLocation(latitude: 37, longitude: 127),
+          ),
+          pharmacies: const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Inquiry received'), findsOneWidget);
+    final toggle = find.byKey(const Key('live-activity-medicine-toggle'));
+    await tester.scrollUntilVisible(toggle, 150);
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+    expect(find.text('Show medicine name in Live Activity'), findsOneWidget);
+    expect(find.textContaining('Others may see it on your Lock Screen'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('What you can do now'), 150);
+    expect(find.textContaining('has not checked your inquiry yet'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    debugDefaultTargetPlatformOverride = null;
+  });
+  testWidgets('submitted receipt back skips input routes and displays four states', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 2400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final nav = GlobalKey<NavigatorState>();
+    final record = DemoInquiry(
+      id: 'complete',
+      pharmacyName: '선택 약국',
+      status: 'responded',
+      expiresAt: DateTime(2099),
+      respondedAt: DateTime(2026),
+      responseExpiresAt: DateTime(2099),
+      responses: const [
+        DemoMedicineResponse(name: '약 A', status: 'available'),
+        DemoMedicineResponse(name: '약 B', status: 'consultation_possible'),
+        DemoMedicineResponse(name: '약 C', status: 'unavailable'),
+        DemoMedicineResponse(name: '약 D', status: 'checking'),
+      ],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: nav,
+        home: const Scaffold(body: Text('HOME-ROOT')),
+      ),
+    );
+    nav.currentState!.push(
+      MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('INPUT-STEP'))),
+    );
+    await tester.pumpAndSettle();
+    nav.currentState!.push(
+      MaterialPageRoute<void>(
+        builder: (_) => DemoInquiryScreen(
+          repository: FakeDemo()..nextResponse = record,
+          draft: InquiryDraft(
+            medicineItems: const [InquiryMedicineItem(displayName: '약 A')],
+            radiusMeters: 1000,
+            location: const EphemeralLocation(latitude: 0, longitude: 0),
+          ),
+          pharmacies: const [],
+          initialRecord: record,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final label in ['원처방약 보유 응답', '동일성분 후보 약사 상담 가능', '보유하지 않음 응답', '확인 필요']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    expect(find.text('5초마다 자동으로 확인해요.'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('HOME-ROOT'), findsOneWidget);
+    expect(find.text('INPUT-STEP'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('Waiting actions open only the selected public phone after a tap', (tester) async {
     final opened = <Uri>[];
     final fake = FakeDemo();
@@ -268,6 +466,7 @@ void main() {
     expect(find.text('문의 접수 완료 · 수신 확인 대기'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('수신 상태 다시 확인'), 150);
     await tester.pumpAndSettle();
+    fake.nextResponse = fake.row('received');
     await tester.tap(find.text('수신 상태 다시 확인'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('수신 확인 완료'), -200);

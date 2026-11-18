@@ -52,7 +52,11 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('nearby-pharmacies-button')));
     await tester.tap(find.byKey(const Key('nearby-pharmacies-button')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('use-inquiry-address-button')));
+    final change = find.text('위치 다시 설정');
+    await tester.scrollUntilVisible(change, 150);
+    await tester.tap(change);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('주소로 직접 설정'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('inquiry-address-field')), '역삼동');
     await tester.tap(find.byKey(const Key('confirm-inquiry-address-button')));

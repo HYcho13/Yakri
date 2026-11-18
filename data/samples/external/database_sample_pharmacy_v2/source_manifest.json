@@ -1,0 +1,46 @@
+{
+  "retrieved_on": "2026-11-17",
+  "publisher": "Database Sample / Dataset Repo",
+  "source_page": "https://databasesample.com/datasets/pharmacy-sample-database",
+  "license_as_published": "CC0 1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "nature": "Publisher describes Dataset Repo datasets as synthetic; not Korean pharmacy export data",
+  "files": [
+    {
+      "file": "inventory_stocks.csv",
+      "source_url": "https://database-sample-website.s3.eu-north-1.amazonaws.com/datasets/pharmacy-sample-database/v2/csv/inventory_stocks.csv",
+      "sha256": "996eb4d17d4ca9eca5d48f9c8cd4086ff162cc3f9771197352273804e75caeed",
+      "rows": 10,
+      "columns": [
+        "id",
+        "batch_number",
+        "branch_id",
+        "expiry_date",
+        "medicine_id",
+        "quantity",
+        "shelf_id"
+      ],
+      "bytes": 437
+    },
+    {
+      "file": "medicines.csv",
+      "source_url": "https://database-sample-website.s3.eu-north-1.amazonaws.com/datasets/pharmacy-sample-database/v2/csv/medicines.csv",
+      "sha256": "88455d2dee3d813725b7a60e1c25b3b7da842acf66582d7ec3a5be62a2463012",
+      "rows": 240,
+      "columns": [
+        "id",
+        "category_id",
+        "dosage_form_id",
+        "manufacturer_id",
+        "name",
+        "packaging_type_id",
+        "price",
+        "requires_prescription",
+        "scientific_name",
+        "sku",
+        "strength"
+      ],
+      "bytes": 15442
+    }
+  ]
+}

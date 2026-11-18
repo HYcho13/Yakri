@@ -15,14 +15,38 @@ import {
   type WebsiteThemeChoice,
 } from "./features/theme/websiteTheme";
 import { SiteAccountMenu } from "./components/account/SiteAccountMenu";
-import { EmailVerificationPage } from "./pages/EmailVerificationPage";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { ServiceHelpPanel } from "./features/help/ServiceHelpPanel";
+import "./components/service-help-trigger.css";
 import { RoadLoader } from "./components/RoadLoader";
+import { StaffWorkspaceLoading } from "./components/StaffWorkspaceLoading";
 import { IntroPage } from "./pages/IntroPage";
-import { PatientWebPage } from "./pages/PatientWebPage";
-import { DeleteAccountPage } from "./pages/DeleteAccountPage";
-import { LegalDocumentPage } from "./pages/LegalDocumentPage";
 import { isAuthCallback } from "./features/patient/authCallback";
+
+const EmailVerificationPage = lazy(async () => {
+  const module = await import("./pages/EmailVerificationPage");
+  return { default: module.EmailVerificationPage };
+});
+const DeleteAccountPage = lazy(async () => {
+  const module = await import("./pages/DeleteAccountPage");
+  return { default: module.DeleteAccountPage };
+});
+const LegalDocumentPage = lazy(async () => {
+  const module = await import("./pages/LegalDocumentPage");
+  return { default: module.LegalDocumentPage };
+});
+
+const PatientWebPage = lazy(async () => {
+  const module = await import("./pages/PatientWebPage");
+  return { default: module.PatientWebPage };
+});
 
 const StaffWorkspacePage = lazy(async () => {
   const module = await import("./pages/StaffWorkspacePage");
@@ -61,23 +85,27 @@ type Route =
 function routeFromHash(): Route {
   if (window.location.hash === "#/admin") return "admin";
   if (window.location.hash === "#/pharmacy-signup") return "pharmacy-signup";
-  if (window.location.hash === "#/pharmacy-workspace")
+  if (window.location.hash === "#/pharmacy-workspace") {
     return "pharmacy-workspace";
+  }
   if (
     window.location.hash === "#/inbox" ||
     window.location.hash === "#/demo-inbox"
-  )
+  ) {
     return "demo-inbox";
+  }
   if (window.location.hash === "#/legal/terms") return "terms";
   if (window.location.hash === "#/legal/privacy") return "privacy";
-  if (window.location.hash.startsWith("#/delete-account"))
+  if (window.location.hash.startsWith("#/delete-account")) {
     return "delete-account";
+  }
   if (window.location.hash.startsWith("#/pharmacy")) return "pharmacy";
   if (window.location.hash.startsWith("#/nearby")) return "nearby";
   if (window.location.hash.startsWith("#/web")) return "web";
   if (window.location.hash === "#/") return "intro";
-  if (isAuthCallback(window.location.search, window.location.hash))
+  if (isAuthCallback(window.location.search, window.location.hash)) {
     return "email-verification";
+  }
   return "intro";
 }
 
@@ -100,6 +128,7 @@ export function App() {
   const websiteTheme = useWebsiteTheme();
   const websiteLanguage = useWebsiteLanguage();
   const [staffAccess, setStaffAccess] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [route, setRoute] = useState<Route>(routeFromHash);
   const [displayedRoute, setDisplayedRoute] = useState<Route>(routeFromHash);
   const [transitionState, setTransitionState] = useState<
@@ -109,6 +138,26 @@ export function App() {
   const exitTimer = useRef<number | undefined>(undefined);
   const enterTimer = useRef<number | undefined>(undefined);
   const routeStageRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (
+      displayedRoute !== "pharmacy-workspace" &&
+      displayedRoute !== "pharmacy-signup"
+    ) return;
+    const previous = window.history.scrollRestoration;
+    window.history.scrollRestoration = "manual";
+    const scrollStyle = document.documentElement.style;
+    const previousBehavior = scrollStyle.scrollBehavior;
+    scrollStyle.scrollBehavior = "auto";
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    scrollStyle.scrollBehavior = previousBehavior;
+    return () => {
+      window.history.scrollRestoration = previous;
+    };
+  }, [displayedRoute]);
+  useEffect(() => {
+    setHelpOpen(false);
+  }, [displayedRoute]);
 
   useEffect(() => {
     const handleRoute = () => setRoute(routeFromHash());
@@ -131,8 +180,9 @@ export function App() {
     if (
       !("IntersectionObserver" in window) ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
+    ) {
       return;
+    }
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -192,13 +242,22 @@ export function App() {
     <LocalizedContent>
       {
         <div
-          className={`siteShell${displayedRoute === "intro" ? " siteShellIntro" : ""}`}
+          className={`siteShell${
+            displayedRoute === "intro" ? " siteShellIntro" : ""
+          }`}
         >
           <Header
             activeRoute={displayedRoute}
             staffAccess={staffAccess}
             websiteTheme={websiteTheme}
             websiteLanguage={websiteLanguage}
+            helpOpen={helpOpen}
+            onOpenHelp={() => setHelpOpen(true)}
+          />
+          <ServiceHelpPanel
+            open={helpOpen}
+            onClose={() => setHelpOpen(false)}
+            language={websiteLanguage.language}
           />
           <div
             ref={routeStageRef}
@@ -210,11 +269,13 @@ export function App() {
               </Suspense>
             )}
             {displayedRoute === "email-verification" && (
-              <EmailVerificationPage />
+              <Suspense fallback={<PortalLoadingState />}>
+                <EmailVerificationPage />
+              </Suspense>
             )}
             {displayedRoute === "intro" && <IntroPage />}
             {displayedRoute === "pharmacy-signup" && (
-              <Suspense fallback={<PortalLoadingState />}>
+              <Suspense fallback={<StaffWorkspaceLoading />}>
                 <StaffWorkspacePage
                   initialMode="signup"
                   onAccessChange={setStaffAccess}
@@ -222,7 +283,7 @@ export function App() {
               </Suspense>
             )}
             {displayedRoute === "pharmacy-workspace" && (
-              <Suspense fallback={<PortalLoadingState />}>
+              <Suspense fallback={<StaffWorkspaceLoading />}>
                 <StaffWorkspacePage onAccessChange={setStaffAccess} />
               </Suspense>
             )}
@@ -231,11 +292,20 @@ export function App() {
                 <DemoInboxPage />
               </Suspense>
             )}
-            {displayedRoute === "nearby" && <PatientWebPage nearbyOnly />}
-            {displayedRoute === "web" && <PatientWebPage />}
-            {displayedRoute === "delete-account" && <DeleteAccountPage />}
+            {(displayedRoute === "nearby" || displayedRoute === "web") && (
+              <Suspense fallback={<PortalLoadingState />}>
+                <PatientWebPage nearbyOnly={displayedRoute === "nearby"} />
+              </Suspense>
+            )}
+            {displayedRoute === "delete-account" && (
+              <Suspense fallback={<PortalLoadingState />}>
+                <DeleteAccountPage />
+              </Suspense>
+            )}
             {(displayedRoute === "terms" || displayedRoute === "privacy") && (
-              <LegalDocumentPage document={displayedRoute} />
+              <Suspense fallback={<PortalLoadingState />}>
+                <LegalDocumentPage document={displayedRoute} />
+              </Suspense>
             )}
             {displayedRoute === "pharmacy" && (
               <Suspense fallback={<PortalLoadingState />}>
@@ -270,9 +340,13 @@ function Header({
   staffAccess,
   websiteTheme,
   websiteLanguage,
+  helpOpen,
+  onOpenHelp,
 }: {
   activeRoute: Route;
   staffAccess: boolean;
+  helpOpen: boolean;
+  onOpenHelp: () => void;
   websiteLanguage: {
     language: WebsiteLanguage;
     brandName: string;
@@ -299,12 +373,10 @@ function Header({
               서비스 소개
             </a>
             <a
-              className={
-                activeRoute === "web" || activeRoute === "nearby"
-                  ? "active"
-                  : ""
-              }
-              href="#/web"
+              className={activeRoute === "web" || activeRoute === "nearby"
+                ? "active"
+                : ""}
+              href="#/web?view=patient"
             >
               웹으로 찾기
             </a>
@@ -325,6 +397,40 @@ function Header({
               appearance={websiteTheme}
               displayLanguage={websiteLanguage}
             />
+            <button
+              type="button"
+              className="serviceHelpTrigger"
+              aria-label={translateUI(
+                "서비스 이용 도움말",
+                websiteLanguage.language,
+              )}
+              aria-haspopup="dialog"
+              aria-expanded={helpOpen}
+              onClick={onOpenHelp}
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                aria-hidden="true"
+              >
+                <circle
+                  cx="12"
+                  cy="12"
+                  r="9"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                />
+                <path
+                  d="M9.5 9a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4M12 16.5v.1"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <span>{translateUI("도움말", websiteLanguage.language)}</span>
+            </button>
           </nav>
         </header>
       }

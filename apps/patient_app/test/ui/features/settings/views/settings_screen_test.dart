@@ -75,7 +75,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -320));
+    await tester.scrollUntilVisible(find.text('이 앱이 하지 않는 것'), 200);
     await tester.pumpAndSettle();
     await tester.tap(find.text('이 앱이 하지 않는 것'));
     await tester.pumpAndSettle();
@@ -152,6 +152,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('동의 내역 보기 / 철회'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 120));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('동의 내역 보기 / 철회'));
     await tester.pumpAndSettle();
     expect(find.textContaining('버전 2026-09-17'), findsOneWidget);

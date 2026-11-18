@@ -51,10 +51,9 @@ function formatDistance(meters: number): string {
 function medicineHeading(medicine: MedicineResult) {
   const detailIndex = medicine.displayName.lastIndexOf("_(");
   return {
-    name:
-      detailIndex < 0
-        ? medicine.displayName
-        : medicine.displayName.slice(0, detailIndex),
+    name: detailIndex < 0
+      ? medicine.displayName
+      : medicine.displayName.slice(0, detailIndex),
     details: [
       detailIndex < 0
         ? medicine.strength
@@ -78,7 +77,7 @@ export function PatientWebPage({
 } = {}) {
   // Capture errors before the Auth client removes callback URL parameters.
   const [callbackMessage] = useState(() =>
-    authCallbackMessage(window.location.search, window.location.hash),
+    authCallbackMessage(window.location.search, window.location.hash)
   );
   const configuredRepository = useMemo(
     () => createConfiguredPatientRepository(),
@@ -91,14 +90,12 @@ export function PatientWebPage({
         : null,
     [injectedAccountRepository],
   );
-  const accountRepository =
-    injectedAccountRepository === undefined
-      ? configuredAccountRepository
-      : injectedAccountRepository;
-  const repository =
-    injectedRepository === undefined
-      ? configuredRepository
-      : injectedRepository;
+  const accountRepository = injectedAccountRepository === undefined
+    ? configuredAccountRepository
+    : injectedAccountRepository;
+  const repository = injectedRepository === undefined
+    ? configuredRepository
+    : injectedRepository;
   const [searchAccountId, setSearchAccountId] = useState<string | null>(null);
 
   return (
@@ -112,15 +109,17 @@ export function PatientWebPage({
             </div>
             <div className="productHeroBody">
               <h1>
-                {nearbyOnly ? (
-                  <>
-                    내 주변 <em>약국을 찾아보세요.</em>
-                  </>
-                ) : (
-                  <>
-                    웹에서 약품과 <em>주변 약국을</em> 살펴보세요.
-                  </>
-                )}
+                {nearbyOnly
+                  ? (
+                    <>
+                      내 주변 <em>약국을 찾아보세요.</em>
+                    </>
+                  )
+                  : (
+                    <>
+                      웹에서 약품과 <em>주변 약국을</em> 살펴보세요.
+                    </>
+                  )}
               </h1>
               <div className="productHeroDescription">
                 <p>
@@ -200,22 +199,22 @@ function PatientSearchContent({
   // 고른 지역이 기기 위치보다 우선한다. 사용자가 명시적으로 선택한 값이기 때문이다.
   const origin: SearchOrigin | null = chosenRegion
     ? {
-        kind: "region",
-        label: chosenRegion.regionLabel,
-        latitude: chosenRegion.latitude,
-        longitude: chosenRegion.longitude,
-      }
+      kind: "region",
+      label: chosenRegion.regionLabel,
+      latitude: chosenRegion.latitude,
+      longitude: chosenRegion.longitude,
+    }
     : location.status === "granted"
-      ? {
-          kind: "device",
-          latitude: location.latitude,
-          longitude: location.longitude,
-        }
-      : null;
-  const radiusMeters =
-    origin?.kind === "region" ? REGION_RADIUS_METERS : SEARCH_RADIUS_METERS;
-  const locationFailed =
-    location.status === "denied" ||
+    ? {
+      kind: "device",
+      latitude: location.latitude,
+      longitude: location.longitude,
+    }
+    : null;
+  const radiusMeters = origin?.kind === "region"
+    ? REGION_RADIUS_METERS
+    : SEARCH_RADIUS_METERS;
+  const locationFailed = location.status === "denied" ||
     location.status === "unsupported" ||
     location.status === "error";
 
@@ -252,10 +251,11 @@ function PatientSearchContent({
         if (!cancelled) setPharmacies(nearby);
       })
       .catch((caught: unknown) => {
-        if (!cancelled)
+        if (!cancelled) {
           setCountError(
             caught instanceof Error ? caught.message : "확인에 실패했어요.",
           );
+        }
       })
       .finally(() => {
         if (!cancelled) setCountLoading(false);
@@ -331,8 +331,8 @@ function PatientSearchContent({
   }
 
   function chooseRegion(label: string) {
-    const found =
-      regions?.find((region) => region.regionLabel === label) ?? null;
+    const found = regions?.find((region) => region.regionLabel === label) ??
+      null;
     setPharmacies(null);
     setCountError(null);
     setChosenRegion(found);
@@ -374,11 +374,9 @@ function PatientSearchContent({
       {!origin && locationFailed && (
         <div className="portalAlert errorAlert" role="alert">
           <span>
-            {
-              LOCATION_ERROR_MESSAGES[
-                location.status as keyof typeof LOCATION_ERROR_MESSAGES
-              ]
-            }
+            {LOCATION_ERROR_MESSAGES[
+              location.status as keyof typeof LOCATION_ERROR_MESSAGES
+            ]}
           </span>
           {location.status !== "unsupported" && (
             <button type="button" onClick={onLocate}>
@@ -391,7 +389,8 @@ function PatientSearchContent({
         (locationFailed ||
           regions !== null ||
           regionsLoading ||
-          regionsError) && (
+          regionsError) &&
+        (
           <div className="regionFallback">
             <h3>위치 없이 지역으로 찾기</h3>
             <p>
@@ -449,76 +448,78 @@ function PatientSearchContent({
         !countLoading &&
         !countError &&
         pharmacies !== null &&
-        (pharmacies.length > 0 ? (
-          <>
-            <div className="resultHeader nearbyResultHeader">
-              <div>
-                <small>
-                  {origin.kind === "region"
-                    ? `${origin.label} 중심`
-                    : "내 위치 기준"}{" "}
-                  · 반경 {(radiusMeters / 1000).toFixed(1)}km · 가까운 순
-                </small>
-                <h2>주변 약국 {pharmacies.length}곳을 찾았어요</h2>
+        (pharmacies.length > 0
+          ? (
+            <>
+              <div className="resultHeader nearbyResultHeader">
+                <div>
+                  <small>
+                    {origin.kind === "region"
+                      ? `${origin.label} 중심`
+                      : "내 위치 기준"} · 반경{" "}
+                    {(radiusMeters / 1000).toFixed(1)}km · 가까운 순
+                  </small>
+                  <h2>주변 약국 {pharmacies.length}곳을 찾았어요</h2>
+                </div>
+                {origin.kind === "region" && (
+                  <button
+                    type="button"
+                    className="smallButton"
+                    onClick={onLocate}
+                  >
+                    내 위치로 찾기
+                  </button>
+                )}
               </div>
-              {origin.kind === "region" && (
-                <button
-                  type="button"
-                  className="smallButton"
-                  onClick={onLocate}
-                >
-                  내 위치로 찾기
-                </button>
-              )}
+              <ul className="nearbyPharmacyList">
+                {pharmacies.map((pharmacy) => (
+                  <li key={pharmacy.pharmacyId} className="staggerItem">
+                    <div className="nearbyPharmacyMain">
+                      <strong translate="no">{pharmacy.displayName}</strong>
+                      <small translate="no">{pharmacy.address}</small>
+                    </div>
+                    <div className="nearbyPharmacyMeta">
+                      <b>{formatDistance(pharmacy.distanceMeters)}</b>
+                      {pharmacy.phoneNumber && (
+                        <a href={`tel:${pharmacy.phoneNumber}`}>
+                          {pharmacy.phoneNumber}
+                        </a>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <p className="legalLine">
+                시연용 약국 목록입니다. YakRi 참여·응답 여부를 보증하지 않아요.
+                거리는 직선거리 기준이라 실제 이동 거리와 다를 수 있어요.
+                {origin.kind === "region" &&
+                  " 선택한 지역의 중심점에서 잰 거리이므로 실제 계신 위치와는 차이가 큽니다."}
+              </p>
+            </>
+          )
+          : (
+            <div className="emptyState">
+              <div className="emptyRoute">0</div>
+              <h2>이 주변엔 표시할 약국이 없어요</h2>
+              <p>다른 위치에서 다시 확인해 주세요.</p>
             </div>
-            <ul className="nearbyPharmacyList">
-              {pharmacies.map((pharmacy) => (
-                <li key={pharmacy.pharmacyId} className="staggerItem">
-                  <div className="nearbyPharmacyMain">
-                    <strong translate="no">{pharmacy.displayName}</strong>
-                    <small translate="no">{pharmacy.address}</small>
-                  </div>
-                  <div className="nearbyPharmacyMeta">
-                    <b>{formatDistance(pharmacy.distanceMeters)}</b>
-                    {pharmacy.phoneNumber && (
-                      <a href={`tel:${pharmacy.phoneNumber}`}>
-                        {pharmacy.phoneNumber}
-                      </a>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-            <p className="legalLine">
-              시연용 약국 목록입니다. YakRi 참여·응답 여부를 보증하지 않아요.
-              거리는 직선거리 기준이라 실제 이동 거리와 다를 수 있어요.
-              {origin.kind === "region" &&
-                " 선택한 지역의 중심점에서 잰 거리이므로 실제 계신 위치와는 차이가 큽니다."}
-            </p>
-          </>
-        ) : (
-          <div className="emptyState">
-            <div className="emptyRoute">0</div>
-            <h2>이 주변엔 표시할 약국이 없어요</h2>
-            <p>다른 위치에서 다시 확인해 주세요.</p>
-          </div>
-        ))}
+          ))}
     </>
   );
-  if (nearbyOnly)
+  if (nearbyOnly) {
     return (
       <LocalizedContent>
         {
           <section className="nearbyHome" aria-label="주변 약국 찾기">
-            {!repository ? (
-              <p role="alert">
-                약국 조회 서비스를 연결하지 못했어요. 잠시 후 다시 시도해
-                주세요.
-              </p>
-            ) : (
-              directoryContent
-            )}
-            <a className="linkButton" href="#/web">
+            {!repository
+              ? (
+                <p role="alert">
+                  약국 조회 서비스를 연결하지 못했어요. 잠시 후 다시 시도해
+                  주세요.
+                </p>
+              )
+              : directoryContent}
+            <a className="linkButton" href="#/web?view=patient">
               약품 이름으로 검색하기
             </a>
             <p className="privacyNote">
@@ -529,6 +530,7 @@ function PatientSearchContent({
         }
       </LocalizedContent>
     );
+  }
   return (
     <LocalizedContent>
       {
@@ -663,53 +665,54 @@ function PatientSearchContent({
                 !searching &&
                 results !== null &&
                 results.length === 0 && (
-                  <div className="emptyState resultContent">
-                    <div className="emptyRoute">···</div>
-                    <h2>일치하는 약품을 찾지 못했어요</h2>
-                    <p>제품명이나 성분명을 정확히 다시 입력해 주세요.</p>
-                  </div>
-                )}
+                <div className="emptyState resultContent">
+                  <div className="emptyRoute">···</div>
+                  <h2>일치하는 약품을 찾지 못했어요</h2>
+                  <p>제품명이나 성분명을 정확히 다시 입력해 주세요.</p>
+                </div>
+              )}
               {repository &&
                 !searching &&
                 results !== null &&
                 results.length > 0 &&
                 !selected && (
-                  <div className="resultContent" key={query}>
-                    <div className="resultHeader">
-                      <div>
-                        <small>“{query}” 검색 결과</small>
-                        <h2>{results.length}개 약품을 찾았어요</h2>
-                      </div>
-                    </div>
-                    <div className="medicineList">
-                      {results.map((medicine) => (
-                        <article key={medicine.productCode}>
-                          <span>Rx</span>
-                          <div>
-                            <strong translate="no">
-                              {medicine.displayName}
-                            </strong>
-                            <small>
-                              {[
-                                medicine.strength,
-                                medicine.dosageForm,
-                                medicine.manufacturer,
-                              ]
-                                .filter(Boolean)
-                                .join(" · ") || "규격 정보 없음"}
-                            </small>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => selectMedicine(medicine)}
-                          >
-                            선택
-                          </button>
-                        </article>
-                      ))}
+                <div className="resultContent" key={query}>
+                  <div className="resultHeader">
+                    <div>
+                      <small>“{query}” 검색 결과</small>
+                      <h2>{results.length}개 약품을 찾았어요</h2>
                     </div>
                   </div>
-                )}
+                  <div className="medicineList">
+                    {results.map((medicine) => (
+                      <article key={medicine.productCode}>
+                        <span>Rx</span>
+                        <div>
+                          <strong translate="no">
+                            {medicine.displayName}
+                          </strong>
+                          <small>
+                            {[
+                              medicine.strength,
+                              medicine.dosageForm,
+                              medicine.manufacturer,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ") || "규격 정보 없음"}
+                          </small>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            selectMedicine(medicine)}
+                        >
+                          선택
+                        </button>
+                      </article>
+                    ))}
+                  </div>
+                </div>
+              )}
               {selected && selectedHeading && (
                 <div className="resultContent detailSwap">
                   <div className="resultHeader selectedMedicineHeader">

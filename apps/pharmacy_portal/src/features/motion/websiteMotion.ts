@@ -1,4 +1,6 @@
 export const websiteMotion = {
+  helpEnter: 260,
+  helpExit: 170,
   theme: 480,
   state: 320,
   input: 140,
@@ -12,7 +14,7 @@ export function prefersReducedMotion() {
   );
 }
 const incoming =
-  'article,li,.selectedMedicineHeader,.medicinePhotoGrid,.patientAccountGrid,.patientAccountSignedIn,.patientAccountConsent,.nearbyHome,.demoInboxItem,.emptyState,.applicationStatusSummary,[role="dialog"],[role="status"],[role="alert"]';
+  '.staffWorkspaceReady,article,li,.selectedMedicineHeader,.medicinePhotoGrid,.patientAccountGrid,.patientAccountSignedIn,.patientAccountConsent,.nearbyHome,.demoInboxItem,.emptyState,.applicationStatusSummary,[role="dialog"],[role="status"],[role="alert"]';
 const updated =
   '[role="status"],[role="alert"],.notice,.error,.staffSelectionCount,.demoInboxItem > p';
 /** Animate only current DOM. No outgoing copies, input values, timers delaying auth or typing. */
@@ -27,10 +29,13 @@ export function initializeWebsiteMotion(
   const reveal = (element: HTMLElement) => {
     if (
       !element.isConnected ||
+      (element.classList.contains("staffWorkspaceReady") &&
+        !!element.closest(".route-entering")) ||
       prefersReducedMotion() ||
       typeof element.animate !== "function"
-    )
+    ) {
       return;
+    }
     animations.get(element)?.cancel();
     const animation = element.animate(
       [
@@ -71,11 +76,12 @@ export function initializeWebsiteMotion(
         target instanceof HTMLTextAreaElement
       ) ||
       prefersReducedMotion()
-    )
+    ) {
       return;
+    }
     target.dataset.editing = (event as InputEvent).inputType?.startsWith(
-      "delete",
-    )
+        "delete",
+      )
       ? "delete"
       : "insert";
     window.clearTimeout(inputTimers.get(target));
@@ -89,43 +95,52 @@ export function initializeWebsiteMotion(
   };
   root.addEventListener("input", onInput);
   const observer = new MutationObserver((records) => {
-    for (const [element, animation] of animations)
+    for (const [element, animation] of animations) {
       if (!element.isConnected) {
         animation.cancel();
         animations.delete(element);
       }
-    for (const [element, timer] of inputTimers)
+    }
+    for (const [element, timer] of inputTimers) {
       if (!element.isConnected) {
         window.clearTimeout(timer);
         inputTimers.delete(element);
       }
+    }
     if (prefersReducedMotion()) return;
     for (const record of records) {
-      const target =
-        record.target instanceof HTMLElement
-          ? record.target
-          : record.target.parentElement;
-      if (!target || target.closest('input,textarea,[contenteditable="true"]'))
+      const target = record.target instanceof HTMLElement
+        ? record.target
+        : record.target.parentElement;
+      if (
+        !target || target.closest('input,textarea,[contenteditable="true"]')
+      ) {
         continue;
+      }
       if (record.type === "characterData") {
         schedule(target.closest<HTMLElement>(updated));
         continue;
       }
       if (record.type === "attributes") {
-        if (record.attributeName === "open" && target.hasAttribute("open"))
+        if (record.attributeName === "open" && target.hasAttribute("open")) {
           schedule(
             target.querySelector<HTMLElement>(".siteAccountPanel") ?? target,
           );
-        else if (record.attributeName === "class" && target.matches(incoming))
+        } else if (
+          record.attributeName === "class" && target.matches(incoming) &&
+          !target.classList.contains("staffWorkspaceReady")
+        ) {
           schedule(target);
+        }
         continue;
       }
       if (target.matches(updated)) schedule(target);
-      for (const node of record.addedNodes)
+      for (const node of record.addedNodes) {
         if (node instanceof HTMLElement) {
           if (node.matches(incoming)) schedule(node);
           node.querySelectorAll<HTMLElement>(incoming).forEach(schedule);
         }
+      }
     }
   });
   observer.observe(root, {
@@ -135,10 +150,9 @@ export function initializeWebsiteMotion(
     attributes: true,
     attributeFilter: ["class", "open"],
   });
-  const motionMedia =
-    typeof window.matchMedia === "function"
-      ? window.matchMedia("(prefers-reduced-motion: reduce)")
-      : null;
+  const motionMedia = typeof window.matchMedia === "function"
+    ? window.matchMedia("(prefers-reduced-motion: reduce)")
+    : null;
   const stopAnimations = () => {
     if (prefersReducedMotion()) {
       animations.forEach((a) => a.cancel());

@@ -1,0 +1,52 @@
+{
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+  "rows": [
+    {
+      "file": "public_template_print.png",
+      "dimensions": [
+        2200,
+        1556
+      ],
+      "text": "Inventorily public example\n\nPublic pharmacy inventory example\n\n- values unchanged, rendered locally. Units and stock timestamp are absent. Do not import as Korean stock.\n\nitem_id\n\nndc_or_sku\n\nname                         category                     location                      quantity\nPH-OTC-001               UPC-0001                  OTC pain relief             OTC                        Aisle OTC-1                14\nPH-SUP-018               SKU-BAG-02              Prescription bags          Packaging                 Counter cabinet            500\nPH-DEV-041                 SKU-METER-01             Glucose meter               Devices                       Locked cabinet              7\n\n"
+    },
+    {
+      "file": "synthetic_stock_print.png",
+      "dimensions": [
+        2200,
+        1556
+      ],
+      "text": "YakRi synthetic OCR control\n\nSynthetic QA only - invented products and quantities, not actual medicine or pharmacy stock. Source timestamp must be entered by reviewer.\n\nproduct_code                                  display_name                                  quantity                                         unit\nQA-PRINT-001                                Synthetic stock item A                       12                                                tablets\nQA-PRINT-002                             Synthetic stock item B                     0                                             capsules\n\n"
+    }
+  ],
+  "served": [
+    {
+      "route": "/tesseract.min.js",
+      "size": 62961
+    },
+    {
+      "route": "/ocr/worker.min.js",
+      "size": 111307
+    },
+    {
+      "route": "/ocr/tesseract-core-relaxedsimd-lstm.wasm.js",
+      "size": 3905767
+    },
+    {
+      "route": "/ocr/kor.traineddata.gz",
+      "size": 1572336
+    },
+    {
+      "route": "/ocr/eng.traineddata.gz",
+      "size": 2952873
+    },
+    {
+      "route": "/sample/public_template_print.png",
+      "size": 91409
+    },
+    {
+      "route": "/sample/synthetic_stock_print.png",
+      "size": 76562
+    }
+  ],
+  "scope": "Isolated Chrome headless actual browser Worker with same-origin local assets; no app auth, UI interaction or production backend involved"
+}

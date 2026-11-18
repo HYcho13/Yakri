@@ -1,3 +1,5 @@
+import 'package:yakri_patient/domain/models/demo_inquiry.dart';
+
 enum InquiryStatus {
   open,
   completed,
@@ -97,8 +99,10 @@ class InquiryHistoryEntry {
     required this.record,
     required List<InquiryMedicineItem> medicineItems,
     this.pharmacyName,
+    this.demoInquiry,
   }) : medicineItems = List.unmodifiable(medicineItems);
 
+  final DemoInquiry? demoInquiry;
   final String? pharmacyName;
   final InquiryRecord record;
   final List<InquiryMedicineItem> medicineItems;

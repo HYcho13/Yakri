@@ -1,0 +1,1 @@
+/Users/daoule/Desktop/YakRi/docs/TEAM_QA_VIDEO_TODO_2026-10-14.md

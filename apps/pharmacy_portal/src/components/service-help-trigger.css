@@ -1,0 +1,30 @@
+.siteShell .siteHeader .serviceHelpTrigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: var(--weight-control);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.siteShell .siteHeader .serviceHelpTrigger:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 3px;
+}
+@media (max-width:650px) {
+  .siteShell .siteHeader .serviceHelpTrigger {
+    padding-inline: 10px;
+  }
+  .serviceHelpTrigger span {
+    display: none;
+  }
+}

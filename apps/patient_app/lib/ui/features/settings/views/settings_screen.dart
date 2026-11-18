@@ -1,3 +1,5 @@
+import 'package:yakri_patient/data/services/pending_demo_requests.dart';
+import 'package:yakri_patient/ui/features/help/views/service_help_screen.dart';
 import 'package:yakri_patient/data/repositories/staff_account_repository.dart';
 import 'package:yakri_patient/data/repositories/operations_repository.dart';
 import 'package:yakri_patient/ui/features/support/views/support_screen.dart';
@@ -45,6 +47,50 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   late Future<bool> _agreements = widget.agreementRepository.hasAcceptedRequiredAgreements();
+
+  Future<void> _clearPendingRequests() async {
+    final owner = widget.authRepository.currentUser?.id;
+    if (owner == null) return;
+    final english = context.l10n.localeName.startsWith('en');
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(english ? 'Clear unresolved requests?' : '미확인 요청을 초기화할까요?'),
+        content: Text(
+          english
+              ? 'First check your inquiry history and make sure no request is still being sent. Clearing retry IDs can create a duplicate if an earlier request was received.'
+              : '먼저 문의 기록을 확인하고 전송 중인 요청이 없는지 확인해 주세요. 재시도 정보를 지우면 이미 접수된 문의가 중복될 수 있어요.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(english ? 'Cancel' : '취소'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(english ? 'Clear after checking' : '확인 후 초기화'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true || widget.authRepository.currentUser?.id != owner) return;
+    try {
+      await PendingDemoRequests().clearOwner(owner);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(english ? 'Retry information cleared.' : '재시도 정보를 초기화했어요.')),
+        );
+      }
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(english ? 'Could not clear retry information.' : '재시도 정보를 지우지 못했어요.'),
+          ),
+        );
+      }
+    }
+  }
 
   Future<void> _openAccount() async {
     await Navigator.of(context).push<bool>(
@@ -157,6 +203,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
             SettingsGroup(
               title: context.l10n.appUsage,
               children: [
+                SettingsActionRow(
+                  key: const Key('settings-service-help'),
+                  icon: LucideIcons.circleHelp,
+                  title: context.l10n.localeName.startsWith('en') ? 'Service help' : '서비스 이용 도움말',
+                  subtitle: context.l10n.localeName.startsWith('en')
+                      ? 'On-device guide to using YakRi'
+                      : '기기 안에서 확인하는 사용 방법 안내',
+                  onTap: () => Navigator.of(context).push(
+                    YakriRoute<void>(builder: (_) => const ServiceHelpScreen()),
+                  ),
+                ),
+                if (widget.authRepository.currentUser != null)
+                  SettingsActionRow(
+                    key: const Key('settings-clear-pending-inquiries'),
+                    icon: LucideIcons.refreshCw,
+                    title: context.l10n.localeName.startsWith('en')
+                        ? 'Unresolved inquiry requests'
+                        : '미확인 문의 요청 관리',
+                    subtitle: context.l10n.localeName.startsWith('en')
+                        ? 'Review before clearing retry information'
+                        : '문의 기록을 확인한 뒤 재시도 정보 초기화',
+                    onTap: _clearPendingRequests,
+                  ),
                 SettingsActionRow(
                   icon: LucideIcons.languages,
                   title: context.l10n.appLanguage,

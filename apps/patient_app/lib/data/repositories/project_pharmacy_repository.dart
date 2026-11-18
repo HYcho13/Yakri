@@ -14,13 +14,21 @@ abstract interface class ProjectPharmacyRepository {
 }
 
 /// Reuses the existing receipt/poll/cancel screen; virtual sends never use GPS.
-class ProjectInquiryAdapter implements DemoInquiryRepository {
+class ProjectInquiryAdapter implements DemoInquiryRepository, DurableDemoReceipt {
   const ProjectInquiryAdapter(this.project, this.status);
   final ProjectPharmacyRepository project;
   final DemoInquiryRepository status;
   @override
   Future<DemoInquiry> sendDemo(InquiryDraft draft, String pharmacyId) =>
       project.sendProject(draft.medicineItems, pharmacyId);
+  @override
+  Future<void> acknowledgeDemoReceipt(String inquiryId) async {
+    final source = project;
+    if (source is DurableDemoReceipt) {
+      await (source as DurableDemoReceipt).acknowledgeDemoReceipt(inquiryId);
+    }
+  }
+
   @override
   Future<DemoInquiry> fetchDemo(String id) => status.fetchDemo(id);
   @override

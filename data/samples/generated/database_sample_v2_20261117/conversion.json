@@ -1,0 +1,210 @@
+{
+  "mode": "synthetic_fixture_only",
+  "as_of": "2026-11-17T00:00:00Z",
+  "as_of_origin": "explicit_simulation_clock_not_vendor_timestamp",
+  "unit_note": "모의 개수 단위이며 실제 포장/낱알 단위 미확인",
+  "source_rows": 10,
+  "source_quantity": 1566,
+  "output_rows": 9,
+  "output_quantity": 1516,
+  "excluded": [
+    {
+      "source_row": 4,
+      "stock_id": "4",
+      "branch_id": "12",
+      "medicine_id": "34",
+      "quantity": 50,
+      "expiry_date": "2026-06-20",
+      "reason": "expired_at_simulation_date"
+    }
+  ],
+  "branches": {
+    "1": [
+      {
+        "branch_id": "1",
+        "product_code": "qa-sample-v2-1",
+        "display_name": "[모의] Folic Acid 5 mg/ml (MED-73405)",
+        "quantity": 90,
+        "unit": "개",
+        "as_of": "2026-11-17T00:00:00Z",
+        "source_stock_ids": [
+          "9"
+        ]
+      },
+      {
+        "branch_id": "1",
+        "product_code": "qa-sample-v2-114",
+        "display_name": "[모의] Allopurinol 5 mg/ml (MED-17470)",
+        "quantity": 2,
+        "unit": "개",
+        "as_of": "2026-11-17T00:00:00Z",
+        "source_stock_ids": [
+          "1"
+        ]
+      }
+    ],
+    "3": [
+      {
+        "branch_id": "3",
+        "product_code": "qa-sample-v2-186",
+        "display_name": "[모의] Doxycycline 250 mg (MED-76279)",
+        "quantity": 232,
+        "unit": "개",
+        "as_of": "2026-11-17T00:00:00Z",
+        "source_stock_ids": [
+          "2"
+        ]
+      }
+    ],
+    "4": [
+      {
+        "branch_id": "4",
+        "product_code": "qa-sample-v2-55",
+        "display_name": "[모의] Metoprolol 1 g (MED-84246)",
+        "quantity": 194,
+        "unit": "개",
+        "as_of": "2026-11-17T00:00:00Z",
+        "source_stock_ids": [
+          "6"
+        ]
+      }
+    ],
+    "5": [
+      {
+        "branch_id": "5",
+        "product_code": "qa-sample-v2-184",
+        "display_name": "[모의] Budesonide 1% (MED-02386)",
+        "quantity": 260,
+        "unit": "개",
+        "as_of": "2026-11-17T00:00:00Z",
+        "source_stock_ids": [
+          "7"
+        ]
+      }
+    ],
+    "7": [
+      {
+        "branch_id": "7",
+        "product_code": "qa-sample-v2-1",
+        "display_name": "[모의] Folic Acid 5 mg/ml (MED-73405)",
+        "quantity": 171,
+        "unit": "개",
+        "as_of": "2026-11-17T00:00:00Z",
+        "source_stock_ids": [
+          "3"
+        ]
+      },
+      {
+        "branch_id": "7",
+        "product_code": "qa-sample-v2-135",
+        "display_name": "[모의] Paracetamol 40 mg (MED-64935)",
+        "quantity": 236,
+        "unit": "개",
+        "as_of": "2026-11-17T00:00:00Z",
+        "source_stock_ids": [
+          "8"
+        ]
+      }
+    ],
+    "9": [
+      {
+        "branch_id": "9",
+        "product_code": "qa-sample-v2-164",
+        "display_name": "[모의] Ciprofloxacin 1 g (MED-42499)",
+        "quantity": 328,
+        "unit": "개",
+        "as_of": "2026-11-17T00:00:00Z",
+        "source_stock_ids": [
+          "10"
+        ]
+      }
+    ],
+    "14": [
+      {
+        "branch_id": "14",
+        "product_code": "qa-sample-v2-13",
+        "display_name": "[모의] Budesonide 500 mg (MED-87099)",
+        "quantity": 3,
+        "unit": "개",
+        "as_of": "2026-11-17T00:00:00Z",
+        "source_stock_ids": [
+          "5"
+        ]
+      }
+    ]
+  },
+  "source_sha256": {
+    "inventory_stocks.csv": "996eb4d17d4ca9eca5d48f9c8cd4086ff162cc3f9771197352273804e75caeed",
+    "medicines.csv": "88455d2dee3d813725b7a60e1c25b3b7da842acf66582d7ec3a5be62a2463012",
+    "database_sample_v2.demo.json": "d9955e1da1c87e4bb1b2a85fe6abffd89bc2069492f5f4ad26c83a120cdef6d3"
+  },
+  "declared_mapping": {
+    "mode": "synthetic_fixture_only",
+    "description": "공개 샘플 식별자를 격리 QA 코드로 연결. 한국 의약품 매칭 아님.",
+    "medicines": {
+      "1": {
+        "product_code": "qa-sample-v2-1",
+        "display_name": "[모의] Folic Acid 5 mg/ml (MED-73405)",
+        "unit": "개",
+        "unit_note": "원본에 실제 단위가 없어 개발용 모의 개수로 명시함. 실제 포장/낱알 단위 아님."
+      },
+      "13": {
+        "product_code": "qa-sample-v2-13",
+        "display_name": "[모의] Budesonide 500 mg (MED-87099)",
+        "unit": "개",
+        "unit_note": "원본에 실제 단위가 없어 개발용 모의 개수로 명시함. 실제 포장/낱알 단위 아님."
+      },
+      "34": {
+        "product_code": "qa-sample-v2-34",
+        "display_name": "[모의] Melatonin 100 mg (MED-35298)",
+        "unit": "개",
+        "unit_note": "원본에 실제 단위가 없어 개발용 모의 개수로 명시함. 실제 포장/낱알 단위 아님."
+      },
+      "55": {
+        "product_code": "qa-sample-v2-55",
+        "display_name": "[모의] Metoprolol 1 g (MED-84246)",
+        "unit": "개",
+        "unit_note": "원본에 실제 단위가 없어 개발용 모의 개수로 명시함. 실제 포장/낱알 단위 아님."
+      },
+      "114": {
+        "product_code": "qa-sample-v2-114",
+        "display_name": "[모의] Allopurinol 5 mg/ml (MED-17470)",
+        "unit": "개",
+        "unit_note": "원본에 실제 단위가 없어 개발용 모의 개수로 명시함. 실제 포장/낱알 단위 아님."
+      },
+      "135": {
+        "product_code": "qa-sample-v2-135",
+        "display_name": "[모의] Paracetamol 40 mg (MED-64935)",
+        "unit": "개",
+        "unit_note": "원본에 실제 단위가 없어 개발용 모의 개수로 명시함. 실제 포장/낱알 단위 아님."
+      },
+      "164": {
+        "product_code": "qa-sample-v2-164",
+        "display_name": "[모의] Ciprofloxacin 1 g (MED-42499)",
+        "unit": "개",
+        "unit_note": "원본에 실제 단위가 없어 개발용 모의 개수로 명시함. 실제 포장/낱알 단위 아님."
+      },
+      "184": {
+        "product_code": "qa-sample-v2-184",
+        "display_name": "[모의] Budesonide 1% (MED-02386)",
+        "unit": "개",
+        "unit_note": "원본에 실제 단위가 없어 개발용 모의 개수로 명시함. 실제 포장/낱알 단위 아님."
+      },
+      "186": {
+        "product_code": "qa-sample-v2-186",
+        "display_name": "[모의] Doxycycline 250 mg (MED-76279)",
+        "unit": "개",
+        "unit_note": "원본에 실제 단위가 없어 개발용 모의 개수로 명시함. 실제 포장/낱알 단위 아님."
+      }
+    }
+  },
+  "files": [
+    "branch_1.demo.csv",
+    "branch_3.demo.csv",
+    "branch_4.demo.csv",
+    "branch_5.demo.csv",
+    "branch_7.demo.csv",
+    "branch_9.demo.csv",
+    "branch_14.demo.csv"
+  ]
+}

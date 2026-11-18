@@ -99,8 +99,9 @@ export function PatientAccountPanel({
         }
       })
       .catch(() => {
-        if (active && authRevision === 0)
+        if (active && authRevision === 0) {
           setMessage("계정 상태를 확인하지 못했어요. 다시 열어 주세요.");
+        }
       })
       .finally(() => {
         if (active && authRevision === 0) setLoading(false);
@@ -124,16 +125,23 @@ export function PatientAccountPanel({
       .landingRole()
       .then((role) => {
         if (!active) return;
-        if (!isExplicitPatientView(id) && role !== "user") {
-          window.location.hash =
-            role === "admin" ? "#/admin" : "#/pharmacy-workspace";
+        // Explicit navigation to search is a presentation choice only; server
+        // authorization and required consent remain unchanged.
+        const explicitSearch = new URLSearchParams(
+          window.location.hash.split("?")[1] ?? "",
+        ).get("view") === "patient";
+        if (!explicitSearch && !isExplicitPatientView(id) && role !== "user") {
+          window.location.hash = role === "admin"
+            ? "#/admin"
+            : "#/pharmacy-workspace";
         } else setRoleReady(true);
       })
       .catch(() => {
-        if (active)
+        if (active) {
           setMessage(
             "계정 역할을 확인하지 못했어요. 새로고침 후 다시 확인해 주세요.",
           );
+        }
       });
     return () => {
       active = false;
@@ -189,10 +197,11 @@ export function PatientAccountPanel({
         setMedicines(saved);
       })
       .catch(() => {
-        if (active)
+        if (active) {
           setMessage(
             "회원정보를 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.",
           );
+        }
       });
     return () => {
       active = false;
@@ -302,8 +311,8 @@ export function PatientAccountPanel({
     const next = [
       ...medicines,
       {
-        id:
-          globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`,
+        id: globalThis.crypto?.randomUUID?.() ??
+          `${Date.now()}-${Math.random()}`,
         displayName: name,
         strength: medicineStrength.trim() || null,
         dosageForm: medicineForm.trim() || null,
@@ -350,60 +359,170 @@ export function PatientAccountPanel({
               {message}
             </p>
           )}
-          {loading ? (
-            <p>계정 상태를 확인하고 있어요…</p>
-          ) : !user ? (
-            <div className="patientAccountGrid">
-              <div className="patientAccountSummary">
-                <h3>{mode === "signup" ? "계정 만들기" : "로그인"}</h3>
-                <p>
-                  이메일 계정 하나로 YakRi 앱과 웹의 회원정보를 확인할 수
-                  있어요.
-                </p>
-                <button
-                  type="button"
-                  className="textLink"
-                  onClick={() => {
-                    setMode(mode === "login" ? "signup" : "login");
-                    setMessage("");
-                  }}
-                >
-                  {mode === "login"
-                    ? "처음이신가요? 회원가입"
-                    : "이미 계정이 있나요? 로그인"}
-                </button>
+          {loading
+            ? <p>계정 상태를 확인하고 있어요…</p>
+            : !user
+            ? (
+              <div className="patientAccountGrid">
+                <div className="patientAccountSummary">
+                  <h3>{mode === "signup" ? "계정 만들기" : "로그인"}</h3>
+                  <p>
+                    이메일 계정 하나로 YakRi 앱과 웹의 회원정보를 확인할 수
+                    있어요.
+                  </p>
+                  <button
+                    type="button"
+                    className="textLink"
+                    onClick={() => {
+                      setMode(mode === "login" ? "signup" : "login");
+                      setMessage("");
+                    }}
+                  >
+                    {mode === "login"
+                      ? "처음이신가요? 회원가입"
+                      : "이미 계정이 있나요? 로그인"}
+                  </button>
+                </div>
+                <form className="patientAccountForm" onSubmit={submitAuth}>
+                  <label htmlFor="patient-account-email">이메일</label>
+                  <input
+                    id="patient-account-email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                  />
+                  <label htmlFor="patient-account-password">비밀번호</label>
+                  <PasswordField
+                    id="patient-account-password"
+                    required
+                    minLength={8}
+                    autoComplete={mode === "signup"
+                      ? "new-password"
+                      : "current-password"}
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                  />
+                  {mode === "signup" && (
+                    <div className="patientAccountChecks">
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={termsAccepted}
+                          onChange={(event) =>
+                            setTermsAccepted(event.target.checked)}
+                        />{" "}
+                        <a
+                          href={repository.legalUrl("terms")}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          서비스 이용약관
+                        </a>{" "}
+                        동의 (필수)
+                      </label>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={privacyAccepted}
+                          onChange={(event) =>
+                            setPrivacyAccepted(event.target.checked)}
+                        />{" "}
+                        <a
+                          href={repository.legalUrl("privacy")}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          개인정보 처리방침
+                        </a>{" "}
+                        동의 (필수)
+                      </label>
+                    </div>
+                  )}
+                  <button
+                    className="button primaryButton"
+                    type="submit"
+                    disabled={busy}
+                  >
+                    {busy
+                      ? "처리 중…"
+                      : mode === "signup"
+                      ? "계정 만들기"
+                      : "로그인"}
+                  </button>
+                  <button
+                    className="smallButton patientAccountResend"
+                    type="button"
+                    disabled={busy || resendWait > 0}
+                    onClick={resendConfirmation}
+                  >
+                    {resendWait > 0
+                      ? `${resendWait}초 후 다시 받기`
+                      : "인증 메일 다시 받기"}
+                  </button>
+                </form>
               </div>
-              <form className="patientAccountForm" onSubmit={submitAuth}>
-                <label htmlFor="patient-account-email">이메일</label>
-                <input
-                  id="patient-account-email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                />
-                <label htmlFor="patient-account-password">비밀번호</label>
-                <PasswordField
-                  id="patient-account-password"
-
-                  required
-                  minLength={8}
-                  autoComplete={
-                    mode === "signup" ? "new-password" : "current-password"
-                  }
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                />
-                {mode === "signup" && (
-                  <div className="patientAccountChecks">
+            )
+            : (
+              <div className="patientAccountSignedIn">
+                <div className="patientAccountIdentity">
+                  <div>
+                    <small>로그인 계정</small>
+                    <strong>{user.email}</strong>
+                  </div>
+                  <button
+                    className="smallButton"
+                    type="button"
+                    disabled={busy}
+                    onClick={async () => {
+                      try {
+                        await repository.signOut();
+                        setPassword("");
+                        setUser(null);
+                      } catch {
+                        setMessage(
+                          "로그아웃하지 못했어요. 다시 시도해 주세요.",
+                        );
+                      }
+                    }}
+                  >
+                    로그아웃
+                  </button>
+                </div>
+                <a className="patientAccountDeleteLink" href="#/delete-account">
+                  계정과 서버 데이터 삭제
+                </a>
+                {agreementStatus === "checking" && (
+                  <p role="status">필수 약관 동의 내역을 확인하고 있어요…</p>
+                )}
+                {agreementStatus === "error" && (
+                  <div className="patientAccountConsent">
+                    <p role="status">
+                      동의 내역을 확인하지 못했어요. 확인이 완료되면 약품을
+                      검색할 수 있어요.
+                    </p>
+                    <button
+                      type="button"
+                      className="smallButton"
+                      onClick={() => setAgreementRetry((value) => value + 1)}
+                    >
+                      동의 내역 다시 확인
+                    </button>
+                  </div>
+                )}
+                {!requiredAccepted && agreementStatus === "ready" && (
+                  <div className="patientAccountConsent">
+                    <p>
+                      약품을 검색하려면 서비스 이용약관과 개인정보 처리방침에
+                      동의해 주세요.
+                    </p>
                     <label>
                       <input
                         type="checkbox"
                         checked={termsAccepted}
                         onChange={(event) =>
-                          setTermsAccepted(event.target.checked)
-                        }
+                          setTermsAccepted(event.target.checked)}
                       />{" "}
                       <a
                         href={repository.legalUrl("terms")}
@@ -419,8 +538,7 @@ export function PatientAccountPanel({
                         type="checkbox"
                         checked={privacyAccepted}
                         onChange={(event) =>
-                          setPrivacyAccepted(event.target.checked)
-                        }
+                          setPrivacyAccepted(event.target.checked)}
                       />{" "}
                       <a
                         href={repository.legalUrl("privacy")}
@@ -431,291 +549,184 @@ export function PatientAccountPanel({
                       </a>{" "}
                       동의 (필수)
                     </label>
+                    <button
+                      type="button"
+                      className="smallButton"
+                      disabled={busy || !termsAccepted || !privacyAccepted}
+                      onClick={acceptAgreements}
+                    >
+                      동의하고 계속
+                    </button>
                   </div>
                 )}
-                <button
-                  className="button primaryButton"
-                  type="submit"
-                  disabled={busy}
-                >
-                  {busy
-                    ? "처리 중…"
-                    : mode === "signup"
-                      ? "계정 만들기"
-                      : "로그인"}
-                </button>
-                <button
-                  className="smallButton patientAccountResend"
-                  type="button"
-                  disabled={busy || resendWait > 0}
-                  onClick={resendConfirmation}
-                >
-                  {resendWait > 0
-                    ? `${resendWait}초 후 다시 받기`
-                    : "인증 메일 다시 받기"}
-                </button>
-              </form>
-            </div>
-          ) : (
-            <div className="patientAccountSignedIn">
-              <div className="patientAccountIdentity">
-                <div>
-                  <small>로그인 계정</small>
-                  <strong>{user.email}</strong>
-                </div>
-                <button
-                  className="smallButton"
-                  type="button"
-                  disabled={busy}
-                  onClick={async () => {
-                    try {
-                      await repository.signOut();
-                      setPassword("");
-                      setUser(null);
-                    } catch {
-                      setMessage("로그아웃하지 못했어요. 다시 시도해 주세요.");
-                    }
-                  }}
-                >
-                  로그아웃
-                </button>
-              </div>
-              <a className="patientAccountDeleteLink" href="#/delete-account">
-                계정과 서버 데이터 삭제
-              </a>
-              {agreementStatus === "checking" && (
-                <p role="status">필수 약관 동의 내역을 확인하고 있어요…</p>
-              )}
-              {agreementStatus === "error" && (
-                <div className="patientAccountConsent">
-                  <p role="status">
-                    동의 내역을 확인하지 못했어요. 확인이 완료되면 약품을 검색할
-                    수 있어요.
-                  </p>
-                  <button
-                    type="button"
-                    className="smallButton"
-                    onClick={() => setAgreementRetry((value) => value + 1)}
-                  >
-                    동의 내역 다시 확인
-                  </button>
-                </div>
-              )}
-              {!requiredAccepted && agreementStatus === "ready" && (
-                <div className="patientAccountConsent">
-                  <p>
-                    약품을 검색하려면 서비스 이용약관과 개인정보 처리방침에
-                    동의해 주세요.
-                  </p>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={termsAccepted}
-                      onChange={(event) =>
-                        setTermsAccepted(event.target.checked)
-                      }
-                    />{" "}
-                    <a
-                      href={repository.legalUrl("terms")}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      서비스 이용약관
-                    </a>{" "}
-                    동의 (필수)
-                  </label>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={privacyAccepted}
-                      onChange={(event) =>
-                        setPrivacyAccepted(event.target.checked)
-                      }
-                    />{" "}
-                    <a
-                      href={repository.legalUrl("privacy")}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      개인정보 처리방침
-                    </a>{" "}
-                    동의 (필수)
-                  </label>
-                  <button
-                    type="button"
-                    className="smallButton"
-                    disabled={busy || !termsAccepted || !privacyAccepted}
-                    onClick={acceptAgreements}
-                  >
-                    동의하고 계속
-                  </button>
-                </div>
-              )}
-              {requiredAccepted && (
-                <>
-                  <form className="patientAccountName" onSubmit={saveName}>
-                    <label htmlFor="patient-display-name">닉네임</label>
-                    <div>
-                      <input
-                        id="patient-display-name"
-                        maxLength={40}
-                        value={displayName}
-                        onChange={(event) => setDisplayName(event.target.value)}
-                        placeholder="닉네임 (선택)"
-                      />
-                      <button
-                        type="submit"
-                        className="smallButton"
-                        disabled={busy}
-                      >
-                        저장
-                      </button>
-                    </div>
-                  </form>
-                  <div className="patientAccountMedication">
-                    <h3>복용 중인 약</h3>
-                    {!syncEnabled ? (
-                      <div className="patientAccountConsent">
-                        <p>
-                          동의하면 약품명·함량·제형을 내 계정에 저장해 웹과
-                          앱에서 볼 수 있습니다. 약국에는 공유하지 않으며 언제든
-                          동기화를 끄고 서버 목록을 삭제할 수 있어요.
-                        </p>
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={healthAccepted}
-                            onChange={(event) =>
-                              setHealthAccepted(event.target.checked)
-                            }
-                          />{" "}
-                          건강정보의 계정 저장·동기화에 동의합니다
-                        </label>
+                {requiredAccepted && (
+                  <>
+                    <form className="patientAccountName" onSubmit={saveName}>
+                      <label htmlFor="patient-display-name">닉네임</label>
+                      <div>
+                        <input
+                          id="patient-display-name"
+                          maxLength={40}
+                          value={displayName}
+                          onChange={(event) =>
+                            setDisplayName(event.target.value)}
+                          placeholder="닉네임 (선택)"
+                        />
                         <button
+                          type="submit"
                           className="smallButton"
-                          type="button"
-                          disabled={!healthAccepted || busy}
-                          onClick={enableSync}
+                          disabled={busy}
                         >
-                          동기화 켜기
+                          저장
                         </button>
                       </div>
-                    ) : (
-                      <>
-                        <p>
-                          이 계정의 목록이 앱에도 표시됩니다. 약국에는 전달되지
-                          않습니다.
-                        </p>
-                        <ul className="patientMedicationList">
-                          {medicines.map((medicine) => (
-                            <li key={medicine.id}>
-                              <div>
-                                <strong translate="no">
-                                  {medicine.displayName}
-                                </strong>
-                                <small>
-                                  {[medicine.strength, medicine.dosageForm]
-                                    .filter(Boolean)
-                                    .join(" · ")}
-                                </small>
-                              </div>
-                              <button
-                                type="button"
-                                className="textLink"
-                                disabled={busy}
-                                onClick={() =>
-                                  saveMedicines(
-                                    medicines.filter(
-                                      (item) => item.id !== medicine.id,
-                                    ),
-                                  )
-                                }
-                                aria-label={`${medicine.displayName} 삭제`}
-                              >
-                                삭제
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                        <form
-                          className="patientAccountMedicineForm"
-                          onSubmit={addMedicine}
-                        >
-                          <label htmlFor="patient-medicine-name">약품명</label>
-                          <input
-                            id="patient-medicine-name"
-                            required
-                            maxLength={120}
-                            value={medicineName}
-                            onChange={(event) =>
-                              setMedicineName(event.target.value)
-                            }
-                          />
-                          <label htmlFor="patient-medicine-strength">
-                            함량 (선택)
-                          </label>
-                          <input
-                            id="patient-medicine-strength"
-                            maxLength={40}
-                            value={medicineStrength}
-                            onChange={(event) =>
-                              setMedicineStrength(event.target.value)
-                            }
-                          />
-                          <label htmlFor="patient-medicine-form">
-                            제형 (선택)
-                          </label>
-                          <input
-                            id="patient-medicine-form"
-                            maxLength={40}
-                            value={medicineForm}
-                            onChange={(event) =>
-                              setMedicineForm(event.target.value)
-                            }
-                          />
-                          <button
-                            type="submit"
-                            className="smallButton"
-                            disabled={busy || medicines.length >= 50}
-                          >
-                            약 추가
-                          </button>
-                        </form>
-                        {confirmDisable ? (
-                          <div className="patientAccountDisable">
-                            <p>서버에 저장된 약 목록이 삭제됩니다.</p>
+                    </form>
+                    <div className="patientAccountMedication">
+                      <h3>복용 중인 약</h3>
+                      {!syncEnabled
+                        ? (
+                          <div className="patientAccountConsent">
+                            <p>
+                              동의하면 약품명·함량·제형을 내 계정에 저장해 웹과
+                              앱에서 볼 수 있습니다. 약국에는 공유하지 않으며
+                              언제든 동기화를 끄고 서버 목록을 삭제할 수 있어요.
+                            </p>
+                            <label>
+                              <input
+                                type="checkbox"
+                                checked={healthAccepted}
+                                onChange={(event) =>
+                                  setHealthAccepted(event.target.checked)}
+                              />{" "}
+                              건강정보의 계정 저장·동기화에 동의합니다
+                            </label>
                             <button
-                              type="button"
                               className="smallButton"
-                              disabled={busy}
-                              onClick={disableSync}
-                            >
-                              삭제하고 동기화 끄기
-                            </button>
-                            <button
                               type="button"
-                              className="textLink"
-                              onClick={() => setConfirmDisable(false)}
+                              disabled={!healthAccepted || busy}
+                              onClick={enableSync}
                             >
-                              취소
+                              동기화 켜기
                             </button>
                           </div>
-                        ) : (
-                          <button
-                            type="button"
-                            className="textLink"
-                            onClick={() => setConfirmDisable(true)}
-                          >
-                            동기화 끄기
-                          </button>
+                        )
+                        : (
+                          <>
+                            <p>
+                              이 계정의 목록이 앱에도 표시됩니다. 약국에는
+                              전달되지 않습니다.
+                            </p>
+                            <ul className="patientMedicationList">
+                              {medicines.map((medicine) => (
+                                <li key={medicine.id}>
+                                  <div>
+                                    <strong translate="no">
+                                      {medicine.displayName}
+                                    </strong>
+                                    <small>
+                                      {[medicine.strength, medicine.dosageForm]
+                                        .filter(Boolean)
+                                        .join(" · ")}
+                                    </small>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    className="textLink"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      saveMedicines(
+                                        medicines.filter(
+                                          (item) =>
+                                            item.id !== medicine.id,
+                                        ),
+                                      )}
+                                    aria-label={`${medicine.displayName} 삭제`}
+                                  >
+                                    삭제
+                                  </button>
+                                </li>
+                              ))}
+                            </ul>
+                            <form
+                              className="patientAccountMedicineForm"
+                              onSubmit={addMedicine}
+                            >
+                              <label htmlFor="patient-medicine-name">
+                                약품명
+                              </label>
+                              <input
+                                id="patient-medicine-name"
+                                required
+                                maxLength={120}
+                                value={medicineName}
+                                onChange={(event) =>
+                                  setMedicineName(event.target.value)}
+                              />
+                              <label htmlFor="patient-medicine-strength">
+                                함량 (선택)
+                              </label>
+                              <input
+                                id="patient-medicine-strength"
+                                maxLength={40}
+                                value={medicineStrength}
+                                onChange={(event) =>
+                                  setMedicineStrength(event.target.value)}
+                              />
+                              <label htmlFor="patient-medicine-form">
+                                제형 (선택)
+                              </label>
+                              <input
+                                id="patient-medicine-form"
+                                maxLength={40}
+                                value={medicineForm}
+                                onChange={(event) =>
+                                  setMedicineForm(event.target.value)}
+                              />
+                              <button
+                                type="submit"
+                                className="smallButton"
+                                disabled={busy || medicines.length >= 50}
+                              >
+                                약 추가
+                              </button>
+                            </form>
+                            {confirmDisable
+                              ? (
+                                <div className="patientAccountDisable">
+                                  <p>서버에 저장된 약 목록이 삭제됩니다.</p>
+                                  <button
+                                    type="button"
+                                    className="smallButton"
+                                    disabled={busy}
+                                    onClick={disableSync}
+                                  >
+                                    삭제하고 동기화 끄기
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="textLink"
+                                    onClick={() => setConfirmDisable(false)}
+                                  >
+                                    취소
+                                  </button>
+                                </div>
+                              )
+                              : (
+                                <button
+                                  type="button"
+                                  className="textLink"
+                                  onClick={() => setConfirmDisable(true)}
+                                >
+                                  동기화 끄기
+                                </button>
+                              )}
+                          </>
                         )}
-                      </>
-                    )}
-                  </div>
-                </>
-              )}
-            </div>
-          )}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
         </section>
       }
     </LocalizedContent>

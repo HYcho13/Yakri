@@ -1,0 +1,44 @@
+begin;
+do $$
+declare actor uuid:=gen_random_uuid();ph uuid:=gen_random_uuid();q uuid;cancelled uuid;manual uuid;paused uuid;expired uuid;old uuid;items jsonb;stamp timestamptz;before_count bigint;after_count bigint;
+begin
+ if has_function_privilege('authenticated','yakri_private.process_demo_auto_replies()','execute') or has_function_privilege('anon','yakri_private.process_demo_auto_replies()','execute') then raise exception 'worker_privilege_leak';end if;
+ insert into auth.users(id,email,email_confirmed_at) values(actor,'auto-reply-'||actor||'@yakri.invalid',now());
+ insert into public.profiles(id) values(actor) on conflict do nothing;
+ insert into public.pharmacies(id,source_pharmacy_id,display_name,address,location,data_source,data_source_version)
+ values(ph,'auto-'||ph,'Synthetic pharmacy','Synthetic address',extensions.st_setsrid(extensions.st_makepoint(0,0),4326)::extensions.geography,'qa','1');
+ insert into public.medicines(product_code,display_name,data_source,data_source_version) values('auto-'||substr(actor::text,1,8),'Synthetic medicine','qa','1');
+ items:=jsonb_build_array(jsonb_build_object('productCode','auto-'||substr(actor::text,1,8),'displayName','Synthetic medicine'));
+ update yakri_private.demo_auto_reply_settings set enabled=false;
+ insert into public.demo_inquiries(patient_id,pharmacy_id,pharmacy_name,medicine_items,radius_meters) values(actor,ph,'Synthetic pharmacy',items,1000) returning id into old;
+ if exists(select 1 from yakri_private.demo_auto_reply_jobs where inquiry_id=old) then raise exception 'disabled_mode_scheduled';end if;
+ update yakri_private.demo_auto_reply_settings set enabled=true;
+ stamp:=clock_timestamp();
+ insert into public.demo_inquiries(patient_id,pharmacy_id,pharmacy_name,medicine_items,radius_meters) values(actor,ph,'Synthetic pharmacy',items,1000) returning id into q;
+ if not exists(select 1 from yakri_private.demo_auto_reply_jobs where inquiry_id=q and due_at between stamp+interval '5 seconds' and clock_timestamp()+interval '9 seconds') then raise exception 'delay_out_of_range';end if;
+ perform yakri_private.process_demo_auto_replies();
+ if (select status from public.demo_inquiries where id=q)<>'queued' then raise exception 'early_reply';end if;
+ insert into public.demo_inquiries(patient_id,pharmacy_id,pharmacy_name,medicine_items,radius_meters) values(actor,ph,'Synthetic pharmacy',items,1000) returning id into cancelled;
+ update public.demo_inquiries set status='cancelled' where id=cancelled;
+ insert into public.demo_inquiries(patient_id,pharmacy_id,pharmacy_name,medicine_items,radius_meters) values(actor,ph,'Synthetic pharmacy',items,1000) returning id into manual;
+ update public.demo_inquiries set status='responded',responded_at=now(),response_expires_at=now()+interval '10 minutes',responded_by=actor,response_items='[{"displayName":"Synthetic medicine","status":"checking"}]' where id=manual;
+ insert into public.demo_inquiries(patient_id,pharmacy_id,pharmacy_name,medicine_items,radius_meters,expires_at) values(actor,ph,'Synthetic pharmacy',items,1000,now()-interval '1 minute') returning id into expired;
+ select count(*) into before_count from public.inquiries;
+ update yakri_private.demo_auto_reply_jobs set due_at=clock_timestamp()-interval '1 second' where inquiry_id in(q,cancelled,manual,expired);
+ perform yakri_private.process_demo_auto_replies();
+ if not exists(select 1 from public.demo_inquiries where id=q and status='responded' and response_origin='demo_auto' and responded_by is null and response_expires_at>now() and jsonb_array_length(response_items)=1 and response_items->0->>'displayName'='Synthetic medicine' and response_items->0->>'status' in('available','consultation_possible','unavailable','checking')) then raise exception 'generated_response_invalid';end if;
+ if (select status from public.demo_inquiries where id=expired)<>'queued' then raise exception 'expired_answered';end if;
+ if (select status from public.demo_inquiries where id=cancelled)<>'cancelled' then raise exception 'cancel_overwritten';end if;
+ if (select response_origin from public.demo_inquiries where id=manual)<>'staff_manual' or (select response_items->0->>'status' from public.demo_inquiries where id=manual)<>'checking' then raise exception 'manual_overwritten';end if;
+ select count(*) into after_count from public.inquiries;
+ if before_count<>after_count then raise exception 'real_inquiries_modified';end if;
+ insert into public.demo_inquiries(patient_id,pharmacy_id,pharmacy_name,medicine_items,radius_meters) values(actor,ph,'Synthetic pharmacy',items,1000) returning id into paused;
+ insert into yakri_private.pharmacy_operations(pharmacy_id,pause_response,reason) values(ph,true,'Synthetic pause');
+ update yakri_private.demo_auto_reply_jobs set due_at=clock_timestamp()-interval '1 second' where inquiry_id=paused;
+ perform yakri_private.process_demo_auto_replies();
+ if (select status from public.demo_inquiries where id=paused)<>'queued' then raise exception 'pause_bypassed';end if;
+ if exists(select 1 from yakri_private.demo_auto_reply_jobs where inquiry_id in(q,cancelled,manual,paused)) then raise exception 'queue_not_drained';end if;
+ if (select status from public.demo_inquiries where id=old)<>'queued' then raise exception 'old_inquiry_backfilled';end if;
+end;$$;
+rollback;
+select 'delay/opt-in/random status/provenance/cancel/manual/pause/real-table isolation passed; rolled back' as verification;

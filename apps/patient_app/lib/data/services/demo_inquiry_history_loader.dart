@@ -1,3 +1,4 @@
+import 'package:yakri_patient/domain/models/demo_inquiry.dart';
 import 'package:yakri_patient/domain/models/inquiry.dart';
 
 /// Reads persisted owner-scoped records; never stores transient response content.
@@ -43,6 +44,14 @@ class DemoInquiryHistoryLoader {
                 ? DateTime.parse(row['responded_at'] as String)
                 : null,
           ),
+          demoInquiry: DemoInquiry.fromMap({
+            ...row,
+            'response_items':
+                DateTime.tryParse(row['response_expires_at'] as String? ?? '')?.isAfter(time) ==
+                    true
+                ? row['response_items'] ?? const <Object?>[]
+                : const <Object?>[],
+          }),
           pharmacyName: row['pharmacy_name'] as String?,
           medicineItems: [
             for (final raw in row['medicine_items'] as List)

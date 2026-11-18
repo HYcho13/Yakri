@@ -6,6 +6,167 @@ info:
 servers:
   - url: https://PROJECT_REF.supabase.co/functions/v1
 paths:
+  /rpc/inventory_access:
+    servers:
+      - url: https://PROJECT_REF.supabase.co/rest/v1
+    post:
+      summary: Require current session and explicit approved pharmacy inventory assignment
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [selected_pharmacy_id]
+              properties:
+                selected_pharmacy_id: {type: string, format: uuid}
+      responses:
+        '200': {description: True only for an active scoped assignment}
+        '403': {description: Inventory access required}
+  /rpc/inventory_pharmacies:
+    servers:
+      - url: https://PROJECT_REF.supabase.co/rest/v1
+    post:
+      security: [{bearerAuth: []}]
+      summary: List only assigned approved pharmacies eligible for inventory management
+      description: Requires a live authenticated session and active confirmed profile. Global demo-operator directory access alone does not grant inventory access.
+      responses:
+        '200': {description: Assigned pharmacy_id/display_name list}
+  /rpc/inventory_list:
+    servers:
+      - url: https://PROJECT_REF.supabase.co/rest/v1
+    post:
+      security: [{bearerAuth: []}]
+      summary: Read assigned pharmacy inventory snapshots
+      description: Parameters selected_pharmacy_id UUID, search_text optional max100, page_offset optional. Returns rows/total/limit50 with product_code/display_name/quantity/unit/as_of/imported_at/source_type/version/is_stale. Snapshot quantity is not real-time dispensing availability.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [selected_pharmacy_id]
+              properties:
+                selected_pharmacy_id: {type: string, format: uuid}
+                search_text: {type: string, maxLength: 100, default: ""}
+                page_offset: {type: integer, minimum: 0, maximum: 100000, default: 0}
+      responses:
+        '200': {description: Authorized pharmacy snapshot page}
+  # Printed inventory OCR is client-local. Images/raw OCR never enter this API.
+  # Pharmacist edits all five canonical fields and explicitly reviews the draft;
+  # the resulting CSV uses the existing source_kind=csv validation/commit flow.
+  # No document timestamp, product identity, unit or missing stock is inferred.
+  /rpc/inventory_prepare:
+    servers:
+      - url: https://PROJECT_REF.supabase.co/rest/v1
+    post:
+      security: [{bearerAuth: []}]
+      summary: Validate inventory rows before explicit confirmation
+      description: Parameters selected_pharmacy_id UUID, items JSON array1..500 of product_code/display_name/quantity/unit/as_of, source_kind csv or mysql_demo. Exact active catalog match, integer quantity0..1000000000, explicit timezone, no future or stale overwrite, unique codes and known fields required. Invalid imports return row-level errors and no committable batch. Valid imports return batch_id/rows/count; no inventory changes until commit. MySQL demo is synthetic provenance, not vendor integration.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [selected_pharmacy_id, items]
+              properties:
+                selected_pharmacy_id: {type: string, format: uuid}
+                source_kind: {type: string, enum: [csv, mysql_demo], default: csv}
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [product_code, display_name, quantity, unit, as_of]
+                    properties:
+                      product_code: {type: string, minLength: 1, maxLength: 40}
+                      display_name: {type: string}
+                      quantity:
+                        oneOf:
+                          - {type: integer, minimum: 0, maximum: 1000000000}
+                          - {type: string, pattern: '^[0-9]{1,10}$'}
+                      unit: {type: string, enum: [정, 캡슐, 병, 상자, 포, 개, 앰플, 바이알, 튜브, 팩, mL, g]}
+                      as_of: {type: string, format: date-time}
+      responses:
+        '200': {description: Preview and validation errors; batch expires in20minutes}
+  /rpc/inventory_commit:
+    servers:
+      - url: https://PROJECT_REF.supabase.co/rest/v1
+    post:
+      security: [{bearerAuth: []}]
+      summary: Apply explicitly reviewed owner-bound inventory batch transactionally
+      description: Parameters target_batch UUID. Rechecks live session/pharmacy assignment, batch ownership/expiry, official products and baseline versions. Idempotent content fingerprint; partial upsert only, omitted products are not zeroed. Rejects concurrent/stale changes. Does not generate patient replies.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [target_batch]
+              properties:
+                target_batch: {type: string, format: uuid}
+      responses:
+        '200': {description: 'applied_count and already_applied. Clients must distinguish a new write from an idempotent no-op and reload the latest inventory; a timeout does not prove a write failed.'}
+  # Server-to-server upstream only (not a new public client endpoint):
+  # GET configured-origin/v1/pharmacies/{configured-pharmacy-id}/inventory
+  # Response: {source: mysql_demo, pharmacy_id: UUID, rows: canonical-five-field-array}.
+  # Secrets stay in Edge environment; clients send only pharmacy_id below.
+  # DNS checks require an operator-controlled gateway/DNS plus outbound egress policy
+  # to address re-resolution/rebinding races. No arbitrary URL proxy is exposed.
+  /inventory-source:
+    post:
+      security: [{bearerAuth: []}]
+      summary: Fetch configured MySQL demonstration gateway into an uncommitted preview
+      description: Bearer user token and pharmacy_id required. Server checks inventory scope before and after fetching a fixed configured gateway with a server-only connector key. Server-only INVENTORY_CONNECTOR_PHARMACY_ID binds exactly one pharmacy and INVENTORY_CONNECTOR_ALLOWED_HOSTS limits controlled HTTPS gateway hostnames; neither is client input. Client cannot provide DB hosts, credentials, SQL or API keys. Upstream JSON envelope requires exactly source=mysql_demo, pharmacy_id equal to the configured/requested UUID, and rows of the five canonical inventory fields. Unknown fields, different source/pharmacy, duplicates, over500 rows/1MB, redirects and private DNS destinations fail closed with a6-second total transport budget. Returns inventory_prepare preview with mysql_demo provenance, never commits. vendor_api transport validation is available for future integration but its activation remains blocked pending a distinct source schema/contract and vendor agreement. Missing gateway configuration returns actionable503 without secrets. Local mock gateway is not an actual pharmacy data connection.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [pharmacy_id]
+              properties:
+                pharmacy_id: {type: string, format: uuid}
+      responses:
+        '200': {description: Uncommitted preview}
+        '503': {description: Connector unavailable or not configured}
+  /rpc/admin_operation_regions:
+    post:
+      summary: Administrator region summaries for active pharmacy directory
+      description: Canonical province/district labels derived only from pharmacy addresses. Directory count, verified participating count and waiting inquiries are separate. Project pharmacies without actual location use an unlocated group. No patient identity or coordinate returned.
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Region summary array}
+        '403': {description: Valid administrator session required}
+  /rpc/admin_regional_operations:
+    post:
+      summary: Administrator server-filtered pharmacy and inquiry operations with 50-row pages
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [module_kind]
+              properties:
+                module_kind: {type: string, enum: [inquiries, pharmacies]}
+                province_filter: {type: string, maxLength: 30, default: ''}
+                district_filter: {type: string, maxLength: 80, default: ''}
+                pharmacy_filter: {type: string, format: uuid, nullable: true}
+                status_filter: {type: string, default: ''}
+                search_text: {type: string, maxLength: 100, default: ''}
+                page_offset: {type: integer, minimum: 0, maximum: 100000, default: 0}
+      responses:
+        '200': {description: Object with rows/total/offset/limit. Filters and counts apply before pagination. Inquiry headers contain no patient IDs or full medicine content.}
+        '400': {description: Invalid module, region, status, search or offset}
+        '403': {description: Valid administrator session required}
+
   /consent-evidence:
     post:
       summary: Authenticated consent evidence; private PNG and immutable document snapshots
@@ -444,7 +605,7 @@ paths:
       servers: [{url: "https://PROJECT_REF.supabase.co/rest/v1"}]
       security: [{bearerAuth: []}]
       summary: Approved operator lists selected pharmacy inquiries
-      description: selected_pharmacy_id UUID required. Up to 50 inquiries without patient_id. Fields id,pharmacy_name,medicine_items,status,created_at,expires_at,received_at,response_items,responded_at,response_expires_at. Status adds responded. response_items contain displayName/status (available/unavailable/checking). All direct responses are project operator responses, not real pharmacy inventory guarantees.
+      description: selected_pharmacy_id UUID required. Up to 50 inquiries without patient_id. Fields id,pharmacy_name,medicine_items,status,created_at,expires_at,received_at,response_items,responded_at,response_expires_at. Status adds responded. response_items contain displayName/status (available/consultation_possible/unavailable/checking). All direct responses are project operator responses, not real pharmacy inventory guarantees.
       responses:
         '200': {description: Inquiry rows}
         '403': {description: Operator authorization required}
@@ -461,7 +622,7 @@ paths:
       servers: [{url: "https://PROJECT_REF.supabase.co/rest/v1"}]
       security: [{bearerAuth: []}]
       summary: Approved operator manually responds to every medicine item
-      description: target_inquiry_id UUID and response_items array of item_position (zero-based integer) and status (available/unavailable/checking). Exactly one unique response per original item required. Transaction locks inquiry; cancelled/expired requests rejected. Writes server timestamps, response expiry 10 minutes, actor and status responded. User-supplied patient identifiers, pharmacy names, and arbitrary text are rejected.
+      description: target_inquiry_id UUID and response_items array of item_position (zero-based integer) and status (available/consultation_possible/unavailable/checking). Exactly one unique response per original item required. Transaction locks inquiry; cancelled/expired requests rejected. Writes server timestamps, response expiry 10 minutes, actor and status responded. User-supplied patient identifiers, pharmacy names, and arbitrary text are rejected.
       responses:
         '200': {description: No content; patient reads updated row through owner RLS}
         '403': {description: Unauthorized or inactive inquiry}
@@ -489,6 +650,107 @@ paths:
       summary: Count all active demo pharmacies within the same validated radius
       responses:
         '200': {description: Integer count; same parameters as list_demo_pharmacies}
+  /rpc/register_staff_push_device:
+    post:
+      servers: [{url: "https://PROJECT_REF.supabase.co/rest/v1"}]
+      summary: Register an explicitly opted-in pharmacy staff device for FCM
+      description: Requires an active verified session, pharmacy-specific eligible staff membership and explicit consent. The device FID is encrypted in a private table; Vault key absence fails closed. Token values must not be logged. Registration does not guarantee actual delivery.
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [selected_pharmacy_id, installation_id, provider, push_token, consent, expected_owner_id]
+              properties:
+                selected_pharmacy_id: {type: string, format: uuid}
+                installation_id: {type: string, format: uuid}
+                provider: {type: string, enum: [fcm]}
+                push_token: {type: string, minLength: 10, maxLength: 4096, description: FCM registration FID; never log}
+                consent: {type: boolean, enum: [true]}
+                expected_owner_id: {type: string, format: uuid, description: Must match the authenticated owner}
+      responses:
+        '200': {description: Device registration ID, not the token}
+        '403': {description: Active session, consent or eligible pharmacy scope required}
+        default: {description: Provider or encryption configuration unavailable}
+  /rpc/unregister_staff_push_device:
+    post:
+      servers: [{url: "https://PROJECT_REF.supabase.co/rest/v1"}]
+      summary: Remove the current user's device registration
+      description: A valid session can remove its own installation even after pharmacy membership is revoked; other owners' registrations remain inaccessible.
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [installation_id, expected_owner_id]
+              properties:
+                installation_id: {type: string, format: uuid}
+                expected_owner_id: {type: string, format: uuid, description: Must match the authenticated owner}
+      responses:
+        '2XX': {description: Own registration removed or absent}
+        '403': {description: Active session required}
+
+  /rpc/create_project_inquiry_v2:
+    post:
+      servers: [{url: "https://PROJECT_REF.supabase.co/rest/v1"}]
+      summary: Create or safely retry an explicitly connected project-pharmacy inquiry
+      description: Requires active project membership and approval on every call; uses the same owner-bound request ID and secret token rules as the demo inquiry v2. The identity contains the product list and pharmacy. Legacy project RPC remains non-idempotent.
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [medicine_items, selected_pharmacy_id, request_id, request_token, expected_owner]
+              properties:
+                medicine_items: {type: array, minItems: 1, maxItems: 20, items: {type: object}}
+                selected_pharmacy_id: {type: string, format: uuid}
+                request_id: {type: string, format: uuid}
+                request_token: {type: string, format: uuid, description: Device-generated secret; do not log or persist server-side}
+                expected_owner: {type: string, format: uuid}
+      responses:
+        '200': {description: Original or newly created inquiry}
+        '401': {description: Authentication or owner mismatch}
+        '403': {description: Active session, consent and project membership required}
+        '409': {description: Request ID was reused with a different identity or token}
+
+  /rpc/create_demo_inquiry_v2:
+    post:
+      servers: [{url: "https://PROJECT_REF.supabase.co/rest/v1"}]
+      summary: Create or safely retry a demo inquiry
+      description: Request ID and secret token bind the authenticated owner, ordered product list, pharmacy and radius. GPS is checked for initial creation and is not retained as request identity. A retry with changed GPS returns the original inquiry; other changes to identity or token are rejected. The required expected_owner must match the authenticated user. A live session and active agreements are required. The server retains only a keyed MAC and never stores the random request token or coordinates. Legacy clients remain on the non-idempotent v1 RPC.
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [medicine_items, selected_pharmacy_id, requested_latitude, requested_longitude, requested_radius_meters, request_id, request_token, expected_owner]
+              properties:
+                medicine_items: {type: array, minItems: 1, maxItems: 20, items: {type: object}}
+                selected_pharmacy_id: {type: string, format: uuid}
+                requested_latitude: {type: number}
+                requested_longitude: {type: number}
+                requested_radius_meters: {type: integer}
+                request_id: {type: string, format: uuid}
+                request_token: {type: string, format: uuid, description: Device-generated secret; do not log or persist server-side}
+                expected_owner: {type: string, format: uuid}
+      responses:
+        '200': {description: Original or newly created inquiry}
+        '401': {description: Authentication or owner mismatch}
+        '403': {description: Active session, profile and agreements required}
+        '409': {description: Request ID was reused with a different identity or token}
+
   /rpc/create_demo_inquiry:
     post:
       servers: [{url: "https://PROJECT_REF.supabase.co/rest/v1"}]
@@ -518,6 +780,7 @@ paths:
     get:
       servers: [{url: "https://PROJECT_REF.supabase.co/rest/v1"}]
       summary: Read own demo inbox under RLS
+      description: response_origin is staff_manual or demo_auto. demo_auto identifies synthetic simulation, never actual inventory. The private enabled flag schedules new demo inquiries for random per-item replies in nominal 5-10 seconds. Cancelled, expired, paused and already answered requests are skipped. Responses remain valid for 10 minutes. Network and client polling can delay display.
       responses:
         '200': {description: Own demo inquiry rows only; empty for anonymous callers}
   /legal/{document}:

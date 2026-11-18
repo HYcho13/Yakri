@@ -1,0 +1,85 @@
+/* This treatment is scoped to the user's own inquiry history. */
+.inboxPage .demoInboxItem {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.inboxPage .inboxItemHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.inboxPage .inboxItemHeader h2 {
+  margin: 0;
+  line-height: 1.4;
+}
+.inboxPage .inboxItemStatus {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  background: var(--surface-muted);
+  color: var(--muted);
+  font-size: .82rem;
+  font-weight: var(--weight-control);
+  line-height: 1.45;
+}
+.inboxPage .inboxItemStatus[data-state="answered"] {
+  background: var(--surface-success);
+  color: var(--success);
+}
+.inboxPage .inboxItemStatus[data-state="waiting"] {
+  background: var(--surface-info);
+  color: var(--text-primary);
+}
+.inboxPage .inboxMedicineList {
+  margin: 0;
+  padding-inline-start: 1.25em;
+}
+.inboxPage .inboxResponseItem {
+  margin: 0;
+  line-height: 1.65;
+}
+.inboxPage .demoInboxItem > p {
+  margin: 0;
+  line-height: 1.55;
+}
+.inboxPage .demoInboxItem > small {
+  color: var(--muted);
+  line-height: 1.55;
+}
+.inboxPage .inboxItemDetails {
+  color: var(--muted);
+  font-size: .875rem;
+}
+.inboxPage .inboxItemDetails summary {
+  cursor: pointer;
+  width: fit-content;
+  min-block-size: 32px;
+  padding-block: 6px;
+}
+.inboxPage .inboxItemDetails summary:focus-visible {
+  outline: 3px solid var(--accent-text);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.inboxPage .inboxItemDetails small {
+  overflow-wrap: anywhere;
+}
+.inboxPage .inquiryOwnerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 480px) {
+  .inboxPage .inboxItemHeader {
+    flex-wrap: wrap;
+  }
+  .inboxPage .demoInboxItem {
+    padding: 18px;
+  }
+}

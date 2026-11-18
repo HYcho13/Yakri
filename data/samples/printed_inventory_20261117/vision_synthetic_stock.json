@@ -1,0 +1,90 @@
+{
+  "engine" : "Apple Vision macOS revision3",
+  "image" : "synthetic_stock_print.png",
+  "lines" : [
+    {
+      "confidence" : 1,
+      "text" : "YakRi synthetic OCR control",
+      "x" : 0.35174419046292782,
+      "y" : 0.89322381990186694
+    },
+    {
+      "confidence" : 1,
+      "text" : "Synthetic QA only- invented products and quantities, not actual medicine or pharmacy stock. Source timestamp must be entered by reviewer.",
+      "x" : 0.040697664665244805,
+      "y" : 0.83547557822744634
+    },
+    {
+      "confidence" : 0.5,
+      "text" : "product_code",
+      "x" : 0.043604650609683028,
+      "y" : 0.74935732589576798
+    },
+    {
+      "confidence" : 0.5,
+      "text" : "QA-PRINT-001",
+      "x" : 0.043551726723346666,
+      "y" : 0.6833794965481147
+    },
+    {
+      "confidence" : 0.5,
+      "text" : "QA PRINT-002",
+      "x" : 0.043548611047061356,
+      "y" : 0.61764033231384086
+    },
+    {
+      "confidence" : 0.5,
+      "text" : "display_name",
+      "x" : 0.27605670988391162,
+      "y" : 0.748801270209555
+    },
+    {
+      "confidence" : 1,
+      "text" : "Synthetic stock item A",
+      "x" : 0.27616279317121761,
+      "y" : 0.68377823415426353
+    },
+    {
+      "confidence" : 1,
+      "text" : "Synthetic stock item B",
+      "x" : 0.27616279052038811,
+      "y" : 0.61601642708107596
+    },
+    {
+      "confidence" : 1,
+      "text" : "quantity",
+      "x" : 0.50726744240663402,
+      "y" : 0.75128534760456556
+    },
+    {
+      "confidence" : 1,
+      "text" : "12",
+      "x" : 0.50872093017146958,
+      "y" : 0.68573264759912567
+    },
+    {
+      "confidence" : 1,
+      "text" : "0",
+      "x" : 0.50726744204989993,
+      "y" : 0.61806981569139452
+    },
+    {
+      "confidence" : 0.5,
+      "text" : "unit",
+      "x" : 0.7383720929264318,
+      "y" : 0.75128534661326474
+    },
+    {
+      "confidence" : 1,
+      "text" : "tablets",
+      "x" : 0.73837209295456863,
+      "y" : 0.68377823433940499
+    },
+    {
+      "confidence" : 1,
+      "text" : "capsules",
+      "x" : 0.73982558077464833,
+      "y" : 0.61601642720854821
+    }
+  ]
+}

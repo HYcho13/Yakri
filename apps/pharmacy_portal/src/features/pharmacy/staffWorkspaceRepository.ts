@@ -27,7 +27,7 @@ export interface StaffRegistrationDraft {
   licenseObject?: string;
   affiliationObject?: string;
 }
-export type ResponseStatus = "available" | "unavailable" | "checking";
+export type ResponseStatus = "available" | "consultation_possible" | "unavailable" | "checking";
 export class StaffWorkspaceAccessError extends Error {
   constructor() {
     super("담당자 업무 권한을 다시 확인해 주세요.");

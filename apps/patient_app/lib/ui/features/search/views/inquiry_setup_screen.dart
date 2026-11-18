@@ -1,3 +1,8 @@
+import 'dart:async';
+
+import 'package:yakri_patient/ui/features/search/widgets/inquiry_confirmation_sheet.dart';
+import 'package:yakri_patient/data/repositories/saved_pharmacy_repository.dart';
+import 'package:yakri_patient/ui/core/widgets/saved_pharmacy_scope.dart';
 import 'package:flutter/rendering.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_motion.dart';
 import 'package:yakri_patient/domain/models/pharmacy_inquiry_response.dart';
@@ -6,7 +11,6 @@ import 'package:yakri_patient/ui/features/search/views/demo_inquiry_screen.dart'
 import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
 import 'package:yakri_patient/ui/features/search/view_models/pharmacy_directory_view_model.dart';
 import 'package:yakri_patient/ui/features/search/widgets/pharmacy_response_map.dart';
-import 'package:yakri_patient/ui/core/widgets/yakri_content_switcher.dart';
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_app_bar.dart';
 import 'package:yakri_patient/data/repositories/agreement_repository.dart';
@@ -25,7 +29,7 @@ import 'package:yakri_patient/ui/core/theme/yakri_palette.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_radius.dart';
 
-enum InquirySetupStage { medicine, location, radius }
+enum InquirySetupStage { medicine, radius }
 
 class InquirySetupScreen extends StatefulWidget {
   const InquirySetupScreen({
@@ -70,13 +74,13 @@ class InquirySetupScreen extends StatefulWidget {
 class _InquirySetupScreenState extends State<InquirySetupScreen> {
   InquirySetupStage _stage = InquirySetupStage.medicine;
   int _radiusMeters = 1000;
-  bool _isSubmitting = false;
+  bool _isSubmitting = false, _reviewingInquiry = false, _sendDelayed = false;
+  Timer? _sendStatusTimer;
   bool _isLocating = false;
   bool _checkingPermission = false;
-  bool _skipLocationBack = false;
   EphemeralLocation? _location;
   String? _selectedPharmacyId;
-  String? _locationError;
+  String? _locationError, _inquiryError;
   late Map<int, int> _participantCounts;
   PharmacyDirectoryViewModel? _directory;
 
@@ -84,12 +88,18 @@ class _InquirySetupScreenState extends State<InquirySetupScreen> {
       widget.medicineItems ?? [InquiryMedicineItem(displayName: widget.medicineName)];
 
   int get _participantCount => _participantCounts[_radiusMeters] ?? 0;
+  bool get _verifiedProducts =>
+      _medicineItems.isNotEmpty &&
+      _medicineItems.every((item) => item.productCode?.trim().isNotEmpty == true);
+  bool get _locationReady =>
+      _location != null ||
+      (widget.locationRepository == null && widget.inquiryRepository == null && !widget.browseOnly);
 
   @override
   void initState() {
     super.initState();
-    if (widget.browseOnly) _stage = InquirySetupStage.location;
-    if (widget.browseOnly) {
+    if (widget.browseOnly || _verifiedProducts) {
+      _stage = InquirySetupStage.radius;
       _checkingPermission = widget.locationRepository is LocationPermissionReader;
       WidgetsBinding.instance.addPostFrameCallback((_) => _continueToLocation());
     }
@@ -114,6 +124,7 @@ class _InquirySetupScreenState extends State<InquirySetupScreen> {
 
   @override
   void dispose() {
+    _sendStatusTimer?.cancel();
     _directory?.removeListener(_refreshDirectory);
     _directory?.dispose();
     super.dispose();
@@ -127,38 +138,71 @@ class _InquirySetupScreenState extends State<InquirySetupScreen> {
   void _goTo(InquirySetupStage stage) => setState(() => _stage = stage);
 
   Future<void> _continueToLocation() async {
+    if (!mounted) return;
+    _goTo(InquirySetupStage.radius);
     final repository = widget.locationRepository;
     if (repository is LocationPermissionReader) {
-      if (mounted) setState(() => _checkingPermission = true);
+      setState(() => _checkingPermission = true);
       try {
         final allowed = await (repository as LocationPermissionReader).hasLocationPermission();
         if (!mounted) return;
-        if (allowed) {
-          _skipLocationBack = true;
-          _goTo(InquirySetupStage.radius);
-          await _useCurrentLocation();
-          return;
-        }
-        if (repository is LocationPermissionPromptReader &&
-            await (repository as LocationPermissionPromptReader).needsLocationPermissionPrompt()) {
-          if (!mounted) return;
-          _goTo(InquirySetupStage.location);
-          setState(() => _checkingPermission = false);
-          // Display the purpose notice before asking the OS for first-use consent.
-          await WidgetsBinding.instance.endOfFrame;
-          if (mounted) await _useCurrentLocation();
+        if (!allowed &&
+            repository is LocationPermissionPromptReader &&
+            !await (repository as LocationPermissionPromptReader).needsLocationPermissionPrompt()) {
+          if (mounted) setState(() => _locationError = '위치 권한·서비스를 확인하거나 주소로 설정해 주세요.');
           return;
         }
       } catch (_) {
-        if (!mounted) return;
+        if (mounted) setState(() => _locationError = '위치 권한을 확인하지 못했어요. 다시 시도하거나 주소로 설정해 주세요.');
+        return;
       } finally {
         if (mounted) setState(() => _checkingPermission = false);
       }
     }
-    if (mounted) _goTo(InquirySetupStage.location);
+    // The map page and its purpose notice are already mounted before OS consent.
+    if (mounted) await _useCurrentLocation();
+  }
+
+  Future<void> _changeLocation() async {
+    if (_isLocating || _isSubmitting) return;
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (context) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('위치 설정', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 12),
+            const Text('위치는 주변 약국 거리 계산에만 사용하고 약국에는 전달하지 않아요.'),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: () => Navigator.of(context).pop('current'),
+              icon: const Icon(Icons.my_location),
+              label: const Text('현재 위치 사용'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).pop('address'),
+              icon: const Icon(Icons.search),
+              label: const Text('주소로 직접 설정'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || choice == null) return;
+    if (choice == 'current') {
+      await _useCurrentLocation();
+    } else {
+      await _useAddress();
+    }
   }
 
   Future<void> _useCurrentLocation() async {
+    if (_isLocating) return;
     final repository = widget.locationRepository;
     if (repository == null) {
       if (widget.browseOnly) {
@@ -174,18 +218,17 @@ class _InquirySetupScreenState extends State<InquirySetupScreen> {
     });
     try {
       final location = await repository.currentLocation();
-      _skipLocationBack = true;
       await _applyLocation(location);
     } on LocationRepositoryException catch (error) {
       if (!mounted) return;
       setState(() {
         _locationError = error.message;
-        _stage = InquirySetupStage.location;
+        _stage = InquirySetupStage.radius;
       });
     } catch (_) {
       if (mounted) {
         setState(() {
-          _stage = InquirySetupStage.location;
+          _stage = InquirySetupStage.radius;
           _locationError = '현재 위치를 확인하지 못했어요. 주소로 설정해 주세요.';
         });
       }
@@ -216,18 +259,23 @@ class _InquirySetupScreenState extends State<InquirySetupScreen> {
     } on LocationRepositoryException catch (error) {
       if (!mounted) return;
       setState(() => _locationError = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _locationError = '위치를 설정하지 못했어요. 다시 시도해 주세요.');
     } finally {
       if (mounted) setState(() => _isLocating = false);
     }
   }
 
   Future<void> _applyLocation(EphemeralLocation location) async {
-    _selectedPharmacyId = null;
-    _location = location;
-    _directory?.loadAll(location, _radiusMeters);
+    if (!mounted) return;
     final repository = widget.inquiryRepository;
     if (repository == null || widget.browseOnly) {
-      _goTo(InquirySetupStage.radius);
+      setState(() {
+        _selectedPharmacyId = null;
+        _location = location;
+        _stage = InquirySetupStage.radius;
+      });
+      _directory?.loadAll(location, _radiusMeters);
       return;
     }
 
@@ -241,18 +289,20 @@ class _InquirySetupScreenState extends State<InquirySetupScreen> {
       ]);
       if (!mounted) return;
       setState(() {
+        _selectedPharmacyId = null;
+        _location = location;
         _participantCounts = {
           for (var index = 0; index < counts.length; index++)
             const [1000, 2000, 3000][index]: counts[index],
         };
         _stage = InquirySetupStage.radius;
       });
+      _directory?.loadAll(location, _radiusMeters);
     } on InquiryRepositoryException catch (error) {
       if (!mounted) return;
       setState(() {
-        _location = null;
         _locationError = error.message;
-        _stage = InquirySetupStage.location;
+        _stage = InquirySetupStage.radius;
       });
     }
   }
@@ -261,150 +311,167 @@ class _InquirySetupScreenState extends State<InquirySetupScreen> {
     if (widget.browseOnly ||
         _isSubmitting ||
         _participantCount == 0 ||
-        _medicineItems.any((item) => item.productCode?.trim().isNotEmpty != true)) {
+        !_verifiedProducts ||
+        (widget.inquiryRepository != null && _location == null)) {
       return;
     }
-    setState(() => _isSubmitting = true);
-
-    final canContinue = await ensureInquiryAccess(
-      context: context,
-      authRepository: widget.authRepository,
-      agreementRepository: widget.agreementRepository,
-    );
-    if (!mounted) return;
-    setState(() => _isSubmitting = false);
-    if (!canContinue) return;
-
-    final inquiryRepository = widget.inquiryRepository;
-    final location = _location;
-    if (inquiryRepository is DemoInquiryRepository && location != null) {
-      final pharmacies = _directory?.pharmacies ?? [];
-      if (pharmacies.isEmpty || !pharmacies.any((p) => p.id == _selectedPharmacyId)) {
-        _reloadDirectory();
+    setState(() {
+      _isSubmitting = true;
+      _inquiryError = null;
+      _sendDelayed = false;
+    });
+    try {
+      final canContinue = await ensureInquiryAccess(
+        context: context,
+        authRepository: widget.authRepository,
+        agreementRepository: widget.agreementRepository,
+      );
+      if (!mounted || !canContinue) return;
+      final inquiryRepository = widget.inquiryRepository;
+      final location = _location;
+      if (inquiryRepository is DemoInquiryRepository && location != null) {
+        final pharmacies = _directory?.pharmacies ?? [];
+        final pharmacy = pharmacies.where((p) => p.id == _selectedPharmacyId).firstOrNull;
+        if (pharmacy == null) {
+          _reloadDirectory();
+          return;
+        }
+        setState(() => _reviewingInquiry = true);
+        final reviewedItems = List<InquiryMedicineItem>.unmodifiable(_medicineItems);
+        final reviewedRadius = _radiusMeters;
+        final confirmed = await showInquiryConfirmationSheet(
+          context: context,
+          medicineItems: reviewedItems,
+          pharmacy: pharmacy,
+        );
+        if (mounted) setState(() => _reviewingInquiry = false);
+        if (!mounted || !confirmed) return;
+        final draft = InquiryDraft(
+          medicineItems: reviewedItems,
+          radiusMeters: reviewedRadius,
+          location: location,
+        );
+        _sendStatusTimer?.cancel();
+        _sendStatusTimer = Timer(const Duration(seconds: 12), () {
+          if (mounted && _isSubmitting) setState(() => _sendDelayed = true);
+        });
+        final record = await (inquiryRepository as DemoInquiryRepository).sendDemo(
+          draft,
+          pharmacy.id,
+        );
+        _sendStatusTimer?.cancel();
+        if (!mounted) return;
+        setState(() {
+          _isSubmitting = false;
+          _sendDelayed = false;
+          _inquiryError = null;
+        });
+        await Navigator.of(context).push(
+          YakriRoute<void>(
+            builder: (_) => DemoInquiryScreen(
+              repository: inquiryRepository as DemoInquiryRepository,
+              draft: draft,
+              pharmacies: pharmacies,
+              initialPharmacyId: pharmacy.id,
+              initialRecord: record,
+              onChooseAnotherPharmacy: () {
+                if (mounted) setState(() => _selectedPharmacyId = null);
+              },
+            ),
+          ),
+        );
+        return;
+      }
+      if (inquiryRepository != null && location != null) {
+        await Navigator.of(context).push(
+          YakriRoute<void>(
+            builder: (_) => LiveInquiryScreen(
+              draft: InquiryDraft(
+                medicineItems: _medicineItems,
+                radiusMeters: _radiusMeters,
+                location: location,
+              ),
+              repository: inquiryRepository,
+            ),
+          ),
+        );
         return;
       }
       await Navigator.of(context).push(
         YakriRoute<void>(
-          builder: (_) => DemoInquiryScreen(
-            repository: inquiryRepository as DemoInquiryRepository,
-            draft: InquiryDraft(
-              medicineItems: _medicineItems,
-              radiusMeters: _radiusMeters,
-              location: location,
-            ),
-            pharmacies: pharmacies,
-            initialPharmacyId: _selectedPharmacyId,
-            onChooseAnotherPharmacy: () {
-              if (mounted) setState(() => _selectedPharmacyId = null);
-            },
+          builder: (_) => InquiryScreen(
+            medicineName: widget.medicineName,
+            repository: widget.repository,
+            radiusMeters: _radiusMeters,
+            targetCount: _participantCount,
           ),
         ),
       );
-      return;
+    } on InquiryRepositoryException catch (error) {
+      if (mounted) setState(() => _inquiryError = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _inquiryError = '문의 연결을 확인하지 못했어요. 다시 시도해 주세요.');
+    } finally {
+      _sendStatusTimer?.cancel();
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+          _reviewingInquiry = false;
+          _sendDelayed = false;
+        });
+      }
     }
-    if (inquiryRepository != null && location != null) {
-      await Navigator.of(context).push(
-        YakriRoute<void>(
-          builder: (_) => LiveInquiryScreen(
-            draft: InquiryDraft(
-              medicineItems: _medicineItems,
-              radiusMeters: _radiusMeters,
-              location: location,
-            ),
-            repository: inquiryRepository,
-          ),
-        ),
-      );
-      return;
-    }
-
-    await Navigator.of(context).push(
-      YakriRoute<void>(
-        builder: (_) => InquiryScreen(
-          medicineName: widget.medicineName,
-          repository: widget.repository,
-          radiusMeters: _radiusMeters,
-          targetCount: _participantCount,
-        ),
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: _stage == InquirySetupStage.medicine || widget.browseOnly,
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop) return;
-        setState(() {
-          _stage = switch (_stage) {
-            InquirySetupStage.radius =>
-              _skipLocationBack ? InquirySetupStage.medicine : InquirySetupStage.location,
-            InquirySetupStage.location => InquirySetupStage.medicine,
-            InquirySetupStage.medicine => InquirySetupStage.medicine,
-          };
-        });
-      },
+      canPop: !_isSubmitting,
       child: Scaffold(
         appBar: YakriAppBar(
           context: context,
-          title: Text(switch (_stage) {
-            InquirySetupStage.medicine => '문의 내용 확인',
-            InquirySetupStage.location => _checkingPermission ? '주변 약국 찾기' : '위치 사용 안내',
-            InquirySetupStage.radius => '주변 약국 찾기',
-          }),
+          title: Text(_stage == InquirySetupStage.medicine ? '약품 확인 필요' : '주변 약국 찾기'),
         ),
         body: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: YakriContentSwitcher(
-                  child: _checkingPermission || (_isLocating && _stage == InquirySetupStage.radius)
-                      ? const Center(
-                          key: ValueKey('location-progress'),
-                          child: CircularProgressIndicator(),
-                        )
-                      : switch (_stage) {
-                          InquirySetupStage.medicine => _MedicineConfirmation(
-                            key: const ValueKey('inquiry-medicine-stage'),
-                            medicineItems: _medicineItems,
-                            onContinue: _continueToLocation,
-                          ),
-                          InquirySetupStage.location => _LocationExplanation(
-                            key: const ValueKey('inquiry-location-stage'),
-                            browseOnly: widget.browseOnly,
-                            onAllow: _useCurrentLocation,
-                            onUseAddress: _useAddress,
-                            isLoading: _isLocating,
-                            errorMessage: _locationError,
-                          ),
-                          InquirySetupStage.radius => _RadiusSelection(
-                            key: const ValueKey('inquiry-radius-stage'),
-                            demoMode: widget.inquiryRepository is DemoInquiryRepository,
-                            browseOnly: widget.browseOnly,
-                            selectedPharmacyId: _selectedPharmacyId,
-                            onPharmacySelected: (pharmacy) =>
-                                setState(() => _selectedPharmacyId = pharmacy?.id),
-                            selectedRadius: _radiusMeters,
-                            participantCounts: _participantCounts,
-                            isSubmitting: _isSubmitting,
-                            directory: _directory,
-                            onReloadDirectory: _reloadDirectory,
-                            onChangeLocation: () => _goTo(InquirySetupStage.location),
-                            onSelected: (radius) {
-                              setState(() {
-                                _radiusMeters = radius;
-                                _selectedPharmacyId = null;
-                              });
-                              _reloadDirectory();
-                            },
-                            onSubmit: _sendInquiry,
-                          ),
-                        },
+          child: _stage == InquirySetupStage.medicine
+              ? _MedicineConfirmation(
+                  key: const ValueKey('inquiry-medicine-stage'),
+                  medicineItems: _medicineItems,
+                  onContinue: _continueToLocation,
+                )
+              : _RadiusSelection(
+                  key: const ValueKey('inquiry-radius-stage'),
+                  demoMode: widget.inquiryRepository is DemoInquiryRepository,
+                  browseOnly: widget.browseOnly,
+                  selectedPharmacyId: _selectedPharmacyId,
+                  onPharmacySelected: (pharmacy) => setState(() {
+                    _selectedPharmacyId = pharmacy?.id;
+                    _inquiryError = null;
+                  }),
+                  selectedRadius: _radiusMeters,
+                  participantCounts: _participantCounts,
+                  isSubmitting: _isSubmitting,
+                  reviewingInquiry: _reviewingInquiry,
+                  sendDelayed: _sendDelayed,
+                  directory: _directory,
+                  onReloadDirectory: _reloadDirectory,
+                  onChangeLocation: _changeLocation,
+                  hasLocation: _locationReady,
+                  locating: _isLocating || _checkingPermission,
+                  locationError: _locationError,
+                  inquiryError: _inquiryError,
+                  onUseCurrentLocation: _useCurrentLocation,
+                  onUseAddress: _useAddress,
+                  medicineItems: widget.browseOnly ? const [] : _medicineItems,
+                  onSelected: (radius) {
+                    setState(() {
+                      _radiusMeters = radius;
+                      _selectedPharmacyId = null;
+                    });
+                    _reloadDirectory();
+                  },
+                  onSubmit: _sendInquiry,
                 ),
-              ),
-            ],
-          ),
         ),
       ),
     );
@@ -504,79 +571,6 @@ class _MedicineConfirmation extends StatelessWidget {
   }
 }
 
-class _LocationExplanation extends StatelessWidget {
-  const _LocationExplanation({
-    this.browseOnly = false,
-    required this.onAllow,
-    required this.onUseAddress,
-    required this.isLoading,
-    required this.errorMessage,
-    super.key,
-  });
-
-  final VoidCallback onAllow;
-  final bool browseOnly;
-  final VoidCallback onUseAddress;
-  final bool isLoading;
-  final String? errorMessage;
-
-  @override
-  Widget build(BuildContext context) {
-    return AdaptiveBody(
-      child: ListView(
-        padding: const EdgeInsets.only(top: 20, bottom: 32),
-        children: [
-          _Eyebrow(browseOnly ? '위치 설정' : 'STEP 2 · 위치'),
-          const SizedBox(height: 10),
-          const _HeroTitle('주변 약국을 찾으려면\n위치가 필요해요'),
-          const SizedBox(height: 12),
-          Text(
-            browseOnly
-                ? '현재 위치 또는 검색한 장소를 기준으로 주변 약국을 찾아요. 위치는 약국에 전달하거나 문의에 저장하지 않아요.'
-                : '현재 위치는 참여 약국 수와 거리를 계산할 때만 사용하며 문의에 저장하지 않아요.',
-            style: TextStyle(color: context.palette.textSecondary, height: 1.5),
-          ),
-          const SizedBox(height: 30),
-          const _LocationPrivacyDiagram(),
-          const SizedBox(height: 20),
-          const _NoticeCard(
-            icon: LucideIcons.shield,
-            text: '앱을 쓰는 동안에만 확인하고 거리 계산 뒤 바로 지웁니다. 약국에는 내 위치가 전달되지 않습니다.',
-          ),
-          if (errorMessage != null) ...[
-            const SizedBox(height: 12),
-            _NoticeCard(
-              icon: LucideIcons.mapPinOff,
-              text: errorMessage!,
-              warning: true,
-            ),
-          ],
-          const SizedBox(height: 28),
-          FilledButton.icon(
-            key: const Key('allow-inquiry-location-button'),
-            onPressed: YakriButtonHaptics.tap(isLoading ? null : onAllow),
-            icon: isLoading
-                ? const SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(LucideIcons.locateFixed),
-            label: Text(isLoading ? '위치 확인 중…' : '위치 사용 허용'),
-          ),
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-            key: const Key('use-inquiry-address-button'),
-            onPressed: YakriButtonHaptics.tap(isLoading ? null : onUseAddress),
-            icon: const Icon(LucideIcons.mapPinPen),
-            label: const Text('주소로 직접 설정'),
-            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54)),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _RadiusSelection extends StatefulWidget {
   const _RadiusSelection({
     this.browseOnly = false,
@@ -586,11 +580,20 @@ class _RadiusSelection extends StatefulWidget {
     required this.selectedRadius,
     required this.participantCounts,
     required this.isSubmitting,
+    required this.reviewingInquiry,
+    required this.sendDelayed,
     required this.onSelected,
     required this.onSubmit,
     required this.directory,
     required this.onReloadDirectory,
     required this.onChangeLocation,
+    required this.hasLocation,
+    required this.locating,
+    required this.onUseCurrentLocation,
+    required this.onUseAddress,
+    required this.medicineItems,
+    this.locationError,
+    this.inquiryError,
     super.key,
   });
 
@@ -600,12 +603,16 @@ class _RadiusSelection extends StatefulWidget {
   final String? selectedPharmacyId;
   final ValueChanged<InquiryPharmacy?> onPharmacySelected;
   final Map<int, int> participantCounts;
-  final bool isSubmitting;
+  final bool isSubmitting, reviewingInquiry, sendDelayed;
   final ValueChanged<int> onSelected;
   final VoidCallback onSubmit;
   final PharmacyDirectoryViewModel? directory;
   final VoidCallback onReloadDirectory;
   final VoidCallback onChangeLocation;
+  final bool hasLocation, locating;
+  final String? locationError, inquiryError;
+  final VoidCallback onUseCurrentLocation, onUseAddress;
+  final List<InquiryMedicineItem> medicineItems;
 
   @override
   State<_RadiusSelection> createState() => _RadiusSelectionState();
@@ -615,7 +622,96 @@ class _RadiusSelectionState extends State<_RadiusSelection> {
   final _scrollController = ScrollController();
   final _submitTargetKey = GlobalKey();
   int _scrollRequest = 0;
-  bool _mapInteracting = false;
+  bool _mapInteracting = false, _savingPharmacy = false, _savedSelectionAttempted = false;
+  SavedPharmacyRepository? _savedRepository;
+  SavedPharmacy? _savedPharmacy;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final repository = SavedPharmacyScope.maybeOf(context);
+    if (repository != _savedRepository) {
+      _savedRepository = repository;
+      _restoreSavedPharmacy();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _RadiusSelection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _applySavedSelection();
+  }
+
+  Future<void> _restoreSavedPharmacy() async {
+    try {
+      final saved = await _savedRepository?.load();
+      if (!mounted) return;
+      setState(() => _savedPharmacy = saved);
+      _applySavedSelection();
+    } catch (_) {
+      // Optional device preference never blocks public pharmacy browsing.
+    }
+  }
+
+  void _applySavedSelection() {
+    final saved = _savedPharmacy;
+    if (!widget.hasLocation ||
+        _savedSelectionAttempted ||
+        saved == null ||
+        widget.selectedPharmacyId != null) {
+      return;
+    }
+    final match = widget.directory?.pharmacies.where((p) => p.id == saved.id).firstOrNull;
+    if (match == null) return;
+    _savedSelectionAttempted = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.selectedPharmacyId == null) widget.onPharmacySelected(match);
+    });
+  }
+
+  Future<void> _savePharmacy(InquiryPharmacy pharmacy) async {
+    if (_savingPharmacy || _savedRepository == null) return;
+    setState(() => _savingPharmacy = true);
+    try {
+      final saved = SavedPharmacy(id: pharmacy.id, name: pharmacy.displayName);
+      await _savedRepository!.save(saved);
+      if (mounted) setState(() => _savedPharmacy = saved);
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('선택 약국을 이 계정의 기기에 저장했어요. 문의 가능 여부는 다시 확인해요.')));
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error is FormatException ? error.message : '약국을 저장하지 못했어요. 다시 시도해 주세요.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _savingPharmacy = false);
+    }
+  }
+
+  Future<void> _clearSavedPharmacy() async {
+    if (_savingPharmacy || _savedRepository == null) return;
+    setState(() => _savingPharmacy = true);
+    try {
+      await _savedRepository!.clear();
+      if (mounted) {
+        setState(() => _savedPharmacy = null);
+        widget.onPharmacySelected(null);
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('저장 약국을 해제하지 못했어요. 다시 시도해 주세요.')));
+      }
+    } finally {
+      if (mounted) setState(() => _savingPharmacy = false);
+    }
+  }
+
   @override
   void dispose() {
     _scrollController.dispose();
@@ -645,6 +741,50 @@ class _RadiusSelectionState extends State<_RadiusSelection> {
     });
   }
 
+  Future<void> _chooseFromList() async {
+    final pharmacies = widget.directory?.pharmacies ?? [];
+    if (widget.isSubmitting || pharmacies.isEmpty) return;
+    final chosen = await showModalBottomSheet<InquiryPharmacy>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) => SizedBox(
+        height: MediaQuery.sizeOf(context).height * .65,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+              child: Text('약국 목록으로 선택', style: Theme.of(context).textTheme.titleLarge),
+            ),
+            Expanded(
+              child: ListView.separated(
+                itemCount: pharmacies.length,
+                separatorBuilder: (_, _) => const Divider(height: 1),
+                itemBuilder: (context, index) {
+                  final pharmacy = pharmacies[index];
+                  return ListTile(
+                    key: ValueKey('pharmacy-list-${pharmacy.id}'),
+                    leading: Icon(
+                      pharmacy.id == widget.selectedPharmacyId
+                          ? Icons.check_circle
+                          : Icons.local_pharmacy_outlined,
+                    ),
+                    title: Text(pharmacy.displayName),
+                    subtitle: Text('${pharmacy.address} · 약 ${pharmacy.distanceMeters}m'),
+                    onTap: YakriButtonHaptics.tap(() => Navigator.of(context).pop(pharmacy)),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (mounted && chosen != null) _selectPharmacy(chosen);
+  }
+
   @override
   Widget build(BuildContext context) {
     final browseOnly = widget.browseOnly;
@@ -669,98 +809,167 @@ class _RadiusSelectionState extends State<_RadiusSelection> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _Eyebrow(browseOnly ? '주변 약국' : 'STEP 3 · 주변 약국'),
+              _Eyebrow(browseOnly ? '주변 약국' : '주변 약국 선택'),
               const SizedBox(height: 10),
               const _HeroTitle('주변 약국을\n확인해 보세요'),
-              const SizedBox(height: 26),
-              Semantics(
-                liveRegion: true,
-                label: directory == null
-                    ? (browseOnly
-                          ? '약국 위치 서비스 연결 필요'
-                          : '반경 ${selectedRadius ~/ 1000}킬로미터, 참여 약국 $participantCount곳')
-                    : '반경 ${selectedRadius ~/ 1000}킬로미터, 주변 약국 ${directory.counts[selectedRadius] ?? '확인 중'}',
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
-                  decoration: BoxDecoration(
-                    color: context.palette.band,
-                    borderRadius: BorderRadius.circular(YakriRadius.lg),
-                  ),
-                  child: Row(
-                    children: [
-                      const _RoundIcon(
-                        icon: LucideIcons.cross,
-                        backgroundColor: YakriColors.mint,
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              directory == null
-                                  ? (browseOnly ? '약국 위치 연결이 필요해요' : '문의 가능 약국 $participantCount곳')
-                                  : directory.counts[selectedRadius] == null
-                                  ? '주변 약국 위치 확인 중'
-                                  : '주변 약국 ${directory.counts[selectedRadius]! >= 50 ? '50곳 이상' : '${directory.counts[selectedRadius]}곳'}',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 20,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              directory == null
-                                  ? (browseOnly ? '서버 연결 후 다시 확인해 주세요' : 'YakRi에서 문의를 받을 수 있는 약국')
-                                  : '공공데이터 위치 · 방문 전 전화 확인',
-                              style: TextStyle(color: context.palette.onBandMuted),
-                            ),
-                          ],
+              if (widget.medicineItems.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  '문의 약품 ${widget.medicineItems.length}개 · 기준정보에서 선택한 제품',
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+              ],
+              const SizedBox(height: 12),
+              Text(
+                '위치는 거리 계산에만 사용하며 약국·문의에 저장하지 않아요.',
+                style: TextStyle(color: context.palette.textSecondary),
+              ),
+              if (!widget.hasLocation || widget.locating || widget.locationError != null) ...[
+                const SizedBox(height: 16),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          widget.locating ? '현재 위치를 확인하고 있어요' : '주변 약국을 찾을 위치를 설정해 주세요',
+                          style: Theme.of(context).textTheme.titleMedium,
                         ),
-                      ),
-                    ],
+                        if (widget.locationError != null) ...[
+                          const SizedBox(height: 8),
+                          Text(widget.locationError!),
+                        ],
+                        if (widget.locating) ...[
+                          const SizedBox(height: 12),
+                          const LinearProgressIndicator(),
+                        ],
+                        const SizedBox(height: 12),
+                        FilledButton.icon(
+                          key: const Key('allow-inquiry-location-button'),
+                          onPressed: widget.locating || isSubmitting
+                              ? null
+                              : widget.onUseCurrentLocation,
+                          icon: const Icon(Icons.my_location),
+                          label: const Text('현재 위치 사용'),
+                        ),
+                        OutlinedButton.icon(
+                          key: const Key('use-inquiry-address-button'),
+                          onPressed: widget.locating || isSubmitting ? null : widget.onUseAddress,
+                          icon: const Icon(Icons.search),
+                          label: const Text('주소로 직접 설정'),
+                        ),
+                      ],
+                    ),
                   ),
+                ),
+              ],
+              const SizedBox(height: 26),
+              if (widget.hasLocation && !widget.locating)
+                Semantics(
+                  liveRegion: true,
+                  label: directory == null
+                      ? (browseOnly
+                            ? '약국 위치 서비스 연결 필요'
+                            : '반경 ${selectedRadius ~/ 1000}킬로미터, 참여 약국 $participantCount곳')
+                      : '반경 ${selectedRadius ~/ 1000}킬로미터, 주변 약국 ${directory.counts[selectedRadius] ?? '확인 중'}',
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
+                    decoration: BoxDecoration(
+                      color: context.palette.band,
+                      borderRadius: BorderRadius.circular(YakriRadius.lg),
+                    ),
+                    child: Row(
+                      children: [
+                        const _RoundIcon(
+                          icon: LucideIcons.cross,
+                          backgroundColor: YakriColors.mint,
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                directory == null
+                                    ? (browseOnly
+                                          ? '약국 위치 연결이 필요해요'
+                                          : '문의 가능 약국 $participantCount곳')
+                                    : directory.counts[selectedRadius] == null
+                                    ? '주변 약국 위치 확인 중'
+                                    : '주변 약국 ${directory.counts[selectedRadius]! >= 50 ? '50곳 이상' : '${directory.counts[selectedRadius]}곳'}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                directory == null
+                                    ? (browseOnly ? '서버 연결 후 다시 확인해 주세요' : 'YakRi에서 문의를 받을 수 있는 약국')
+                                    : '공공데이터 위치 · 방문 전 전화 확인',
+                                style: TextStyle(color: context.palette.onBandMuted),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 18),
+              Semantics(
+                label: '문의 반경',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      '반경 ${selectedRadius ~/ 1000} km',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    SizedBox(
+                      height: 56,
+                      child: Slider(
+                        key: const Key('inquiry-radius-slider'),
+                        min: 1000,
+                        max: 3000,
+                        divisions: 2,
+                        value: selectedRadius.toDouble(),
+                        label: '${selectedRadius ~/ 1000} km',
+                        semanticFormatterCallback: (value) => '반경 ${value ~/ 1000}킬로미터',
+                        onChanged: isSubmitting
+                            ? null
+                            : (value) => onSelected((value / 1000).round() * 1000),
+                      ),
+                    ),
+                    const Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(child: Text('1 km')),
+                        Expanded(child: Text('2 km', textAlign: TextAlign.center)),
+                        Expanded(child: Text('3 km', textAlign: TextAlign.end)),
+                      ],
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 18),
-              LayoutBuilder(
-                builder: (context, radiusConstraints) {
-                  final wide = radiusConstraints.maxWidth >= 300;
-                  final choices = [1000, 2000, 3000]
-                      .map(
-                        (radius) => _RadiusChoice(
-                          radius: radius,
-                          count: directory == null
-                              ? (browseOnly ? null : participantCounts[radius] ?? 0)
-                              : directory.counts[radius],
-                          isDirectory: browseOnly || directory != null,
-                          selected: selectedRadius == radius,
-                          onTap: () => onSelected(radius),
-                        ),
-                      )
-                      .toList();
-                  return wide
-                      ? Row(
-                          children: [
-                            for (var index = 0; index < choices.length; index++) ...[
-                              Expanded(child: choices[index]),
-                              if (index != choices.length - 1) const SizedBox(width: 10),
-                            ],
-                          ],
-                        )
-                      : Column(
-                          children: [
-                            for (var index = 0; index < choices.length; index++) ...[
-                              choices[index],
-                              if (index != choices.length - 1) const SizedBox(height: 10),
-                            ],
-                          ],
-                        );
-                },
-              ),
-              const SizedBox(height: 18),
-              if (directory case final directory?) ...[
+              if (widget.hasLocation) ...[
+                if (widget.locationError != null)
+                  Text(widget.locationError!, key: const Key('inquiry-location-error')),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: YakriButtonHaptics.tap(
+                      widget.locating || isSubmitting ? null : onChangeLocation,
+                    ),
+                    icon: const Icon(LucideIcons.mapPin),
+                    label: const Text('위치 다시 설정'),
+                  ),
+                ),
+              ],
+              if (widget.hasLocation && directory != null) ...[
                 if (directory.isLoading)
                   const Padding(
                     padding: EdgeInsets.all(24),
@@ -788,6 +997,36 @@ class _RadiusSelectionState extends State<_RadiusSelection> {
                     selectedPharmacyId: selectedPharmacyId,
                     onSelectionChanged: _selectPharmacy,
                   ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    key: const Key('choose-pharmacy-list'),
+                    onPressed: isSubmitting || directory.pharmacies.isEmpty
+                        ? null
+                        : _chooseFromList,
+                    icon: const Icon(Icons.list_alt),
+                    label: const Text('약국 목록으로 선택'),
+                  ),
+                  if (_savedRepository != null) ...[
+                    const SizedBox(height: 12),
+                    if (directory.pharmacies.where((p) => p.id == selectedPharmacyId).firstOrNull
+                        case final selected?)
+                      OutlinedButton.icon(
+                        key: const Key('save-selected-pharmacy'),
+                        onPressed: _savingPharmacy ? null : () => _savePharmacy(selected),
+                        icon: const Icon(Icons.bookmark_outline),
+                        label: Text(
+                          _savedPharmacy?.id == selected.id ? '저장된 약국 · 선택 갱신' : '선택 약국으로 저장',
+                        ),
+                      ),
+                    if (_savedPharmacy != null) ...[
+                      Text('저장 약국: ${_savedPharmacy!.name} · 계정별 이 기기에만 저장'),
+                      TextButton(
+                        key: const Key('clear-saved-pharmacy'),
+                        onPressed: _savingPharmacy ? null : _clearSavedPharmacy,
+                        child: const Text('저장 약국 해제'),
+                      ),
+                    ],
+                  ],
                   const SizedBox(height: 8),
                   Text(
                     '위치 출처: 건강보험심사평가원 약국 기본 현황. 자료 갱신 지연·누락이 있을 수 있으며 영업 중 또는 YakRi 참여를 뜻하지 않아요.',
@@ -796,23 +1035,30 @@ class _RadiusSelectionState extends State<_RadiusSelection> {
                 ],
                 const SizedBox(height: 18),
               ],
-              TextButton.icon(
-                onPressed: YakriButtonHaptics.tap(onChangeLocation),
-                icon: const Icon(LucideIcons.mapPin),
-                label: const Text('위치 다시 설정'),
-              ),
               const SizedBox(height: 18),
               if (!browseOnly) ...[
-                _NoticeCard(
-                  icon: participantCount == 0 ? LucideIcons.searchX : LucideIcons.megaphone,
-                  text: demoMode
-                      ? '문의 대상 약국 $participantCount곳 · 지도에서 문의할 약국을 선택해 주세요.'
-                      : participantCount == 0
-                      ? '이 반경의 앱 문의 가입 약국: 0곳'
-                      : '범위 안의 참여 약국 모두에게 같은 내용을 동시에 보냅니다.',
-                  detail: participantCount == 0 ? '지도에 표시된 약국에는\n전화로 문의해 주세요.' : null,
-                  warning: participantCount == 0,
-                ),
+                if (widget.sendDelayed) ...[
+                  const Text(
+                    '접수 응답 확인이 지연되고 있어요. 중복으로 보내지 않고 결과를 기다리고 있어요.',
+                    key: Key('inquiry-send-delayed'),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                if (widget.inquiryError != null) ...[
+                  Text(widget.inquiryError!, key: const Key('inquiry-send-error')),
+                  const SizedBox(height: 12),
+                ],
+                if (widget.hasLocation && !widget.locating)
+                  _NoticeCard(
+                    icon: participantCount == 0 ? LucideIcons.searchX : LucideIcons.megaphone,
+                    text: demoMode
+                        ? '문의 대상 약국 $participantCount곳 · 지도에서 문의할 약국을 선택해 주세요.'
+                        : participantCount == 0
+                        ? '이 반경의 앱 문의 가입 약국: 0곳'
+                        : '범위 안의 참여 약국 모두에게 같은 내용을 동시에 보냅니다.',
+                    detail: participantCount == 0 ? '지도에 표시된 약국에는\n전화로 문의해 주세요.' : null,
+                    warning: participantCount == 0,
+                  ),
                 const SizedBox(height: 28),
                 Padding(
                   key: _submitTargetKey,
@@ -821,6 +1067,8 @@ class _RadiusSelectionState extends State<_RadiusSelection> {
                     key: const Key('send-inquiry-button'),
                     onPressed: YakriButtonHaptics.tap(
                       isSubmitting ||
+                              !widget.hasLocation ||
+                              widget.locating ||
                               participantCount == 0 ||
                               (demoMode &&
                                   (selectedPharmacyId == null ||
@@ -830,14 +1078,20 @@ class _RadiusSelectionState extends State<_RadiusSelection> {
                           ? null
                           : onSubmit,
                     ),
-                    icon: isSubmitting
+                    icon: isSubmitting && !widget.reviewingInquiry
                         ? const SizedBox.square(
                             dimension: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(LucideIcons.send),
                     label: Text(
-                      participantCount == 0
+                      widget.reviewingInquiry
+                          ? '문의 내용 확인 중'
+                          : isSubmitting
+                          ? (widget.sendDelayed ? '접수 결과 확인 중…' : '문의를 보내고 있어요…')
+                          : !widget.hasLocation
+                          ? '위치 설정 후 문의할 수 있어요'
+                          : participantCount == 0
                           ? '문의할 수 있는 약국이 없어요'
                           : demoMode
                           ? '선택한 약국에 문의하기'
@@ -850,131 +1104,6 @@ class _RadiusSelectionState extends State<_RadiusSelection> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _RadiusChoice extends StatelessWidget {
-  const _RadiusChoice({
-    required this.radius,
-    required this.count,
-    this.isDirectory = false,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final int radius;
-  final int? count;
-  final bool isDirectory;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final kilometers = radius ~/ 1000;
-    return Semantics(
-      selected: selected,
-      button: true,
-      label:
-          '$kilometers킬로미터, ${isDirectory ? '주변 약국' : '문의 가능 약국'} ${count == null ? '확인 중' : '$count곳'}',
-      child: InkWell(
-        enableFeedback: false,
-        key: Key('inquiry-radius-$radius'),
-        onTap: YakriButtonHaptics.tap(onTap),
-        borderRadius: BorderRadius.circular(YakriRadius.md),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-          decoration: BoxDecoration(
-            color: selected ? context.palette.mintSoft : context.palette.surface,
-            borderRadius: BorderRadius.circular(YakriRadius.md),
-            border: Border.all(
-              color: selected ? context.palette.accent : context.palette.border,
-              width: selected ? 2 : 1,
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Wrap(
-                alignment: WrapAlignment.center,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 4,
-                runSpacing: 4,
-                children: [
-                  Text(
-                    '$kilometers km',
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-                  ),
-                  if (selected) ...[
-                    Icon(LucideIcons.circleCheck, size: 16, color: context.palette.success),
-                  ],
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                count == null
-                    ? '확인 중'
-                    : '${isDirectory ? '주변' : '문의'} ${count! >= 50 ? '50+' : count}곳',
-                style: TextStyle(color: context.palette.textSecondary, fontSize: 12),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _LocationPrivacyDiagram extends StatelessWidget {
-  const _LocationPrivacyDiagram();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: context.palette.navySoft,
-        borderRadius: BorderRadius.circular(YakriRadius.xl),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _DiagramPoint(icon: LucideIcons.locateFixed, label: '현재 위치'),
-          ),
-          Icon(LucideIcons.arrowRight, color: context.palette.textSecondary),
-          Expanded(
-            child: _DiagramPoint(icon: LucideIcons.ruler, label: '거리 계산'),
-          ),
-          Icon(LucideIcons.x, color: context.palette.danger),
-          Expanded(
-            child: _DiagramPoint(icon: LucideIcons.trash2, label: '즉시 삭제'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DiagramPoint extends StatelessWidget {
-  const _DiagramPoint({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Icon(icon, color: context.palette.textPrimary),
-        const SizedBox(height: 8),
-        Text(
-          label,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-        ),
-      ],
     );
   }
 }

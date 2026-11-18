@@ -1,3 +1,4 @@
+import "./demo-inbox.css";
 import { LocalizedContent } from "../features/localization/LocalizedContent";
 import { PasswordField } from "../components/forms/PasswordField";
 import { withDeadline } from "../services/supabaseClient";
@@ -35,8 +36,9 @@ export function DemoInboxPage({ repository }: { repository?: DemoRepository }) {
         !active.current ||
         version !== generation.current ||
         run !== request.current
-      )
+      ) {
         return;
+      }
       const data = ok ? await withDeadline(repo.list()) : [];
       if (
         active.current &&
@@ -60,8 +62,9 @@ export function DemoInboxPage({ repository }: { repository?: DemoRepository }) {
         active.current &&
         version === generation.current &&
         run === request.current
-      )
+      ) {
         setBusy(false);
+      }
     }
   }, [repo]);
   useEffect(() => {
@@ -90,7 +93,7 @@ export function DemoInboxPage({ repository }: { repository?: DemoRepository }) {
     const tick = () => {
       if (document.visibilityState !== "hidden") void load();
     };
-    const timer = window.setInterval(tick, 5000);
+    const timer = window.setInterval(tick, 2000);
     document.addEventListener("visibilitychange", tick);
     return () => {
       window.clearInterval(timer);
@@ -123,16 +126,16 @@ export function DemoInboxPage({ repository }: { repository?: DemoRepository }) {
     try {
       await withDeadline(repo.cancel(id));
     } catch (caught) {
-      failure =
-        caught instanceof Error
-          ? caught.message
-          : "취소 결과를 확인하지 못했어요.";
+      failure = caught instanceof Error
+        ? caught.message
+        : "취소 결과를 확인하지 못했어요.";
     }
     if (!active.current || version !== generation.current) return;
     cancelling.current = false;
     await load();
-    if (active.current && version === generation.current && failure)
+    if (active.current && version === generation.current && failure) {
       setError(failure);
+    }
   }
   return (
     <LocalizedContent>
@@ -211,47 +214,70 @@ export function DemoInboxPage({ repository }: { repository?: DemoRepository }) {
                     const responseExpiry = Date.parse(
                       row.response_expires_at ?? "",
                     );
-                    const currentResponse =
-                      Number.isFinite(responseExpiry) &&
+                    const currentResponse = Number.isFinite(responseExpiry) &&
                       responseExpiry > Date.now();
                     const responseNotice = !Number.isFinite(responseExpiry)
                       ? "유효정보 확인 필요"
                       : "응답 만료 · 재확인 필요";
-                    const waiting =
-                      row.status === "queued" || row.status === "received";
+                    const waiting = row.status === "queued" ||
+                      row.status === "received";
+                    const responseItems = row.response_items ?? [];
+                    const namesAlreadyShown = responseItems.length > 0 &&
+                      responseItems.length === row.medicine_items.length &&
+                      row.medicine_items.every((item, index) =>
+                        item.displayName === responseItems[index]?.displayName
+                      );
+                    const status = row.status === "cancelled"
+                      ? "취소된 문의"
+                      : row.status === "responded"
+                      ? currentResponse ? "응답 도착" : responseNotice
+                      : expired
+                      ? "미응답 · 문의 만료"
+                      : "미응답";
+                    const state = row.status === "responded" && currentResponse
+                      ? "answered"
+                      : expired || row.status === "cancelled" ||
+                          row.status === "responded"
+                      ? "inactive"
+                      : "waiting";
                     return (
                       <article className="demoInboxItem" key={row.id}>
-                        <h2>{row.pharmacy_name}</h2>
-                        <ul>
-                          {row.medicine_items.map((item, index) => (
-                            <li key={index}>{item.displayName}</li>
-                          ))}
-                        </ul>
-                        <p>
-                          {row.status === "cancelled"
-                            ? "취소된 문의"
-                            : row.status === "responded"
-                              ? currentResponse
-                                ? "담당자 응답 도착"
-                                : responseNotice
-                              : expired
-                                ? "만료된 문의"
-                                : row.status === "received"
-                                  ? "수신 확인 완료 · 응답 대기"
-                                  : "수신 확인 대기"}
-                        </p>
+                        <header className="inboxItemHeader">
+                          <h2>{row.pharmacy_name}</h2>
+                          <p
+                            className="inboxItemStatus"
+                            data-state={state}
+                            aria-live="polite"
+                          >
+                            {status}
+                          </p>
+                        </header>
+                        {!namesAlreadyShown && (
+                          <ul className="inboxMedicineList">
+                            {row.medicine_items.map((item, index) => (
+                              <li key={index}>{item.displayName}</li>
+                            ))}
+                          </ul>
+                        )}
                         {row.response_items?.map((item, i) => (
-                          <p key={i}>
-                            {item.displayName} ·{" "}
-                            {!currentResponse
+                          <p className="inboxResponseItem" key={i}>
+                            {item.displayName} · {!currentResponse
                               ? responseNotice
                               : item.status === "available"
-                                ? "확인됨"
-                                : item.status === "unavailable"
-                                  ? "확인되지 않음"
-                                  : "추가 확인 필요"}
+                              ? "원처방약 보유 응답"
+                              : item.status === "consultation_possible"
+                              ? "동일성분 후보 약사 상담 가능"
+                              : item.status === "unavailable"
+                              ? "보유하지 않음 응답"
+                              : "확인 필요"}
                           </p>
                         ))}
+                        {row.response_origin === "demo_auto" && (
+                          <small>
+                            시연 환경의 자동 생성 응답입니다. 실제 재고 정보가
+                            아닙니다.
+                          </small>
+                        )}
                         {row.responded_at && (
                           <p>
                             응답 시각:{" "}
@@ -270,7 +296,10 @@ export function DemoInboxPage({ repository }: { repository?: DemoRepository }) {
                           접수:{" "}
                           {new Date(row.created_at).toLocaleString("ko-KR")}
                         </p>
-                        <small>문의 번호: {row.id}</small>
+                        <details className="inboxItemDetails">
+                          <summary>문의 번호 확인</summary>
+                          <small>문의 번호: {row.id}</small>
+                        </details>
                         <div className="inquiryOwnerActions">
                           {row.status === "queued" && !expired && (
                             <button
@@ -294,11 +323,13 @@ export function DemoInboxPage({ repository }: { repository?: DemoRepository }) {
                             className="smallButton"
                             target="_blank"
                             rel="noopener noreferrer"
-                            href={`https://map.kakao.com/link/search/${encodeURIComponent(row.pharmacy_name)}`}
+                            href={`https://map.kakao.com/link/search/${
+                              encodeURIComponent(row.pharmacy_name)
+                            }`}
                           >
                             약국 전화·위치 확인
                           </a>
-                          <a className="smallButton" href="#/web">
+                          <a className="smallButton" href="#/web?view=patient">
                             다른 약국 확인하기
                           </a>
                         </div>

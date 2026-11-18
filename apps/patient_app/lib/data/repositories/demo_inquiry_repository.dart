@@ -1,3 +1,4 @@
+import 'package:yakri_patient/data/services/pending_demo_requests.dart';
 import 'package:yakri_patient/data/services/demo_inquiry_history_loader.dart';
 import 'package:yakri_patient/data/repositories/project_pharmacy_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -13,9 +14,13 @@ abstract interface class DemoInquiryRepository {
   Future<DemoInquiry> cancelDemo(String id);
 }
 
+abstract interface class DurableDemoReceipt {
+  Future<void> acknowledgeDemoReceipt(String inquiryId);
+}
+
 /// Uses isolated demo storage; never bypasses real pharmacy membership checks.
 class SupabaseDemoInquiryRepository extends SupabaseInquiryRepository
-    implements DemoInquiryRepository, ProjectPharmacyRepository {
+    implements DemoInquiryRepository, ProjectPharmacyRepository, DurableDemoReceipt {
   SupabaseDemoInquiryRepository(this.client)
     : super(
         SupabaseInquiryRemoteDataSource(client),
@@ -24,7 +29,7 @@ class SupabaseDemoInquiryRepository extends SupabaseInquiryRepository
           readRows: (owner) async => await client
               .from('demo_inquiries')
               .select(
-                'id, patient_id, pharmacy_name, medicine_items, status, radius_meters, created_at, expires_at, responded_at',
+                'id, patient_id, pharmacy_name, medicine_items, status, radius_meters, created_at, expires_at, responded_at, received_at, response_items, response_expires_at, response_origin',
               )
               .eq('patient_id', owner)
               .order('created_at', ascending: false)
@@ -32,6 +37,13 @@ class SupabaseDemoInquiryRepository extends SupabaseInquiryRepository
         ).load,
       );
   final SupabaseClient client;
+  final PendingDemoRequests _pendingRequests = PendingDemoRequests();
+  @override
+  Future<void> acknowledgeDemoReceipt(String inquiryId) async {
+    final owner = client.auth.currentUser?.id;
+    if (owner != null) await _pendingRequests.acknowledge(owner, inquiryId);
+  }
+
   @override
   Future<List<ProjectPharmacy>> listProjectPharmacies() async {
     try {
@@ -48,22 +60,39 @@ class SupabaseDemoInquiryRepository extends SupabaseInquiryRepository
   @override
   Future<DemoInquiry> sendProject(List<InquiryMedicineItem> items, String pharmacyId) async {
     try {
-      final row = await client.rpc<Object?>(
-        'create_project_inquiry',
-        params: {
-          'selected_pharmacy_id': pharmacyId,
-          'medicine_items': [for (final item in items) item.toRpcMap()],
-        },
-      );
-      return DemoInquiry.fromMap(Map<String, dynamic>.from(row as Map));
+      return await _sendDurable('create_project_inquiry_v2', {
+        'selected_pharmacy_id': pharmacyId,
+        'medicine_items': [for (final item in items) item.toRpcMap()],
+      });
+    } on PendingRequestLimitException {
+      throw const InquiryRepositoryException('미확인 요청이 많아요. 문의 기록을 확인한 뒤 설정에서 재시도 정보를 관리해 주세요.');
     } on PostgrestException catch (error) {
       if (error.message == 'pharmacy_intake_paused') {
         throw const InquiryRepositoryException('이 약국은 문의 접수가 중지되어 있어요.');
       }
       throw const InquiryRepositoryException('문의를 보내지 못했어요. 약품·계정 연결·필수 동의를 확인해 주세요.');
     } catch (_) {
-      throw const InquiryRepositoryException('문의를 보내지 못했어요. 다시 시도해 주세요.');
+      throw const InquiryRepositoryException('문의 접수 여부를 확인하지 못했어요. 문의 기록을 확인하거나 다시 시도해 주세요.');
     }
+  }
+
+  Future<DemoInquiry> _sendDurable(String rpc, Map<String, Object> params) async {
+    final owner = client.auth.currentUser?.id;
+    if (owner == null) throw StateError('Authentication required');
+    final requestId = await _pendingRequests.requestId(owner, params);
+    final row = await client.rpc<Object?>(
+      rpc,
+      params: {
+        ...params,
+        'request_id': requestId.id,
+        'request_token': requestId.token,
+        'expected_owner': owner,
+      },
+    );
+    if (client.auth.currentUser?.id != owner) throw StateError('Account changed while submitting');
+    final result = DemoInquiry.fromMap(Map<String, dynamic>.from(row as Map));
+    await _pendingRequests.attachResult(owner, requestId.id, result.id);
+    return result;
   }
 
   Map<String, Object> _location(EphemeralLocation location, int radius) => {
@@ -119,15 +148,13 @@ class SupabaseDemoInquiryRepository extends SupabaseInquiryRepository
   @override
   Future<DemoInquiry> sendDemo(InquiryDraft draft, String pharmacyId) async {
     try {
-      final row = await client.rpc<Object?>(
-        'create_demo_inquiry',
-        params: {
-          ..._location(draft.location, draft.radiusMeters),
-          'selected_pharmacy_id': pharmacyId,
-          'medicine_items': [for (final item in draft.medicineItems) item.toRpcMap()],
-        },
-      );
-      return DemoInquiry.fromMap(Map<String, dynamic>.from(row as Map));
+      return await _sendDurable('create_demo_inquiry_v2', {
+        ..._location(draft.location, draft.radiusMeters),
+        'selected_pharmacy_id': pharmacyId,
+        'medicine_items': [for (final item in draft.medicineItems) item.toRpcMap()],
+      });
+    } on PendingRequestLimitException {
+      throw const InquiryRepositoryException('미확인 요청이 많아요. 문의 기록을 확인한 뒤 설정에서 재시도 정보를 관리해 주세요.');
     } on PostgrestException catch (error) {
       if (error.message == 'pharmacy_intake_paused') {
         throw const InquiryRepositoryException('이 약국은 현재 앱 문의 접수가 중지되어 있어요. 다른 약국을 선택해 주세요.');
@@ -135,9 +162,9 @@ class SupabaseDemoInquiryRepository extends SupabaseInquiryRepository
       if (error.message.contains('unverified_medicine')) {
         throw const InquiryRepositoryException('기준정보에서 확인한 약품만 문의할 수 있어요. 약품을 다시 선택해 주세요.');
       }
-      throw const InquiryRepositoryException('문의를 보내지 못했어요. 로그인·필수 동의와 약국 위치를 확인해 주세요.');
+      throw const InquiryRepositoryException('문의 접수 여부를 확인하지 못했어요. 다시 보내기 전에 문의 기록을 확인해 주세요.');
     } catch (_) {
-      throw const InquiryRepositoryException('문의를 보내지 못했어요. 로그인·필수 동의와 약국 위치를 확인해 주세요.');
+      throw const InquiryRepositoryException('문의 접수 여부를 확인하지 못했어요. 다시 보내기 전에 문의 기록을 확인해 주세요.');
     }
   }
 
