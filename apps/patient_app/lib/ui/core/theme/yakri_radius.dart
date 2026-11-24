@@ -10,9 +10,14 @@ abstract final class YakriRadius {
   static const xl = 30.0;
   static const pill = 999.0;
 
+  /// 그룹 카드(흰 섹션)와 바텀시트 윗모서리. iOS 스타일 개편(2026-11)에서 추가.
+  static const card = 22.0;
+  static const sheet = 28.0;
+
   static BorderRadius get smAll => BorderRadius.circular(sm);
   static BorderRadius get mdAll => BorderRadius.circular(md);
   static BorderRadius get lgAll => BorderRadius.circular(lg);
   static BorderRadius get xlAll => BorderRadius.circular(xl);
   static BorderRadius get pillAll => BorderRadius.circular(pill);
+  static BorderRadius get cardAll => BorderRadius.circular(card);
 }

@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_auth_style.dart';
 import 'package:yakri_patient/l10n/app_localizations.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_palette.dart';
-import 'package:yakri_patient/ui/core/theme/yakri_radius.dart';
+import 'package:yakri_patient/ui/core/widgets/yakri_mark.dart';
 
-/// Theme-aware app icon and locale-aware name shared by authentication headings.
+/// 앱 아이콘(파란 둥근 사각형 + 흰 심볼)과 언어별 앱 이름. 로그인 제목 등에서 함께 쓴다.
 class YakriBrandLockup extends StatelessWidget {
   const YakriBrandLockup({super.key, this.compact = false, this.hero = false, this.iconKey});
   final bool compact;
@@ -29,17 +29,7 @@ class YakriBrandLockup extends StatelessWidget {
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Image.asset(
-            Theme.of(context).brightness == Brightness.dark
-                ? 'assets/images/app_icon_dark.png'
-                : 'assets/images/app_icon_light.png',
-            key: iconKey,
-            excludeFromSemantics: true,
-            cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).round(),
-            width: size,
-            height: size,
-            filterQuality: FilterQuality.high,
-          ),
+          YakriAppIcon(key: iconKey, size: size),
           const SizedBox(height: YakriAuthStyle.heroNameGap),
           Text(
             appNameOf(context),
@@ -47,9 +37,9 @@ class YakriBrandLockup extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               color: context.palette.textPrimary,
-              fontFamily: YakriAuthStyle.heroNameFont,
               fontSize: YakriAuthStyle.heroNameSize,
-              fontWeight: FontWeight.w400,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -1.4,
               height: 1.2,
             ),
           ),
@@ -59,20 +49,7 @@ class YakriBrandLockup extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(YakriRadius.md),
-          child: Image.asset(
-            Theme.of(context).brightness == Brightness.dark
-                ? 'assets/images/app_icon_dark.png'
-                : 'assets/images/app_icon_light.png',
-            key: iconKey,
-            excludeFromSemantics: true,
-            cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).round(),
-            width: size,
-            height: size,
-            filterQuality: FilterQuality.high,
-          ),
-        ),
+        YakriAppIcon(key: iconKey, size: size),
         const SizedBox(width: 10),
         Flexible(
           child: Text(

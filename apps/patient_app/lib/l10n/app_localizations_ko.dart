@@ -736,4 +736,25 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get staffLiveTurnOn => '잠금 화면 현황 켜기';
+
+  @override
+  String get homeAskTitle => '약 문의하기';
+
+  @override
+  String get homeSearchPlaceholder => '어떤 약을 찾으세요?';
+
+  @override
+  String get homePhotoPrivacy => '사진은 기기 안에서만 읽고 지워요';
+
+  @override
+  String get homeShortcutsTitle => '약국과 내 기록';
+
+  @override
+  String get nearbyShort => '주변 약국';
+
+  @override
+  String get nearbyTab => '약국찾기';
+
+  @override
+  String get activeInquiryWaiting => '응답을 기다리는 중';
 }

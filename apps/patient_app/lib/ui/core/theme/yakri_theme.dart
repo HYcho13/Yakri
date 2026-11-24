@@ -12,7 +12,7 @@ abstract final class YakriTheme {
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.dark,
     statusBarBrightness: Brightness.light,
-    systemNavigationBarColor: Color(0xFFF7F9FB),
+    systemNavigationBarColor: Color(0xFFF2F4F6),
     systemNavigationBarIconBrightness: Brightness.dark,
   );
 
@@ -21,7 +21,7 @@ abstract final class YakriTheme {
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.light,
     statusBarBrightness: Brightness.dark,
-    systemNavigationBarColor: Color(0xFF0E1721),
+    systemNavigationBarColor: Color(0xFF101013),
     systemNavigationBarIconBrightness: Brightness.light,
   );
 
@@ -37,7 +37,7 @@ abstract final class YakriTheme {
     SystemUiOverlayStyle overlay,
   ) {
     final scheme = ColorScheme.fromSeed(
-      seedColor: YakriColors.teal,
+      seedColor: YakriColors.blue,
       brightness: brightness,
       primary: palette.fillStrong,
       onPrimary: palette.onFillStrong,
@@ -144,8 +144,7 @@ abstract final class YakriTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(YakriRadius.lg)),
-          side: BorderSide(color: palette.border.withValues(alpha: 0.55)),
+          borderRadius: BorderRadius.all(Radius.circular(YakriRadius.card)),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -154,10 +153,17 @@ abstract final class YakriTheme {
           minimumSize: const Size.fromHeight(56),
           backgroundColor: palette.fillStrong,
           foregroundColor: palette.onFillStrong,
+          disabledBackgroundColor: palette.surfaceMuted,
+          disabledForegroundColor: palette.textSecondary,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(YakriRadius.lg),
+            borderRadius: BorderRadius.circular(YakriRadius.md),
           ),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: YakriTypography.controlWeight),
+          // 버튼은 상속 글자 스타일을 덮어쓰므로 서체를 직접 지정해야 Pretendard가 적용된다.
+          textStyle: const TextStyle(
+            fontFamily: YakriTypography.primaryFamily,
+            fontSize: 17,
+            fontWeight: YakriTypography.titleWeight,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -165,9 +171,14 @@ abstract final class YakriTheme {
           enableFeedback: false,
           minimumSize: const Size(0, 52),
           foregroundColor: palette.textPrimary,
-          side: BorderSide(color: palette.border),
+          backgroundColor: palette.surfaceMuted,
+          side: BorderSide.none,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(YakriRadius.md)),
-          textStyle: const TextStyle(fontSize: 15, fontWeight: YakriTypography.controlWeight),
+          textStyle: const TextStyle(
+            fontFamily: YakriTypography.primaryFamily,
+            fontSize: 15,
+            fontWeight: YakriTypography.controlWeight,
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -175,15 +186,37 @@ abstract final class YakriTheme {
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: palette.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(YakriRadius.xl)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(YakriRadius.lg)),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: palette.surface,
         modalBackgroundColor: palette.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(YakriRadius.xl)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(YakriRadius.sheet)),
         ),
+        showDragHandle: true,
+        dragHandleColor: palette.border,
       ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: const Color(0xF0282C34),
+        contentTextStyle: const TextStyle(
+          color: Colors.white,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(YakriRadius.md)),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: palette.surface,
+        selectedColor: palette.band,
+        labelStyle: TextStyle(color: palette.textPrimary, fontWeight: FontWeight.w500),
+        secondaryLabelStyle: TextStyle(color: palette.onBand, fontWeight: FontWeight.w700),
+        side: BorderSide(color: palette.border),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(YakriRadius.pill)),
+        showCheckmark: false,
+      ),
+      dividerTheme: DividerThemeData(color: palette.border, thickness: 1, space: 1),
       listTileTheme: ListTileThemeData(
         enableFeedback: false,
         iconColor: palette.accent,
@@ -192,7 +225,7 @@ abstract final class YakriTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: palette.surface,
+        fillColor: palette.surfaceMuted,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 18,
           vertical: 18,
@@ -205,23 +238,23 @@ abstract final class YakriTheme {
         prefixIconColor: palette.textSecondary,
         suffixIconColor: palette.textSecondary,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(YakriRadius.lg),
+          borderRadius: BorderRadius.circular(YakriRadius.md),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(YakriRadius.lg),
-          borderSide: BorderSide(color: palette.border),
+          borderRadius: BorderRadius.circular(YakriRadius.md),
+          borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(YakriRadius.lg),
+          borderRadius: BorderRadius.circular(YakriRadius.md),
           borderSide: BorderSide(color: palette.accent, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(YakriRadius.lg),
+          borderRadius: BorderRadius.circular(YakriRadius.md),
           borderSide: BorderSide(color: palette.danger),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(YakriRadius.lg),
+          borderRadius: BorderRadius.circular(YakriRadius.md),
           borderSide: BorderSide(color: palette.danger, width: 1.5),
         ),
       ),

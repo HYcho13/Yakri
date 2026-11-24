@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yakri_patient/data/repositories/symptom_search_repository.dart';
+import 'package:yakri_patient/ui/core/theme/yakri_palette.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_theme.dart';
+import 'package:yakri_patient/ui/core/widgets/yakri_mark.dart';
 import 'package:yakri_patient/ui/features/home/views/home_screen.dart';
 
 import '../../../../support/fakes.dart';
@@ -105,6 +107,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: theme,
+          themeAnimationDuration: Duration.zero,
           home: HomeScreen(
             authRepository: FakeAuthRepository(),
             agreementRepository: FakeAgreementRepository(),
@@ -120,18 +123,9 @@ void main() {
       );
       expect(scanSurface.color, searchSurface.color);
 
-      BoxDecoration decorationFor(String key) =>
-          tester
-                  .widget<Container>(
-                    find
-                        .descendant(of: find.byKey(Key(key)), matching: find.byType(Container))
-                        .first,
-                  )
-                  .decoration!
-              as BoxDecoration;
-      final searchBorder = decorationFor('direct-search-button').border! as Border;
-      final scanBorder = decorationFor('prescription-search-button').border! as Border;
-      expect(scanBorder.top.color, searchBorder.top.color);
+      // 두 진입점 모두 테두리 없는 회색 채움 행이다.
+      expect(searchSurface.color, (theme.extension<YakriPalette>()!).surfaceMuted);
+      expect(searchSurface.shape, isNull);
     }
   });
 
@@ -164,7 +158,9 @@ void main() {
     expect(find.byKey(const Key('medicine-name-field')), findsOneWidget);
   });
 
-  testWidgets('activity follows search with a fixed gap on a tall phone', (tester) async {
+  testWidgets('shortcut card follows the ask card with a fixed gap on a tall phone', (
+    tester,
+  ) async {
     await tester.binding.setSurfaceSize(const Size(393, 852));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
@@ -180,11 +176,12 @@ void main() {
     await tester.pump();
 
     await tester.pumpAndSettle();
-    final searchBottom = tester
-        .getBottomRight(find.byKey(const Key('nearby-pharmacies-button')))
-        .dy;
-    final activityTop = tester.getTopLeft(find.text('내 활동')).dy;
-    expect(activityTop - searchBottom, closeTo(32, 1));
+    final cards = find.byType(YakriSectionCard);
+    expect(cards, findsNWidgets(2));
+    final askBottom = tester.getBottomLeft(cards.first).dy;
+    final shortcutsTop = tester.getTopLeft(cards.last).dy;
+    expect(shortcutsTop - askBottom, closeTo(12, 1));
+    expect(find.text('약국과 내 기록'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

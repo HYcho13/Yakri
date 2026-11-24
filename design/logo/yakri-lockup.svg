@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 64" width="220" height="64">
+  <path fill="#3182F6" fill-rule="evenodd" d="M32 60C25.5 52.6 12 39.6 12 26a20 20 0 0 1 40 0c0 13.6-13.5 26.6-20 34ZM30.87 33.49L40.49 23.87A5.2 5.2 0 0 0 33.13 16.51L23.51 26.13A5.2 5.2 0 0 0 30.87 33.49Z"/>
+  <path stroke="#3182F6" stroke-width="2" stroke-linecap="round" d="M36.03 29.03L27.97 20.97"/>
+  <text x="64" y="44" font-family="Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif" font-size="36" font-weight="800" letter-spacing="-1.5" fill="#191F28">약리</text>
+</svg>
