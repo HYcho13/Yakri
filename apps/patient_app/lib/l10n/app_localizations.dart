@@ -1502,6 +1502,48 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'잠금 화면 현황 켜기'**
   String get staffLiveTurnOn;
+
+  /// No description provided for @homeAskTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'약 문의하기'**
+  String get homeAskTitle;
+
+  /// No description provided for @homeSearchPlaceholder.
+  ///
+  /// In ko, this message translates to:
+  /// **'어떤 약을 찾으세요?'**
+  String get homeSearchPlaceholder;
+
+  /// No description provided for @homePhotoPrivacy.
+  ///
+  /// In ko, this message translates to:
+  /// **'사진은 기기 안에서만 읽고 지워요'**
+  String get homePhotoPrivacy;
+
+  /// No description provided for @homeShortcutsTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'약국과 내 기록'**
+  String get homeShortcutsTitle;
+
+  /// No description provided for @nearbyShort.
+  ///
+  /// In ko, this message translates to:
+  /// **'주변 약국'**
+  String get nearbyShort;
+
+  /// No description provided for @nearbyTab.
+  ///
+  /// In ko, this message translates to:
+  /// **'약국찾기'**
+  String get nearbyTab;
+
+  /// No description provided for @activeInquiryWaiting.
+  ///
+  /// In ko, this message translates to:
+  /// **'응답을 기다리는 중'**
+  String get activeInquiryWaiting;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

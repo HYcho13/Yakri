@@ -250,5 +250,12 @@
   "staffLiveChecking": "기기 지원 확인 중",
   "staffLiveTurnOff": "잠금 화면 현황 끄기",
   "staffLiveUnavailable": "실시간 현황을 사용할 수 없음",
-  "staffLiveTurnOn": "잠금 화면 현황 켜기"
+  "staffLiveTurnOn": "잠금 화면 현황 켜기",
+  "homeAskTitle": "약 문의하기",
+  "homeSearchPlaceholder": "어떤 약을 찾으세요?",
+  "homePhotoPrivacy": "사진은 기기 안에서만 읽고 지워요",
+  "homeShortcutsTitle": "약국과 내 기록",
+  "nearbyShort": "주변 약국",
+  "nearbyTab": "약국찾기",
+  "activeInquiryWaiting": "응답을 기다리는 중"
 }

@@ -772,4 +772,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get staffLiveTurnOn => 'Turn on Lock Screen status';
+
+  @override
+  String get homeAskTitle => 'Ask pharmacies';
+
+  @override
+  String get homeSearchPlaceholder => 'Which medicine are you looking for?';
+
+  @override
+  String get homePhotoPrivacy => 'Photos are read on this device and deleted';
+
+  @override
+  String get homeShortcutsTitle => 'Pharmacies and records';
+
+  @override
+  String get nearbyShort => 'Nearby';
+
+  @override
+  String get nearbyTab => 'Pharmacies';
+
+  @override
+  String get activeInquiryWaiting => 'Waiting for answers';
 }

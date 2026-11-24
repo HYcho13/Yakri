@@ -164,13 +164,13 @@ class _OnboardingPage extends StatelessWidget {
                     height: 88,
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
-                        colors: [YakriColors.mint, YakriColors.cyan],
+                        colors: [YakriColors.blue, YakriColors.blueLight],
                         begin: Alignment.bottomLeft,
                         end: Alignment.topRight,
                       ),
                       borderRadius: BorderRadius.circular(YakriRadius.xl),
                     ),
-                    child: Icon(data.icon, color: YakriColors.inkNavy, size: 42),
+                    child: Icon(data.icon, color: Colors.white, size: 42),
                   ),
                   const SizedBox(height: 32),
                   Text(

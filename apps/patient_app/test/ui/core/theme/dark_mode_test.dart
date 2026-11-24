@@ -56,18 +56,20 @@ void main() {
     expect(_contrast(p.onFillStrong, p.fillStrong), greaterThan(4.5));
   });
 
-  test('환자 앱은 중립 면과 제한적인 청록 강조를 쓴다', () {
-    expect(YakriPalette.light.canvas, const Color(0xFFF7F9FB));
+  test('환자 앱은 회색 그룹 면과 파란 단일 강조를 쓴다', () {
+    expect(YakriPalette.light.canvas, const Color(0xFFF2F4F6));
     expect(YakriPalette.light.surface, const Color(0xFFFFFFFF));
-    expect(YakriPalette.light.textPrimary, const Color(0xFF10212B));
-    expect(YakriPalette.light.textSecondary, const Color(0xFF566572));
-    expect(YakriPalette.light.border, const Color(0xFFD5E0E5));
-    expect(YakriPalette.light.fillStrong, const Color(0xFF183443));
-    expect(YakriPalette.light.accent, const Color(0xFF176F76));
-    expect(YakriPalette.dark.canvas, const Color(0xFF0E1721));
-    expect(YakriPalette.dark.surface, const Color(0xFF1A2835));
-    expect(YakriPalette.dark.fillStrong, const Color(0xFFD8EAF1));
-    expect(YakriPalette.dark.accent, const Color(0xFF82DAD3));
+    expect(YakriPalette.light.surfaceMuted, const Color(0xFFF4F5F7));
+    expect(YakriPalette.light.textPrimary, const Color(0xFF191F28));
+    expect(YakriPalette.light.textSecondary, const Color(0xFF6B7684));
+    expect(YakriPalette.light.border, const Color(0xFFE5E8EB));
+    expect(YakriPalette.light.fillStrong, const Color(0xFF1F6FE5));
+    expect(YakriPalette.light.accent, YakriPalette.light.fillStrong);
+    expect(YakriPalette.dark.canvas, const Color(0xFF101013));
+    expect(YakriPalette.dark.surface, const Color(0xFF1C1C22));
+    expect(YakriPalette.dark.fillStrong, const Color(0xFF4C93FF));
+    expect(YakriPalette.dark.accent, YakriPalette.dark.fillStrong);
+    // 다크 면은 살짝 푸른 회색이라 순수 회색보다 덜 탁해 보인다.
     expect(YakriPalette.dark.surface.b, greaterThan(YakriPalette.dark.surface.g));
     expect(YakriPalette.dark.surfaceMuted.b, greaterThan(YakriPalette.dark.surfaceMuted.g));
   });

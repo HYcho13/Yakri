@@ -883,7 +883,7 @@ class _RadiusSelectionState extends State<_RadiusSelection> {
                       children: [
                         const _RoundIcon(
                           icon: LucideIcons.cross,
-                          backgroundColor: YakriColors.mint,
+                          backgroundColor: YakriColors.blue,
                         ),
                         const SizedBox(width: 16),
                         Expanded(
@@ -1157,7 +1157,7 @@ class _RoundIcon extends StatelessWidget {
     ),
     child: Icon(
       icon,
-      color: backgroundColor == null ? context.palette.accent : YakriColors.inkNavy,
+      color: backgroundColor == null ? context.palette.accent : Colors.white,
     ),
   );
 }

@@ -250,5 +250,12 @@
   "staffLiveChecking": "Checking device support",
   "staffLiveTurnOff": "Turn off Lock Screen status",
   "staffLiveUnavailable": "Live Activity unavailable",
-  "staffLiveTurnOn": "Turn on Lock Screen status"
+  "staffLiveTurnOn": "Turn on Lock Screen status",
+  "homeAskTitle": "Ask pharmacies",
+  "homeSearchPlaceholder": "Which medicine are you looking for?",
+  "homePhotoPrivacy": "Photos are read on this device and deleted",
+  "homeShortcutsTitle": "Pharmacies and records",
+  "nearbyShort": "Nearby",
+  "nearbyTab": "Pharmacies",
+  "activeInquiryWaiting": "Waiting for answers"
 }

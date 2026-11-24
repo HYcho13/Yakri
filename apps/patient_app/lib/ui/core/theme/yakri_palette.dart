@@ -40,14 +40,15 @@ class YakriPalette extends ThemeExtension<YakriPalette> {
   final Color warning;
   final Color danger;
 
-  /// 강조 채움(기본 버튼 배경, 순위 아바타 등)과 그 위 글자색.
+  /// 강조 채움(기본 버튼 배경 등)과 그 위 글자색. 2026-11 개편부터 파란 단일 강조색을 쓴다.
+  /// 글자 대비 4.5:1을 지키려고 로고 파랑(#3182F6)보다 한 단계 짙은 #1F6FE5를 쓴다.
   final Color fillStrong;
   final Color onFillStrong;
 
-  /// 제목·아이콘·포커스의 제한적인 청록 강조색.
+  /// 링크·선택·포커스의 파란 강조색. 기본 버튼과 같은 색이다.
   final Color accent;
 
-  /// 두 모드 모두 어두운 브랜드 패널(안내 카드, 타이머, 개인정보 결과 등).
+  /// 두 모드 모두 어두운 회색 패널(배너, 안내 카드, 타이머 등).
   ///
   /// 라이트에서 면 대비로 강조되던 영역이라 다크에서도 어두워야 한다.
   /// 다크에서는 캔버스보다 한 단계 밝혀 눌린 판이 아니라 떠 있는 판으로 읽히게 한다.
@@ -56,47 +57,47 @@ class YakriPalette extends ThemeExtension<YakriPalette> {
   final Color onBandMuted;
 
   static const light = YakriPalette(
-    canvas: Color(0xFFF7F9FB),
+    canvas: Color(0xFFF2F4F6),
     surface: Color(0xFFFFFFFF),
-    surfaceMuted: Color(0xFFF1F5F7),
+    surfaceMuted: Color(0xFFF4F5F7),
     roadIvory: Color(0xFFFFF8E8),
-    mintSoft: Color(0xFFE8F1F3),
-    navySoft: Color(0xFFEAF0F4),
-    textPrimary: Color(0xFF10212B),
-    textSecondary: Color(0xFF566572),
-    border: Color(0xFFD5E0E5),
-    success: Color(0xFF16875B),
-    warning: Color(0xFFC46A09),
-    danger: Color(0xFFCC3D4A),
-    fillStrong: Color(0xFF183443),
+    mintSoft: Color(0xFFE8F3FF),
+    navySoft: Color(0xFFEEF1F5),
+    textPrimary: Color(0xFF191F28),
+    textSecondary: Color(0xFF6B7684),
+    border: Color(0xFFE5E8EB),
+    success: Color(0xFF03A94D),
+    warning: Color(0xFFE06B00),
+    danger: Color(0xFFF04452),
+    fillStrong: Color(0xFF1F6FE5),
     onFillStrong: Color(0xFFFFFFFF),
-    accent: Color(0xFF176F76),
-    band: Color(0xFF183443),
+    accent: Color(0xFF1F6FE5),
+    band: Color(0xFF333D4B),
     onBand: Color(0xFFFFFFFF),
-    onBandMuted: Color(0xFFC2D0DD),
+    onBandMuted: Color(0xFFC9CED6),
   );
 
   /// 단순 반전이 아니라 어두운 배경에서의 대비를 다시 맞춘 값이다.
   /// 조제 상태 배지가 success/warning/danger를 쓰므로 대비가 무너지면 안 된다.
   static const dark = YakriPalette(
-    canvas: Color(0xFF0E1721),
-    surface: Color(0xFF1A2835),
-    surfaceMuted: Color(0xFF223242),
-    roadIvory: Color(0xFF241F14),
-    mintSoft: Color(0xFF1D3944),
-    navySoft: Color(0xFF25384A),
-    textPrimary: Color(0xFFF2F7FA),
-    textSecondary: Color(0xFFB7C6D0),
-    border: Color(0xFF40515F),
-    success: Color(0xFF4ADE9B),
-    warning: Color(0xFFF5A524),
-    danger: Color(0xFFFF7A85),
-    fillStrong: Color(0xFFD8EAF1),
-    onFillStrong: Color(0xFF102633),
-    accent: Color(0xFF82DAD3),
-    band: Color(0xFF253B4B),
+    canvas: Color(0xFF101013),
+    surface: Color(0xFF1C1C22),
+    surfaceMuted: Color(0xFF26272E),
+    roadIvory: Color(0xFF2A2415),
+    mintSoft: Color(0xFF1C2A40),
+    navySoft: Color(0xFF22252C),
+    textPrimary: Color(0xFFF2F4F6),
+    textSecondary: Color(0xFFA8B0BA),
+    border: Color(0xFF30323A),
+    success: Color(0xFF2FCB76),
+    warning: Color(0xFFFF9F43),
+    danger: Color(0xFFFF6B76),
+    fillStrong: Color(0xFF4C93FF),
+    onFillStrong: Color(0xFF0B1630),
+    accent: Color(0xFF4C93FF),
+    band: Color(0xFF2A2D35),
     onBand: Color(0xFFFFFFFF),
-    onBandMuted: Color(0xFFC2D0DD),
+    onBandMuted: Color(0xFFB0B8C1),
   );
 
   @override

@@ -16,7 +16,7 @@ void main() {
     await tester.pumpWidget(_testApp());
 
     expect(find.text('처방전·약봉투 사진으로 찾기'), findsOneWidget);
-    expect(find.text('약품명으로 찾기'), findsOneWidget);
+    expect(find.text('어떤 약을 찾으세요?'), findsOneWidget);
     // 서비스 경계 고지는 홈 상시 노출에서 진입 시 확인 팝업으로 옮겼다.
     // 문의 결과 화면(`live_inquiry_screen.dart`)의 상시 고지는 그대로 유지한다.
     expect(find.textContaining('최종 조제'), findsNothing);
@@ -428,10 +428,10 @@ void main() {
     );
     await tester.pumpWidget(_testApp());
 
-    await tester.tap(find.byKey(const Key('home-search-tab')));
+    await tester.tap(find.byKey(const Key('home-nearby-tab')));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('medicine-name-field')), findsOneWidget);
+    expect(find.byKey(const Key('allow-inquiry-location-button')), findsOneWidget);
     expect(haptics, ['HapticFeedbackType.selectionClick']);
   });
 
