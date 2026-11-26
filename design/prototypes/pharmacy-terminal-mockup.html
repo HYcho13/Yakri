@@ -248,9 +248,15 @@ select.sel{width:100%;height:44px;border-radius:12px;border:0;background:var(--f
 .toast button{border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:9px;padding:7px 11px;font-weight:700;margin-left:6px}
 @keyframes dn{from{transform:translate(-50%,-20px);opacity:0}}
 /* 세로(기본): 744×1133. 레일 대신 하단 탭, 목록→상세 전환 */
-.orient{position:fixed;top:12px;right:max(16px,env(safe-area-inset-right,0px));z-index:40;display:flex;background:var(--bg);border-radius:12px;padding:4px;gap:4px;box-shadow:var(--shadow)}
+.orient{position:fixed;top:max(10px,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:40;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;background:var(--bg);border-radius:14px;padding:5px;gap:5px;box-shadow:var(--shadow);max-width:calc(100% - 24px)}
 .orient button{border:0;background:none;border-radius:9px;padding:7px 12px;font-weight:700;font-size:13px;color:var(--ink3)}
 .orient button[aria-pressed="true"]{background:var(--blue);color:var(--on-blue)}
+.orient .grp{display:flex;gap:4px;align-items:center}
+.orient select,.orient input{height:32px;border:0;border-radius:9px;background:var(--fill);padding:0 8px;font-size:13px;font-weight:600;color:var(--ink)}
+.orient input{width:64px;text-align:center;font-variant-numeric:tabular-nums}
+.orient .x{font-size:13px;color:var(--ink3);font-weight:700}
+.orient .sep{width:1px;height:20px;background:var(--line)}
+@media (max-width:560px){.orient .sep{display:none}}
 .device.portrait{width:744px;height:1133px;grid-template-columns:1fr}
 .portrait .top{height:64px;padding:0 18px}
 .portrait .top .meta{display:none}
@@ -285,14 +291,9 @@ select.sel{width:100%;height:44px;border-radius:12px;border:0;background:var(--f
 .portrait .sendbar .msg{flex-basis:100%}
 .portrait .sendbar .btn.pri{flex:1}
 /* 화면 맞춤(기본): 기기 틀 없이 창 크기에 맞춘다. 900px 이상은 가로 배치, 그보다 좁으면 세로 배치 */
-.stage.fluid{padding:0;place-items:stretch}
 /* 기기 미리보기: 창보다 커도 가운데에서 비율대로 줄인다(그리드 정렬은 넘치면 위로 붙어 잘렸음) */
-.device:not(.fluid){position:absolute;left:50%;top:calc(50% + 14px)}
-.device.fluid{width:100%;height:100%;border-radius:0;box-shadow:none;transform:none!important}
-.cap.fluid{display:none}
-.orient.fluid{display:none}
-.device.fluid .tabbar{padding-bottom:max(14px,env(safe-area-inset-bottom,0px))}
-.device.fluid .top{padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+/* 기기 틀은 항상 보이고, 창보다 크면 가운데에서 비율대로 줄인다 */
+.device{position:absolute;left:50%;top:50%}
 /* 600px 미만 */
 .narrow .choices{grid-template-columns:1fr 1fr}
 .narrow .kpis{grid-template-columns:1fr 1fr}
@@ -314,9 +315,13 @@ select.sel{width:100%;height:44px;border-radius:12px;border:0;background:var(--f
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 
-<div class="orient fluid" id="orient" role="group" aria-label="보기 방식"><button id="o-a" aria-pressed="true">화면 맞춤</button><button id="o-p" aria-pressed="false">세로 기기</button><button id="o-l" aria-pressed="false">가로 기기</button></div>
-<div class="stage fluid" id="stage"><div class="device fluid portrait" id="dev"></div></div>
-<p class="cap fluid" id="cap">약리 약국 단말기 프로토타입 · iPad mini 세로 744×1133 · 모든 데이터는 예시예요</p>
+<div class="orient" id="orient" role="group" aria-label="기기 방향과 크기">
+ <div class="grp"><button id="o-p" aria-pressed="true">세로</button><button id="o-l" aria-pressed="false">가로</button></div><span class="sep"></span>
+ <div class="grp"><select id="o-preset" aria-label="기기 크기"><option value="744x1133">iPad mini (744×1133)</option><option value="820x1180">iPad 10세대 (820×1180)</option><option value="834x1194">iPad Pro 11 (834×1194)</option><option value="800x1280">안드로이드 태블릿 (800×1280)</option><option value="custom">직접 입력</option></select></div>
+ <div class="grp"><input id="o-w" type="number" min="320" max="2000" step="1" value="744" aria-label="기기 폭(pt)"><span class="x">×</span><input id="o-h" type="number" min="320" max="2000" step="1" value="1133" aria-label="기기 높이(pt)"></div>
+</div>
+<div class="stage" id="stage"><div class="device portrait" id="dev"></div></div>
+<p class="cap" id="cap">약리 약국 단말기 프로토타입 · iPad mini 세로 744×1133 · 모든 데이터는 예시예요</p>
 
 <script>
 (function(){
@@ -356,7 +361,7 @@ const INV=[
 ].map(r=>({code:r[0],name:r[1],qty:r[2],unit:r[3],safe:r[4],exp:r[5],src:r[6],at:min(r[6]==='pos'?4:r[6]==='file'?60*26:60*3)}));
 const invBy=c=>INV.find(r=>r.code===c);
 
-const S={frame:'auto',orient:'portrait',pDetail:false,view:'inbox',recv:true,pauseUntil:null,sel:'q1',filter:'todo',drafts:{},memo:{},valid:{},invSel:null,invQ:'',invF:'all',sheet:null,modal:null,toast:null,
+const S={devW:744,devH:1133,orient:'portrait',pDetail:false,view:'inbox',recv:true,pauseUntil:null,sel:'q1',filter:'todo',drafts:{},memo:{},valid:{},invSel:null,invQ:'',invF:'all',sheet:null,modal:null,toast:null,
  sync:{state:'ok',last:min(4),mode:'connector'},adj:{},
  up:{step:0,file:null,rows:null,head:null,map:null,res:null,rf:'all',confirm:false,progress:0,undo:null},
  set:{sound:true,overdue:true,keepAwake:true,lowStock:true,autoPause:true}};
@@ -369,6 +374,8 @@ const INQ=[
  {id:'q5',at:min(70),dist:900,items:[{code:'655500130',name:'베아제정',ing:'판크레아틴 외'}],status:'expired'}
 ];
 const P=id=>INQ.find(q=>q.id===id);
+/* 화면 폭 900pt 미만이면 하단 탭·목록→상세 전환 배치 */
+const tabLayout=()=>(S.orient==='portrait'?S.devW:S.devH)<900;
 let incoming=[{code:'640001240',name:'부루펜시럽 90mL',ing:'이부프로펜'},{code:'999999999',name:'케이캡정 50mg',ing:'테고프라잔'}];
 
 const $=s=>document.querySelector(s), dev=$('#dev');
@@ -396,7 +403,7 @@ function stockLine(it){const r=invBy(it.code);
 function vInbox(){
  const F=[['todo','응답 필요',q=>q.status==='new'],['sent','응답 완료',q=>q.status==='sent'],['expired','만료',q=>q.status==='expired']];
  const L=INQ.filter(F.find(f=>f[0]===S.filter)[2]).sort((a,b)=>a.at-b.at);
- const q=P(S.sel);const portrait=S.orient==='portrait';
+ const q=P(S.sel);const portrait=tabLayout();
  const list=portrait&&S.pDetail&&q?'':`<div class="ilist"><div class="filters">${F.map(f=>`<button class="chip" data-filter="${f[0]}" aria-pressed="${S.filter===f[0]}">${f[1]}<span class="n">${INQ.filter(f[2]).length}</span></button>`).join('')}</div>
   <div class="scroll" style="flex:1">${L.map(x=>{const left=DUE-Math.floor((Date.now()-x.at)/60000);
    return `<button class="iitem" data-sel="${x.id}" aria-current="${x.id===S.sel}"><span class="r1"><span>${x.status==='new'&&!x.seen?'<span class="newdot"></span>':''}${ago(x.at)} · ${km(x.dist)}</span><span>${x.via}</span></span>
@@ -550,9 +557,6 @@ function vSet(){const R=[['sound','새 문의 소리','문의가 오면 소리�
    <div class="srow"><span class="t"><b>근무 약사</b><span>김약사(관리자) · 이약사</span></span><button class="btn ghost">관리</button></div></div>
   <div class="card"><h3>재고 연동</h3><div class="srow"><span class="t"><b>POS 연동 방식</b><span>${S.sync.mode==='connector'?'약국 PC 커넥터 · 10분마다':S.sync.mode==='api'?'업체 API':'파일 가져오기만'}</span></span><button class="btn ghost" data-act="posconf">변경</button></div>
    <div class="srow"><span class="t"><b>오래된 재고 표시</b><span>24시간 넘은 재고 기록은 응답 화면에 회색으로 표시해요</span></span></div></div>
-  <div class="card"><h3>보기 방식 (프로토타입)</h3><div class="srow"><span class="t"><b>화면 맞춤</b><span>창 크기에 맞춰 세로·가로 배치를 자동으로 골라요</span></span></div>
-   <div class="seg">${[['auto','화면 맞춤'],['portrait','세로 기기'],['landscape','가로 기기']].map(o=>`<button data-frame="${o[0]}" aria-pressed="${S.frame===o[0]}">${o[1]}</button>`).join('')}</div>
-   <span class="sub">세로·가로 기기는 iPad mini 틀 안에 실제 크기로 보여줘요. 위쪽 버튼으로 다시 화면 맞춤으로 돌아올 수 있어요.</span></div>
   <div class="card"><h3>기기</h3><div class="srow"><span class="t"><b>약국 단말기 1</b><span>iPad mini · 앱 1.0.0 · 승인된 약국 계정으로만 사용</span></span></div><div class="srow"><span class="t"><b>로그아웃</b><span>다음 근무자가 로그인해야 문의를 볼 수 있어요</span></span><button class="btn danger">로그아웃</button></div></div>
  </div>`}
 
@@ -561,10 +565,11 @@ function render(){
  const titles={inbox:['문의 응답',`${INQ.filter(q=>q.status==='new').length}건 응답 필요 · 평균 응답 6분`],inv:['재고',`${INV.length}품목 · POS ${hm(S.sync.last)} 기준`],up:['재고 파일 올리기','엑셀·CSV를 읽어 우리 DB 재고에 반영해요'],set:['설정','이 단말기와 약국 설정']};
  const t=titles[S.view];
  const keepScroll=[...dev.querySelectorAll('.scroll,.tablewrap,.prevtab')].map(e=>e.scrollTop);
- const portrait=S.orient==='portrait';
- const fluid=S.frame==='auto';
- dev.className='device'+(fluid?' fluid':'')+(portrait?' portrait':'')+(fluid&&innerWidth<600?' narrow':'');
- $('#stage').className='stage'+(fluid?' fluid':'');$('#cap').className='cap'+(fluid?' fluid':'');$('#orient').className='orient'+(fluid?' fluid':'')+(fluid&&!portrait?' land':'');
+ const W=S.orient==='portrait'?S.devW:S.devH, H=S.orient==='portrait'?S.devH:S.devW;
+ /* 폭 900pt 이상이면 왼쪽 메뉴(가로 배치), 좁으면 하단 탭(세로 배치) */
+ const portrait=W<900;
+ dev.className='device'+(portrait?' portrait':'')+(W<600?' narrow':'');
+ dev.style.width=W+'px';dev.style.height=H+'px';
  const todo=INQ.filter(q=>q.status==='new').length;
  const tabbar=portrait?`<nav class="tabbar">${[['inbox','문의 응답',I.inbox,todo?`<span class="badge">${todo}</span>`:''],['inv','재고',I.box,''],['up','파일 올리기',I.upload,''],['set','설정',I.gear,'']].map(n=>`<button data-go="${n[0]}" ${S.view===n[0]?'aria-current="page"':''}>${n[2]}${n[1]}${n[3]}</button>`).join('')}</nav>`:'';
  dev.innerHTML=(portrait?'':rail())+`<main class="main"><div class="top"><h1>${t[0]}</h1><span class="meta">${t[1]}</span><span class="gap"></span>
@@ -595,7 +600,7 @@ function readFile(f){if(!f)return;const ext=f.name.split('.').pop().toLowerCase(
   }catch(_){toast('표를 찾지 못했어요','첫 줄에 열 제목이 있는 재고표인지 확인해 주세요')}};rd.readAsArrayBuffer(f)}
 
 dev.addEventListener('click',e=>{
- const t=e.target.closest('[data-go],[data-act],[data-sel],[data-filter],[data-ans],[data-valid],[data-memo],[data-inv],[data-invf],[data-close],[data-adj],[data-safe],[data-mode],[data-sample],[data-rf],[data-fix],[data-skip],[data-set],[data-pause],[data-frame]');
+ const t=e.target.closest('[data-go],[data-act],[data-sel],[data-filter],[data-ans],[data-valid],[data-memo],[data-inv],[data-invf],[data-close],[data-adj],[data-safe],[data-mode],[data-sample],[data-rf],[data-fix],[data-skip],[data-set],[data-pause]');
  if(!t)return;const d=t.dataset;
  if(d.close){if(e.target!==t&&!t.matches('button'))return;S.sheet=null;S.modal=null;render();return}
  if(d.go){S.view=d.go;S.sheet=null;render();return}
@@ -614,12 +619,11 @@ dev.addEventListener('click',e=>{
  if(d.fix){const r=S.up.res.find(x=>x.n===+d.fix);r.ok=true;render();return}
  if(d.skip){const r=S.up.res.find(x=>x.n===+d.skip);r.kind='new';r.why='건너뛰었어요';render();return}
  if(d.set){S.set[d.set]=!S.set[d.set];render();return}
- if(d.frame){setFrame(d.frame);return}
  if(d.pause!=null){S.recv=false;S.pauseUntil=+d.pause?Date.now()+(+d.pause)*60000:null;S.modal=null;toast('문의를 잠시 멈췄어요',S.pauseUntil?`${hm(S.pauseUntil)}에 다시 받아요`:'설정이나 왼쪽 위에서 다시 켤 수 있어요');return}
  switch(d.act){
   case 'recv':if(S.recv){S.modal='pause';render()}else{S.recv=true;S.pauseUntil=null;toast('다시 문의를 받아요','이용자 지도에 "문의 가능"으로 보여요')}break;
   case 'send':{const q=P(d.q),dr=S.drafts[q.id];q.status='sent';q.ans=q.items.map((_,i)=>dr[i]);q.valid=S.valid[q.id]||30;q.sentAt=Date.now();q.memos=(S.memo[q.id]||[]).map(k=>MEMOS[k]);
-   const next=INQ.find(x=>x.status==='new');S.sel=next?next.id:q.id;S.filter=next?'todo':'sent';if(S.orient==='portrait')S.pDetail=false;toast('응답을 보냈어요',`${q.items[0].name}${q.items.length>1?' 외':''} · ${q.valid}분 동안 이용자 화면에 보여요`);break}
+   const next=INQ.find(x=>x.status==='new');S.sel=next?next.id:q.id;S.filter=next?'todo':'sent';if(tabLayout())S.pDetail=false;toast('응답을 보냈어요',`${q.items[0].name}${q.items.length>1?' 외':''} · ${q.valid}분 동안 이용자 화면에 보여요`);break}
   case 'skip':{const q=P(d.q);q.status='expired';const next=INQ.find(x=>x.status==='new');S.sel=next?.id||null;S.pDetail=false;toast('응답하지 않고 닫았어요','이용자에게는 "응답 없음"으로 보여요');break}
   case 'extend':{const q=P(d.q);q.valid+=15;toast('유효시간을 늘렸어요',`이제 ${q.valid}분 동안 보여요`);break}
   case 'retract':{const q=P(d.q);q.status='new';delete S.drafts[q.id];S.filter='todo';toast('응답을 철회했어요','다시 선택해서 보내 주세요');break}
@@ -642,12 +646,19 @@ dev.addEventListener('keydown',e=>{const r=e.target.closest('tr[data-inv]');if(r
 setInterval(()=>{if(!S.recv||!incoming.length)return;const it=incoming.shift();const q={id:'q'+(INQ.length+1),at:Date.now(),dist:[350,760][incoming.length%2],items:[it],status:'new',via:'약 이름 검색'};INQ.push(q);
  toast('새 문의가 왔어요',`${it.name} · ${km(q.dist)}${S.set.sound?' · 🔔':''}`,q.id)},25000);
 setInterval(()=>{dev.querySelectorAll('[data-due]').forEach(el=>{const q=P(el.dataset.due);const l=DUE-Math.floor((Date.now()-q.at)/60000);el.textContent=l<=0?'시간 지남':l+'분'})},15000);
-function autoOrient(){return innerWidth>=900?'landscape':'portrait'}
-function fit(){if(S.frame==='auto'){dev.style.transform='';return}const st=$('#stage');const p=S.orient==='portrait';const w=st.clientWidth-40,h=st.clientHeight-110;const s=Math.min(1,w/(p?772:1161),h/(p?1161:772));dev.style.transform=`translate(-50%,-50%) scale(${s})`}
-function setFrame(f){S.frame=f;S.orient=f==='auto'?autoOrient():f;['a','p','l'].forEach((k,i)=>$('#o-'+k).setAttribute('aria-pressed',['auto','portrait','landscape'][i]===f));
- $('#cap').textContent=`약리 약국 단말기 프로토타입 · iPad mini ${S.orient==='portrait'?'세로 744×1133':'가로 1133×744'} 미리보기 · 모든 데이터는 예시예요`;render();fit()}
-$('#o-a').onclick=()=>setFrame('auto');$('#o-p').onclick=()=>setFrame('portrait');$('#o-l').onclick=()=>setFrame('landscape');
-addEventListener('resize',()=>{if(S.frame==='auto'){const o=autoOrient();const n=innerWidth<600;if(o!==S.orient||n!==dev.classList.contains('narrow')){S.orient=o;render()}}});
-addEventListener('resize',fit);S.orient=autoOrient();render();fit();
+function fit(){const st=$('#stage');const tb=$('#orient').getBoundingClientRect();
+ const W=S.orient==='portrait'?S.devW:S.devH, H=S.orient==='portrait'?S.devH:S.devW;
+ /* 기기 틀(테두리 14px)과 위 도구 막대·아래 설명을 빼고 남는 공간에 맞춘다 */
+ const top=tb.bottom+12, bottom=34, availW=st.clientWidth-40, availH=st.clientHeight-top-bottom;
+ const s=Math.max(.1,Math.min(1,availW/(W+28),availH/(H+28)));
+ dev.style.top=(top+availH/2)+'px';dev.style.transform=`translate(-50%,-50%) scale(${s})`;
+ $('#cap').textContent=`약리 약국 단말기 프로토타입 · ${S.orient==='portrait'?'세로':'가로'} ${W}×${H}pt${s<1?` · ${Math.round(s*100)}%로 축소해 보여줘요`:''} · 모든 데이터는 예시예요`}
+function setOrient(o){S.orient=o;$('#o-p').setAttribute('aria-pressed',o==='portrait');$('#o-l').setAttribute('aria-pressed',o==='landscape');render();fit()}
+function setSize(w,h){const a=Math.round(Math.min(w,h)),b=Math.round(Math.max(w,h));if(!(a>=320&&b<=2000))return false;S.devW=a;S.devH=b;$('#o-w').value=a;$('#o-h').value=b;render();fit();return true}
+$('#o-p').onclick=()=>setOrient('portrait');$('#o-l').onclick=()=>setOrient('landscape');
+$('#o-preset').onchange=e=>{if(e.target.value==='custom'){$('#o-w').focus();return}const [w,h]=e.target.value.split('x').map(Number);setSize(w,h)};
+const onCustom=()=>{const w=+$('#o-w').value,h=+$('#o-h').value;if(setSize(w,h)){const v=`${S.devW}x${S.devH}`;$('#o-preset').value=[...$('#o-preset').options].some(o=>o.value===v)?v:'custom'}};
+$('#o-w').onchange=onCustom;$('#o-h').onchange=onCustom;
+addEventListener('resize',fit);render();fit();
 })();
 </script>
