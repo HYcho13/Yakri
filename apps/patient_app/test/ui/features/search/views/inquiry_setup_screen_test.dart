@@ -833,6 +833,11 @@ void main() {
     }
     expect(find.text('주변 약국 4곳'), findsOneWidget);
     expect(find.text('약국 위치 연결이 필요해요'), findsNothing);
+    // 예시 목록에는 실제 공공데이터 출처 문구를 쓰지 않는다.
+    expect(find.text('예시 위치 · 둘러보기용 가상 약국'), findsOneWidget);
+    expect(find.text('공공데이터 위치 · 방문 전 전화 확인'), findsNothing);
+    expect(find.textContaining('건강보험심사평가원'), findsNothing);
+    expect(find.textContaining('둘러보기용 예시 약국이에요'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
