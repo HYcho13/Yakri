@@ -21,7 +21,7 @@ class SharedPreferencesAppLanguageRepository implements AppLanguageRepository {
 }
 
 class MemoryAppLanguageRepository implements AppLanguageRepository {
-  MemoryAppLanguageRepository([this.language = AppLanguage.system]);
+  MemoryAppLanguageRepository([this.language = AppLanguage.korean]);
   AppLanguage language;
   @override
   Future<AppLanguage> read() async => language;

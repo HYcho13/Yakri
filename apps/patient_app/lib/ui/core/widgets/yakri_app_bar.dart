@@ -15,6 +15,7 @@ class YakriAppBar extends AppBar {
     required BuildContext context,
     required super.title,
     bool translucent = false,
+    Color? backgroundColor,
     super.actions,
     Widget? leading,
     super.automaticallyImplyLeading = true,
@@ -37,7 +38,9 @@ class YakriAppBar extends AppBar {
                      onPressed: YakriButtonHaptics.tap(() => Navigator.of(context).maybePop()),
                    )
                  : null),
-         backgroundColor: translucent ? Colors.transparent : context.palette.canvas,
+         backgroundColor: translucent
+             ? Colors.transparent
+             : backgroundColor ?? context.palette.canvas,
          flexibleSpace: translucent ? const _FeatheredGlassHeader() : null,
          foregroundColor: context.palette.textPrimary,
          elevation: 0,

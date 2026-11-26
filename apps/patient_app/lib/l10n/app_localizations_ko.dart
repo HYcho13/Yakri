@@ -760,4 +760,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get recordsTab => '내역';
+
+  @override
+  String get myInfoTab => '내 정보';
 }

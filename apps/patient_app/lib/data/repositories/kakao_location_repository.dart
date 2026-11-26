@@ -28,6 +28,19 @@ class KakaoLocationRepository implements LocationRepository, LocationPermissionR
 
   @override
   Future<List<LocationSearchResult>> searchPlaces(String query) async {
+    try {
+      return await _searchOnServer(query);
+    } on LocationRepositoryException catch (error) {
+      if (error.reason != LocationFailureReason.unavailable) rethrow;
+      try {
+        return await _device.searchPlaces(query);
+      } on LocationRepositoryException {
+        throw error;
+      }
+    }
+  }
+
+  Future<List<LocationSearchResult>> _searchOnServer(String query) async {
     final normalized = query.trim();
     if (normalized.length < 2) {
       throw const LocationRepositoryException(

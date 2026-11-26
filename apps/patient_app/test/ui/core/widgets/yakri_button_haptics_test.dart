@@ -96,7 +96,7 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     calls.clear();
-    await tester.tap(find.text('설정').last);
+    await tester.tap(find.byKey(const Key('home-settings-button')));
     await tester.pumpAndSettle();
     expect(calls, ['HapticFeedbackType.selectionClick']);
   });

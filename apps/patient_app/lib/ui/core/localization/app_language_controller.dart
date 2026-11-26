@@ -3,7 +3,7 @@ import 'package:yakri_patient/data/repositories/app_language_repository.dart';
 import 'package:yakri_patient/domain/models/app_language.dart';
 
 class AppLanguageController extends ChangeNotifier {
-  AppLanguageController(this.repository, {AppLanguage initial = AppLanguage.system})
+  AppLanguageController(this.repository, {AppLanguage initial = AppLanguage.korean})
     : _language = initial;
   final AppLanguageRepository repository;
   AppLanguage _language;
@@ -21,7 +21,7 @@ class AppLanguageController extends ChangeNotifier {
     try {
       initial = await repository.read();
     } catch (_) {
-      initial = AppLanguage.system;
+      initial = AppLanguage.korean;
     }
     return AppLanguageController(repository, initial: initial);
   }

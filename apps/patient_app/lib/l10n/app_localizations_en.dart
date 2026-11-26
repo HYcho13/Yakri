@@ -796,4 +796,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recordsTab => 'Records';
+
+  @override
+  String get myInfoTab => 'My info';
 }

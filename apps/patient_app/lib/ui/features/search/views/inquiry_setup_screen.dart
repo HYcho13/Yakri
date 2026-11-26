@@ -1283,7 +1283,7 @@ class _InquiryAddressSheetState extends State<_InquiryAddressSheet> {
           ),
           const SizedBox(height: 8),
           Text(
-            '검색어는 카카오 장소 검색에 전달돼요. 선택한 위치는 거리 계산에만 쓰고 문의에는 저장하지 않아요.',
+            '검색어는 장소 검색(카카오 또는 기기 지도)에만 전달돼요. 선택한 위치는 거리 계산에만 쓰고 문의에는 저장하지 않아요.',
             style: TextStyle(color: context.palette.textSecondary, height: 1.45),
           ),
           const SizedBox(height: 20),

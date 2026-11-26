@@ -24,6 +24,8 @@ import 'package:yakri_patient/ui/features/settings/views/account_screen.dart';
 import 'package:yakri_patient/ui/features/settings/views/agreement_history_screen.dart';
 import 'package:yakri_patient/ui/core/views/legal_document_screen.dart';
 import 'package:yakri_patient/ui/features/settings/widgets/settings_group.dart';
+import 'package:yakri_patient/ui/features/medications/views/saved_medicines_screen.dart';
+import 'package:yakri_patient/ui/features/shop/views/orders_view.dart';
 import 'package:yakri_patient/domain/models/app_preferences.dart';
 import 'package:yakri_patient/ui/core/preferences/app_preferences_controller.dart';
 import 'package:yakri_patient/ui/features/settings/views/display_settings_screen.dart';
@@ -113,7 +115,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     extendBodyBehindAppBar: true,
     appBar: YakriAppBar(
       context: context,
-      title: Text(context.l10n.settings),
+      title: Text(context.l10n.myInfoTab),
       translucent: true,
     ),
     body: SafeArea(
@@ -128,7 +130,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           children: [
             Text(
-              context.l10n.settings,
+              context.l10n.myInfoTab,
               style: Theme.of(context).textTheme.headlineLarge
                   ?.copyWith(fontWeight: FontWeight.w800),
             ),
@@ -202,6 +204,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
               ),
+            ),
+            const SizedBox(height: 30),
+            SettingsGroup(
+              title: '내 기록',
+              children: [
+                if (widget.savedMedicineRepository case final medicines?)
+                  SettingsActionRow(
+                    key: const Key('settings-saved-medicines'),
+                    icon: LucideIcons.pill,
+                    title: '복용 중인 약',
+                    subtitle: '다시 문의할 약을 기기에 저장해요',
+                    onTap: () => Navigator.of(context).push(
+                      YakriRoute<void>(builder: (_) => SavedMedicinesScreen(repository: medicines)),
+                    ),
+                  ),
+                SettingsActionRow(
+                  key: const Key('settings-orders'),
+                  icon: LucideIcons.package,
+                  title: '주문 내역',
+                  subtitle: '미리 결제한 상품의 준비·배달 상태',
+                  onTap: () => Navigator.of(context).push(
+                    YakriRoute<void>(builder: (_) => const OrdersScreen()),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 30),
             SettingsGroup(

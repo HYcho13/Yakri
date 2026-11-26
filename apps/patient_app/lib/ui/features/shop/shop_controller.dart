@@ -18,6 +18,9 @@ class ShopController extends ChangeNotifier {
 
   final List<CartLine> _cart = [];
   ShopPharmacy? _cartPharmacy;
+
+  /// 마지막으로 상품을 담을 때 고른 받는 방법. 장바구니가 이 값으로 시작한다.
+  Fulfillment cartMethod = Fulfillment.pickup;
   final List<ShopOrder> _orders = [];
   int _nextNumber = 2417;
   Timer? _ticker;

@@ -41,7 +41,8 @@ class YakriPalette extends ThemeExtension<YakriPalette> {
   final Color danger;
 
   /// 강조 채움(기본 버튼 배경 등)과 그 위 글자색. 2026-11 개편부터 파란 단일 강조색을 쓴다.
-  /// 글자 대비 4.5:1을 지키려고 로고 파랑(#3182F6)보다 한 단계 짙은 #1F6FE5를 쓴다.
+  /// 색 값은 HTML 목업과 같다(#3182F6, 다크 #4C93FF 위 흰 글자). 흰 글자 대비가 4.5:1보다 낮아
+  /// 버튼 글자는 17px 굵게 이상으로만 쓴다.
   final Color fillStrong;
   final Color onFillStrong;
 
@@ -64,14 +65,14 @@ class YakriPalette extends ThemeExtension<YakriPalette> {
     mintSoft: Color(0xFFE8F3FF),
     navySoft: Color(0xFFEEF1F5),
     textPrimary: Color(0xFF191F28),
-    textSecondary: Color(0xFF6B7684),
+    textSecondary: Color(0xFF8B95A1),
     border: Color(0xFFE5E8EB),
     success: Color(0xFF03A94D),
-    warning: Color(0xFFE06B00),
+    warning: Color(0xFFF27A00),
     danger: Color(0xFFF04452),
-    fillStrong: Color(0xFF1F6FE5),
+    fillStrong: Color(0xFF3182F6),
     onFillStrong: Color(0xFFFFFFFF),
-    accent: Color(0xFF1F6FE5),
+    accent: Color(0xFF3182F6),
     band: Color(0xFF333D4B),
     onBand: Color(0xFFFFFFFF),
     onBandMuted: Color(0xFFC9CED6),
@@ -81,19 +82,19 @@ class YakriPalette extends ThemeExtension<YakriPalette> {
   /// 조제 상태 배지가 success/warning/danger를 쓰므로 대비가 무너지면 안 된다.
   static const dark = YakriPalette(
     canvas: Color(0xFF101013),
-    surface: Color(0xFF1C1C22),
-    surfaceMuted: Color(0xFF26272E),
+    surface: Color(0xFF17171C),
+    surfaceMuted: Color(0xFF22232A),
     roadIvory: Color(0xFF2A2415),
     mintSoft: Color(0xFF1C2A40),
     navySoft: Color(0xFF22252C),
     textPrimary: Color(0xFFF2F4F6),
-    textSecondary: Color(0xFFA8B0BA),
-    border: Color(0xFF30323A),
+    textSecondary: Color(0xFF7E8792),
+    border: Color(0xFF2E3038),
     success: Color(0xFF2FCB76),
     warning: Color(0xFFFF9F43),
     danger: Color(0xFFFF6B76),
     fillStrong: Color(0xFF4C93FF),
-    onFillStrong: Color(0xFF0B1630),
+    onFillStrong: Color(0xFFFFFFFF),
     accent: Color(0xFF4C93FF),
     band: Color(0xFF2A2D35),
     onBand: Color(0xFFFFFFFF),
