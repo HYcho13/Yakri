@@ -90,6 +90,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
       backgroundColor: palette.surface,
       appBar: YakriAppBar(
         context: context,
+        backgroundColor: palette.surface,
         title: Text(shopMode ? '픽업 상품' : '상황별로 찾아보기'),
         actions: const [CartButton(), SizedBox(width: 8)],
       ),

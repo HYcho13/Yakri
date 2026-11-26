@@ -258,5 +258,6 @@
   "nearbyShort": "Nearby",
   "nearbyTab": "Pharmacies",
   "activeInquiryWaiting": "Waiting for answers",
-  "recordsTab": "Records"
+  "recordsTab": "Records",
+  "myInfoTab": "My info"
 }

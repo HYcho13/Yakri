@@ -138,14 +138,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final auth = tester.element(find.byKey(const Key('auth-screen')));
+    final auth = tester.element(find.byKey(const Key('auth-welcome')));
     expect(Theme.of(auth).brightness, Brightness.dark);
     expect(MediaQuery.textScalerOf(auth).scale(10), closeTo(11.5, .01));
 
     await controller.update(controller.preferences.copyWith(themeMode: ThemeMode.light));
     await tester.pumpAndSettle();
     expect(
-      Theme.of(tester.element(find.byKey(const Key('auth-screen')))).brightness,
+      Theme.of(tester.element(find.byKey(const Key('auth-welcome')))).brightness,
       Brightness.light,
     );
   });

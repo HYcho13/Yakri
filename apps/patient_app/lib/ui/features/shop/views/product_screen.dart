@@ -108,6 +108,7 @@ class _ProductScreenState extends State<ProductScreen> {
   Future<void> _addToCart() async {
     final shop = ShopScope.of(context);
     if (shop.addToCart(_product, _pharmacy, _quantity)) {
+      shop.cartMethod = _method;
       _toast('장바구니에 담았어요 · ${shop.cartCount}개');
       return;
     }
@@ -162,6 +163,7 @@ class _ProductScreenState extends State<ProductScreen> {
     );
     if (replace != true || !mounted) return;
     shop.replaceCart(_product, _pharmacy, _quantity);
+    shop.cartMethod = _method;
     _toast('장바구니를 새로 담았어요 · ${shop.cartCount}개');
   }
 
@@ -191,6 +193,7 @@ class _ProductScreenState extends State<ProductScreen> {
       backgroundColor: palette.surface,
       appBar: YakriAppBar(
         context: context,
+        backgroundColor: palette.surface,
         title: const SizedBox.shrink(),
         actions: [if (purchasable) const CartButton(), const SizedBox(width: 8)],
       ),

@@ -83,7 +83,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('auth-screen')), findsOneWidget);
+    expect(find.byKey(const Key('auth-welcome')), findsOneWidget);
     await tester.tap(find.byKey(const Key('auth-skip-button')));
     await tester.pumpAndSettle();
 
@@ -93,7 +93,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('preview-banner')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('auth-screen')), findsOneWidget);
+    expect(find.byKey(const Key('auth-welcome')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

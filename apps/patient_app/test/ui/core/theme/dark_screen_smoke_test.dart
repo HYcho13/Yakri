@@ -54,7 +54,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('강조 채움 위젯은 흰색을 직접 쓰지 않는다', (tester) async {
+  testWidgets('강조 채움 위젯은 채움 글자 토큰을 쓴다', (tester) async {
     // backgroundColor를 textPrimary로 잘못 매핑하면 다크에서 흰 배경 + 흰 글자가 된다.
     await tester.pumpWidget(
       _darkApp(
@@ -74,6 +74,6 @@ void main() {
     final avatar = tester.widget<CircleAvatar>(find.byType(CircleAvatar));
     expect(avatar.backgroundColor, YakriPalette.dark.fillStrong);
     expect(avatar.foregroundColor, YakriPalette.dark.onFillStrong);
-    expect(avatar.foregroundColor, isNot(Colors.white));
+    expect(avatar.foregroundColor, isNot(avatar.backgroundColor));
   });
 }

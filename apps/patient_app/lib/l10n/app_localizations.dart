@@ -1550,6 +1550,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'내역'**
   String get recordsTab;
+
+  /// No description provided for @myInfoTab.
+  ///
+  /// In ko, this message translates to:
+  /// **'내 정보'**
+  String get myInfoTab;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -43,7 +43,11 @@ class _RecordsScreenState extends State<RecordsScreen> {
     return Scaffold(
       key: const Key('records-screen'),
       backgroundColor: palette.surface,
-      appBar: YakriAppBar(context: context, title: const Text('내역')),
+      appBar: YakriAppBar(
+        context: context,
+        backgroundColor: context.palette.surface,
+        title: const Text('내역'),
+      ),
       body: SafeArea(
         top: false,
         child: Column(

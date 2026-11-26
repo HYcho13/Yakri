@@ -19,7 +19,7 @@ class CartScreen extends StatefulWidget {
 }
 
 class _CartScreenState extends State<CartScreen> {
-  Fulfillment _method = Fulfillment.pickup;
+  Fulfillment? _chosen;
 
   @override
   Widget build(BuildContext context) {
@@ -27,9 +27,10 @@ class _CartScreenState extends State<CartScreen> {
     final shop = ShopScope.of(context);
     final pharmacy = shop.cartPharmacy;
     final lines = shop.cart;
-    if (pharmacy != null && !pharmacy.supports(_method)) _method = Fulfillment.pickup;
+    var selectedMethod = _chosen ?? shop.cartMethod;
+    if (pharmacy != null && !pharmacy.supports(selectedMethod)) selectedMethod = Fulfillment.pickup;
     final subtotal = shop.cartSubtotal;
-    final fee = _method.feeFor(subtotal);
+    final fee = selectedMethod.feeFor(subtotal);
 
     return Scaffold(
       key: const Key('cart-screen'),
@@ -139,8 +140,8 @@ class _CartScreenState extends State<CartScreen> {
                               method: method,
                               pharmacy: pharmacy,
                               subtotal: subtotal,
-                              selected: _method == method,
-                              onSelected: () => setState(() => _method = method),
+                              selected: selectedMethod == method,
+                              onSelected: () => setState(() => _chosen = method),
                             ),
                             const SizedBox(height: 10),
                           ],
@@ -152,7 +153,10 @@ class _CartScreenState extends State<CartScreen> {
                       child: Column(
                         children: [
                           SummaryRow('상품 금액', formatWon(subtotal)),
-                          SummaryRow('${_method.label} 비용', fee == 0 ? '무료' : formatWon(fee)),
+                          SummaryRow(
+                            '${selectedMethod.label} 비용',
+                            fee == 0 ? '무료' : formatWon(fee),
+                          ),
                           Divider(color: palette.border),
                           SummaryRow('결제 예정 금액', formatWon(subtotal + fee), total: true),
                         ],
@@ -174,7 +178,7 @@ class _CartScreenState extends State<CartScreen> {
                         builder: (_) => CheckoutScreen(
                           lines: lines,
                           pharmacy: pharmacy,
-                          method: _method,
+                          method: selectedMethod,
                           fromCart: true,
                         ),
                       ),

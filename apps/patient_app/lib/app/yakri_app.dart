@@ -160,6 +160,9 @@ class _LaunchGateState extends State<_LaunchGate> {
   bool _enteredFromAuth = false;
   StreamSubscription<AuthUser?>? _authSubscription;
 
+  /// null이면 시작 화면, 아니면 이메일 화면(true = 회원가입으로 시작).
+  bool? _authForm;
+
   /// "건너뛰기"로 들어온 둘러보기 모드. 서버 없이 예시 데이터로 화면을 보여준다.
   PreviewAuthRepository? _preview;
   StreamSubscription<AuthUser?>? _previewSubscription;
@@ -277,17 +280,26 @@ class _LaunchGateState extends State<_LaunchGate> {
           child: child,
         ),
         child: !isAuthenticated
-            ? AuthScreen(
-                key: const ValueKey('launch-auth'),
-                repository: widget.authRepository,
-                agreementRepository: widget.agreementRepository,
-                onAuthenticated: () {
-                  if (mounted) {
-                    setState(() => _enteredFromAuth = true);
-                  }
-                },
-                onSkip: _enterPreview,
-              )
+            ? _authForm == null
+                  ? AuthWelcomeScreen(
+                      key: const ValueKey('launch-welcome'),
+                      onLogin: () => setState(() => _authForm = false),
+                      onSignUp: () => setState(() => _authForm = true),
+                      onSkip: _enterPreview,
+                    )
+                  : AuthScreen(
+                      key: ValueKey('launch-auth-$_authForm'),
+                      startInSignUp: _authForm!,
+                      onBack: () => setState(() => _authForm = null),
+                      repository: widget.authRepository,
+                      agreementRepository: widget.agreementRepository,
+                      onAuthenticated: () {
+                        if (mounted) {
+                          setState(() => _enteredFromAuth = true);
+                        }
+                      },
+                      onSkip: _enterPreview,
+                    )
             : preview != null
             ? SavedPharmacyScope(
                 key: const ValueKey('launch-preview'),

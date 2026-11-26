@@ -12,8 +12,8 @@ class DeliveryTrackingScreen extends StatelessWidget {
   const DeliveryTrackingScreen({required this.order, super.key});
   final ShopOrder order;
 
-  static const _from = Alignment(-.55, -.5);
-  static const _to = Alignment(.55, .45);
+  static const _from = Alignment(-.55, -.1);
+  static const _to = Alignment(.55, .6);
 
   @override
   Widget build(BuildContext context) {

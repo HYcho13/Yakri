@@ -258,5 +258,6 @@
   "nearbyShort": "주변 약국",
   "nearbyTab": "약국찾기",
   "activeInquiryWaiting": "응답을 기다리는 중",
-  "recordsTab": "내역"
+  "recordsTab": "내역",
+  "myInfoTab": "내 정보"
 }

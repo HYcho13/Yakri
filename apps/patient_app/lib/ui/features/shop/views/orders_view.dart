@@ -16,7 +16,11 @@ class OrdersScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: context.palette.surface,
-    appBar: YakriAppBar(context: context, title: const Text('주문 내역')),
+    appBar: YakriAppBar(
+      context: context,
+      backgroundColor: context.palette.surface,
+      title: const Text('주문 내역'),
+    ),
     body: const SafeArea(top: false, child: AdaptiveBody(child: OrdersList())),
   );
 }

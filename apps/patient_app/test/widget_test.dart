@@ -290,7 +290,7 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(onboardingRepository.completed, isTrue);
-    expect(find.byKey(const Key('auth-screen')), findsOneWidget);
+    expect(find.byKey(const Key('auth-welcome')), findsOneWidget);
     expect(find.byKey(const Key('prescription-search-button')), findsNothing);
   });
 
@@ -299,7 +299,7 @@ void main() {
   ) async {
     await tester.pumpWidget(_testApp(signedIn: false));
 
-    expect(find.byKey(const Key('auth-screen')), findsOneWidget);
+    expect(find.byKey(const Key('auth-welcome')), findsOneWidget);
     expect(find.byKey(const Key('direct-search-button')), findsNothing);
     expect(find.text('지금은 둘러보기'), findsNothing);
   });
@@ -319,7 +319,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(authRepository.currentUser, isNull);
-    expect(find.byKey(const Key('auth-screen')), findsOneWidget);
+    expect(find.byKey(const Key('auth-welcome')), findsOneWidget);
     expect(find.byKey(const Key('direct-search-button')), findsNothing);
   });
 
@@ -329,6 +329,8 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(800, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(_testApp(signedIn: false));
+    await tester.tap(find.byKey(const Key('welcome-login-button')));
+    await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('auth-form')), findsOneWidget);
     expect(find.byKey(const Key('sign-up-extra-fields')), findsNothing);
@@ -396,6 +398,9 @@ void main() {
     );
     await tester.pumpWidget(_testApp(signedIn: false));
     expect(find.byKey(const Key('direct-search-button')), findsNothing);
+    await tester.tap(find.byKey(const Key('welcome-login-button')));
+    await tester.pumpAndSettle();
+    haptics.clear();
 
     await tester.enterText(
       find.byKey(const Key('auth-email-field')),
@@ -457,6 +462,8 @@ void main() {
 
   testWidgets('successful login animates the home entrance', (tester) async {
     await tester.pumpWidget(_testApp(signedIn: false));
+    await tester.tap(find.byKey(const Key('welcome-login-button')));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('auth-email-field')), 'daoul@example.com');
     await tester.enterText(find.byKey(const Key('auth-password-field')), 'safe-password');
     await tester.tap(find.byKey(const Key('auth-submit-button')));
