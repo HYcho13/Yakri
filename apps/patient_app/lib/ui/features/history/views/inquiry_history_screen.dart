@@ -14,10 +14,18 @@ import 'package:yakri_patient/ui/core/theme/yakri_palette.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class InquiryHistoryScreen extends StatefulWidget {
-  const InquiryHistoryScreen({required this.repository, super.key, this.onRepeat});
+  const InquiryHistoryScreen({
+    required this.repository,
+    super.key,
+    this.onRepeat,
+    this.embedded = false,
+  });
 
   final InquiryHistoryRepository repository;
   final ValueChanged<InquiryHistoryEntry>? onRepeat;
+
+  /// 내역 화면의 탭 안에 넣을 때는 앱바 없이 목록만 그린다.
+  final bool embedded;
 
   @override
   State<InquiryHistoryScreen> createState() => _InquiryHistoryScreenState();
@@ -73,82 +81,85 @@ class _InquiryHistoryScreenState extends State<InquiryHistoryScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: YakriAppBar(
-      context: context,
-      title: const Text('문의 기록'),
-      actions: [
-        IconButton(tooltip: '문의 기록 새로고침', onPressed: _retry, icon: const Icon(Icons.refresh)),
-      ],
-    ),
-    body: SafeArea(
-      child: AdaptiveBody(
-        child: FutureBuilder<List<InquiryHistoryEntry>>(
-          future: _history,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done && !snapshot.hasData) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            if (snapshot.hasError) {
-              return _HistoryState(
-                icon: LucideIcons.cloudOff,
-                title: '문의 기록을 불러오지 못했어요',
-                description: '네트워크를 확인하고 다시 시도해 주세요.',
-                action: FilledButton(
-                  onPressed: YakriButtonHaptics.tap(_retry),
-                  child: const Text('다시 시도'),
-                ),
-              );
-            }
-            final entries = snapshot.data ?? const [];
-            _waiting = entries.any((entry) => entry.record.status == InquiryStatus.open);
-            if (entries.isEmpty) {
-              return const _HistoryState(
-                icon: LucideIcons.history,
-                title: '아직 문의 기록이 없어요',
-                description: '약품을 확인하고 약국에 문의하면 여기에 표시됩니다.',
-              );
-            }
-            return RefreshIndicator(
-              onRefresh: () async {
-                _retry();
-                await _history;
-              },
-              child: ListView.separated(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                itemCount: entries.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
-                itemBuilder: (context, index) => _HistoryCard(
-                  entry: entries[index],
-                  onOpen:
-                      entries[index].demoInquiry == null ||
-                          widget.repository is! DemoInquiryRepository
-                      ? null
-                      : () async {
-                          final entry = entries[index];
-                          await Navigator.of(context).push(
-                            YakriRoute<void>(
-                              builder: (_) => DemoInquiryScreen(
-                                repository: widget.repository as DemoInquiryRepository,
-                                initialRecord: entry.demoInquiry,
-                                draft: InquiryDraft(
-                                  medicineItems: entry.medicineItems,
-                                  radiusMeters: entry.record.radiusMeters,
-                                  location: const EphemeralLocation(latitude: 0, longitude: 0),
-                                ),
-                                pharmacies: const [],
-                              ),
-                            ),
-                          );
-                          if (mounted) _retry();
-                        },
-                  onRepeat: widget.onRepeat == null ? null : () => widget.onRepeat!(entries[index]),
-                ),
-              ),
-            );
-          },
-        ),
+  Widget build(BuildContext context) {
+    final body = _buildList(context);
+    if (widget.embedded) return body;
+    return Scaffold(
+      appBar: YakriAppBar(
+        context: context,
+        title: const Text('문의 기록'),
+        actions: [
+          IconButton(tooltip: '문의 기록 새로고침', onPressed: _retry, icon: const Icon(Icons.refresh)),
+        ],
       ),
+      body: SafeArea(child: body),
+    );
+  }
+
+  Widget _buildList(BuildContext context) => AdaptiveBody(
+    child: FutureBuilder<List<InquiryHistoryEntry>>(
+      future: _history,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done && !snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          return _HistoryState(
+            icon: LucideIcons.cloudOff,
+            title: '문의 기록을 불러오지 못했어요',
+            description: '네트워크를 확인하고 다시 시도해 주세요.',
+            action: FilledButton(
+              onPressed: YakriButtonHaptics.tap(_retry),
+              child: const Text('다시 시도'),
+            ),
+          );
+        }
+        final entries = snapshot.data ?? const [];
+        _waiting = entries.any((entry) => entry.record.status == InquiryStatus.open);
+        if (entries.isEmpty) {
+          return const _HistoryState(
+            icon: LucideIcons.history,
+            title: '아직 문의 기록이 없어요',
+            description: '약품을 확인하고 약국에 문의하면 여기에 표시됩니다.',
+          );
+        }
+        return RefreshIndicator(
+          onRefresh: () async {
+            _retry();
+            await _history;
+          },
+          child: ListView.separated(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            itemCount: entries.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
+            itemBuilder: (context, index) => _HistoryCard(
+              entry: entries[index],
+              onOpen:
+                  entries[index].demoInquiry == null || widget.repository is! DemoInquiryRepository
+                  ? null
+                  : () async {
+                      final entry = entries[index];
+                      await Navigator.of(context).push(
+                        YakriRoute<void>(
+                          builder: (_) => DemoInquiryScreen(
+                            repository: widget.repository as DemoInquiryRepository,
+                            initialRecord: entry.demoInquiry,
+                            draft: InquiryDraft(
+                              medicineItems: entry.medicineItems,
+                              radiusMeters: entry.record.radiusMeters,
+                              location: const EphemeralLocation(latitude: 0, longitude: 0),
+                            ),
+                            pharmacies: const [],
+                          ),
+                        ),
+                      );
+                      if (mounted) _retry();
+                    },
+              onRepeat: widget.onRepeat == null ? null : () => widget.onRepeat!(entries[index]),
+            ),
+          ),
+        );
+      },
     ),
   );
 }

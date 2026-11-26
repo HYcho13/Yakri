@@ -21,18 +21,24 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_radius.dart';
 import 'package:yakri_patient/ui/core/views/legal_document_screen.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_route.dart';
+import 'package:yakri_patient/ui/core/theme/yakri_colors.dart';
+import 'package:yakri_patient/ui/core/widgets/yakri_mark.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({
     required this.repository,
     required this.agreementRepository,
     this.onAuthenticated,
+    this.onSkip,
     super.key,
   });
 
   final AuthRepository repository;
   final AgreementRepository agreementRepository;
   final VoidCallback? onAuthenticated;
+
+  /// 있으면 오른쪽 위에 "건너뛰기"를 보여주고, 누르면 서버 없이 둘러보기로 들어간다.
+  final VoidCallback? onSkip;
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -242,7 +248,7 @@ class _AuthScreenState extends State<AuthScreen> {
         child: Column(
           children: [
             YakriExpandablePanel(
-              expanded: isSignUp || canPop,
+              expanded: isSignUp || canPop || widget.onSkip != null,
               child: SizedBox(
                 height: kToolbarHeight,
                 child: Stack(
@@ -278,23 +284,44 @@ class _AuthScreenState extends State<AuthScreen> {
                         ),
                       ),
                     ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Padding(
-                        padding: const EdgeInsets.only(left: 8),
-                        child: IconButton(
-                          tooltip: isSignUp
-                              ? '로그인으로 돌아가기'
-                              : MaterialLocalizations.of(context).backButtonTooltip,
-                          onPressed: YakriButtonHaptics.tap(
-                            isSignUp
-                                ? () => _changeMode(AuthMode.signIn)
-                                : () => Navigator.of(context).maybePop(),
+                    if (widget.onSkip != null)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 12),
+                          child: TextButton(
+                            key: const Key('auth-skip-button'),
+                            style: TextButton.styleFrom(
+                              backgroundColor: context.palette.surfaceMuted,
+                              foregroundColor: context.palette.textPrimary,
+                              shape: const StadiumBorder(),
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                            ),
+                            onPressed: YakriButtonHaptics.tap(
+                              _viewModel.isSubmitting ? null : widget.onSkip,
+                            ),
+                            child: const Text('건너뛰기'),
                           ),
-                          icon: const Icon(LucideIcons.arrowLeft),
                         ),
                       ),
-                    ),
+                    if (isSignUp || canPop)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 8),
+                          child: IconButton(
+                            tooltip: isSignUp
+                                ? '로그인으로 돌아가기'
+                                : MaterialLocalizations.of(context).backButtonTooltip,
+                            onPressed: YakriButtonHaptics.tap(
+                              isSignUp
+                                  ? () => _changeMode(AuthMode.signIn)
+                                  : () => Navigator.of(context).maybePop(),
+                            ),
+                            icon: const Icon(LucideIcons.arrowLeft),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -325,6 +352,11 @@ class _AuthScreenState extends State<AuthScreen> {
                             : MainAxisAlignment.center,
                         children: [
                           _AuthHeading(isSignUp: isSignUp, brandAnchor: _brandAnchor),
+                          // 키가 작은 화면에서는 로그인 버튼이 먼저 보이도록 소개를 뺀다.
+                          if (!isSignUp && constraints.maxHeight >= 640) ...[
+                            const SizedBox(height: 22),
+                            const _AuthValues(),
+                          ],
                           const SizedBox(height: 20),
                           if (widget.repository is StaffAccountProvider) ...[
                             Wrap(
@@ -363,7 +395,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           ],
                           const SizedBox(height: 20),
                           if (!widget.repository.isConfigured) ...[
-                            const _ConfigurationNotice(),
+                            _ConfigurationNotice(canSkip: widget.onSkip != null),
                             const SizedBox(height: 22),
                           ],
                           AutofillGroup(
@@ -558,6 +590,12 @@ class _AuthScreenState extends State<AuthScreen> {
                               ),
                             ],
                           ),
+                          if (widget.onSkip != null && !isSignUp)
+                            Text(
+                              '건너뛰면 로그인과 서버 연결 없이 예시 데이터로 둘러볼 수 있어요.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: context.palette.textSecondary, fontSize: 12),
+                            ),
                         ],
                       ),
                     ),
@@ -654,7 +692,8 @@ class _FieldLabel extends StatelessWidget {
 }
 
 class _ConfigurationNotice extends StatelessWidget {
-  const _ConfigurationNotice();
+  const _ConfigurationNotice({this.canSkip = false});
+  final bool canSkip;
 
   @override
   Widget build(BuildContext context) {
@@ -664,15 +703,17 @@ class _ConfigurationNotice extends StatelessWidget {
         color: context.palette.roadIvory,
         borderRadius: BorderRadius.circular(YakriRadius.md),
       ),
-      child: const Row(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(LucideIcons.info, size: 20),
-          SizedBox(width: 10),
+          const Icon(LucideIcons.info, size: 20),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
-              '현재 빌드는 인증 서버 설정이 없어 화면만 확인할 수 있어요.',
-              style: TextStyle(height: 1.45),
+              canSkip
+                  ? '현재 빌드는 인증 서버 설정이 없어요. 오른쪽 위 건너뛰기로 예시 화면을 볼 수 있어요.'
+                  : '현재 빌드는 인증 서버 설정이 없어 화면만 확인할 수 있어요.',
+              style: const TextStyle(height: 1.45),
             ),
           ),
         ],
@@ -702,6 +743,52 @@ class _AgreementTile extends StatelessWidget {
         Checkbox(value: value, onChanged: (next) => onChanged(next ?? false)),
         Expanded(child: Text(label)),
         TextButton(onPressed: YakriButtonHaptics.tap(onOpen), child: const Text('보기')),
+      ],
+    );
+  }
+}
+
+/// 로그인 화면에서 약리로 할 수 있는 일을 세 줄로 보여준다.
+class _AuthValues extends StatelessWidget {
+  const _AuthValues();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Column(
+      key: const Key('auth-values'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (icon, color, title, body) in const [
+          (LucideIcons.store, YakriColors.blue, '가까운 약국에 한 번에 문의', '약국이 직접 재고를 알려줘요'),
+          (LucideIcons.star, YakriColors.yellow, '단골 약국 소식', '휴무·입고 소식을 먼저 받아요'),
+          (LucideIcons.package, YakriColors.orange, '건강식품·더마 픽업·배달', '미리 결제하고 바로 받아요'),
+        ])
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(
+              children: [
+                YakriIconBadge(icon: icon, color: color, size: 36),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          color: palette.textPrimary,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(body, style: TextStyle(color: palette.textSecondary, fontSize: 13)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }

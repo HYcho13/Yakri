@@ -1544,6 +1544,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'응답을 기다리는 중'**
   String get activeInquiryWaiting;
+
+  /// No description provided for @recordsTab.
+  ///
+  /// In ko, this message translates to:
+  /// **'내역'**
+  String get recordsTab;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

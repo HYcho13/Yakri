@@ -257,5 +257,6 @@
   "homeShortcutsTitle": "약국과 내 기록",
   "nearbyShort": "주변 약국",
   "nearbyTab": "약국찾기",
-  "activeInquiryWaiting": "응답을 기다리는 중"
+  "activeInquiryWaiting": "응답을 기다리는 중",
+  "recordsTab": "내역"
 }

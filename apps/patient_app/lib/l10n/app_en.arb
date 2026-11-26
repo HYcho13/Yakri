@@ -257,5 +257,6 @@
   "homeShortcutsTitle": "Pharmacies and records",
   "nearbyShort": "Nearby",
   "nearbyTab": "Pharmacies",
-  "activeInquiryWaiting": "Waiting for answers"
+  "activeInquiryWaiting": "Waiting for answers",
+  "recordsTab": "Records"
 }

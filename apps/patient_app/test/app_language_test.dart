@@ -103,7 +103,7 @@ void main() {
     expect(find.text('App language'), findsOneWidget);
     Navigator.of(tester.element(find.text('App language'))).pop();
     await tester.pumpAndSettle();
-    expect(find.text('Looking for a\nmedicine today?'), findsOneWidget);
+    expect(find.text('Ask pharmacies'), findsOneWidget);
   });
 
   for (final choice in [AppLanguage.korean, AppLanguage.english]) {
@@ -130,15 +130,15 @@ void main() {
     expect(find.text('약리'), findsOneWidget);
     tester.binding.platformDispatcher.localesTestValue = const [Locale('en', 'US')];
     await tester.pumpAndSettle();
-    expect(find.text('Looking for a\nmedicine today?'), findsOneWidget);
+    expect(find.text('Ask pharmacies'), findsOneWidget);
     await controller.select(AppLanguage.korean);
     await tester.pumpAndSettle();
-    expect(find.text('오늘 찾는 약이\n있으신가요?'), findsOneWidget);
+    expect(find.text('약 문의하기'), findsOneWidget);
     tester.binding.platformDispatcher.localesTestValue = const [Locale('ja')];
     await tester.pumpAndSettle();
-    expect(find.text('오늘 찾는 약이\n있으신가요?'), findsOneWidget);
+    expect(find.text('약 문의하기'), findsOneWidget);
     await controller.select(AppLanguage.system);
     await tester.pumpAndSettle();
-    expect(find.text('Looking for a\nmedicine today?'), findsOneWidget);
+    expect(find.text('Ask pharmacies'), findsOneWidget);
   });
 }
