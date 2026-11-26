@@ -1,7 +1,11 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:yakri_patient/data/repositories/agreement_repository.dart';
 import 'package:yakri_patient/data/repositories/auth_repository.dart';
+import 'package:yakri_patient/data/repositories/inquiry_repository.dart';
+import 'package:yakri_patient/domain/models/inquiry.dart';
+import 'package:yakri_patient/domain/models/pharmacy_inquiry_response.dart';
 import 'package:yakri_patient/data/repositories/medicine_catalog_repository.dart';
 import 'package:yakri_patient/data/repositories/profile_repository.dart';
 import 'package:yakri_patient/data/repositories/saved_pharmacy_repository.dart';
@@ -136,4 +140,54 @@ class MemorySavedPharmacyRepository implements SavedPharmacyRepository {
 
   @override
   Future<void> clear() async => _pharmacy = null;
+}
+
+/// 둘러보기 모드의 약국찾기 목록.
+///
+/// 고른 위치를 중심으로 정해진 방향·거리에 예시 약국을 놓는다. 실제 약국이 아니라는 것을
+/// 이름과 주소에 드러내고, 전화번호는 넣지 않는다(실제 번호로 걸리지 않게).
+class PreviewPharmacyDirectoryRepository implements PharmacyDirectoryRepository {
+  const PreviewPharmacyDirectoryRepository();
+
+  /// (이름, 방향(도, 북=0 시계방향), 거리(m))
+  static const _seeds = <(String, double, int)>[
+    ('온누리약국 (예시)', 35, 180),
+    ('바른약국 (예시)', 140, 420),
+    ('으뜸약국 (예시)', 250, 650),
+    ('가족약국 (예시)', 310, 880),
+    ('건강약국 (예시)', 95, 1350),
+    ('새봄약국 (예시)', 200, 1720),
+    ('하나약국 (예시)', 20, 2300),
+    ('늘푸른약국 (예시)', 275, 2800),
+  ];
+
+  static const _directions = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'];
+
+  @override
+  Future<List<InquiryPharmacy>> fetchNearbyDirectory({
+    required EphemeralLocation location,
+    required int radiusMeters,
+  }) async {
+    const earth = 6371000.0;
+    final lat = location.latitude * math.pi / 180;
+    return [
+      for (final (index, (name, bearing, distance)) in _seeds.indexed)
+        if (distance <= radiusMeters)
+          InquiryPharmacy(
+            id: 'preview-pharmacy-$index',
+            displayName: name,
+            address: '고른 위치에서 ${_directions[((bearing + 22.5) % 360 ~/ 45)]}쪽 · 예시 위치',
+            distanceMeters: distance,
+            latitude:
+                location.latitude +
+                (distance * math.cos(bearing * math.pi / 180)) / earth * 180 / math.pi,
+            longitude:
+                location.longitude +
+                (distance * math.sin(bearing * math.pi / 180)) /
+                    (earth * math.cos(lat)) *
+                    180 /
+                    math.pi,
+          ),
+    ];
+  }
 }

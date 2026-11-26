@@ -314,6 +314,7 @@ class _LaunchGateState extends State<_LaunchGate> {
                   serviceScopeRepository: widget.serviceScopeRepository,
                   previewMode: true,
                   onExitPreview: () => preview.signOut(),
+                  pharmacyDirectoryRepository: const PreviewPharmacyDirectoryRepository(),
                   entryTransitionDuration: reduceMotion ? Duration.zero : YakriMotion.routeTotal,
                 ),
               )
