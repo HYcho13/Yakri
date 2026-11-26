@@ -5,7 +5,7 @@
 | 파일 | 내용 |
 |---|---|
 | `patient-app-mockup.html` | 환자 앱 목업(iOS 스타일). 앱 색상·흐름의 기준 |
-| `pharmacy-terminal-mockup.html` | 약국 단말기(iPad mini) 목업. 화면 맞춤 반응형이 기본이고, 설정에서 세로·가로 기기 미리보기를 고를 수 있어요 |
+| `pharmacy-terminal-mockup.html` | 약국 단말기 목업. 항상 기기 틀로 보이고, 위쪽 막대에서 세로·가로와 기기 크기(iPad 프리셋 또는 폭×높이 직접 입력)를 바꿔요. 창보다 크면 비율대로 줄어 잘리지 않아요 |
 | `pharmacy-terminal-workflow.html` | 단말기 와이어프레임·사용자 흐름·예외·개발 인계 문서 |
 
 - 색 기준: `design/tokens/tokens.json`의 `patientApp`과 Flutter `YakriPalette`가 목업 값과 같아요.
