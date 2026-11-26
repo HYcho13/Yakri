@@ -12,6 +12,7 @@ import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
 import 'package:yakri_patient/ui/features/search/view_models/pharmacy_directory_view_model.dart';
 import 'package:yakri_patient/ui/features/search/widgets/pharmacy_response_map.dart';
 import 'package:flutter/material.dart';
+import 'package:yakri_patient/data/repositories/preview_repositories.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_app_bar.dart';
 import 'package:yakri_patient/data/repositories/agreement_repository.dart';
 import 'package:yakri_patient/data/repositories/auth_repository.dart';
@@ -915,6 +916,8 @@ class _RadiusSelectionState extends State<_RadiusSelection> {
                               Text(
                                 directory == null
                                     ? (browseOnly ? '서버 연결 후 다시 확인해 주세요' : 'YakRi에서 문의를 받을 수 있는 약국')
+                                    : directory.repository is PreviewPharmacyDirectoryRepository
+                                    ? '예시 위치 · 둘러보기용 가상 약국'
                                     : '공공데이터 위치 · 방문 전 전화 확인',
                                 style: TextStyle(color: context.palette.onBandMuted),
                               ),
@@ -1036,7 +1039,9 @@ class _RadiusSelectionState extends State<_RadiusSelection> {
                   ],
                   const SizedBox(height: 8),
                   Text(
-                    '위치 출처: 건강보험심사평가원 약국 기본 현황. 자료 갱신 지연·누락이 있을 수 있으며 영업 중 또는 YakRi 참여를 뜻하지 않아요.',
+                    directory.repository is PreviewPharmacyDirectoryRepository
+                        ? '둘러보기용 예시 약국이에요. 고른 위치 주변에 가상으로 놓은 약국이라 실제 약국·주소와 관계없어요. 로그인하면 실제 약국 위치를 보여줘요.'
+                        : '위치 출처: 건강보험심사평가원 약국 기본 현황. 자료 갱신 지연·누락이 있을 수 있으며 영업 중 또는 YakRi 참여를 뜻하지 않아요.',
                     style: TextStyle(color: context.palette.textSecondary),
                   ),
                 ],
