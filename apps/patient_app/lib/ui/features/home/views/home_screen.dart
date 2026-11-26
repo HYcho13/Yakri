@@ -60,6 +60,7 @@ class HomeScreen extends StatefulWidget {
     this.symptomSearchRepository,
     this.previewMode = false,
     this.onExitPreview,
+    this.pharmacyDirectoryRepository,
   });
 
   final AuthRepository authRepository;
@@ -76,6 +77,9 @@ class HomeScreen extends StatefulWidget {
   /// 로그인 없이 "건너뛰기"로 들어온 둘러보기 모드.
   final bool previewMode;
   final VoidCallback? onExitPreview;
+
+  /// 둘러보기 모드에서 약국찾기에 보여줄 예시 약국 목록.
+  final PharmacyDirectoryRepository? pharmacyDirectoryRepository;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -254,6 +258,7 @@ class _HomeScreenState extends State<HomeScreen> {
         agreementRepository: widget.agreementRepository,
         inquiryRepository: widget.inquiryRepository,
         locationRepository: widget.locationRepository,
+        directoryRepository: widget.pharmacyDirectoryRepository,
       ),
     ),
   );

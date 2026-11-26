@@ -42,6 +42,7 @@ class InquirySetupScreen extends StatefulWidget {
     this.inquiryRepository,
     this.locationRepository,
     this.medicineItems,
+    this.directoryRepository,
   }) : browseOnly = false;
 
   const InquirySetupScreen.browse({
@@ -50,6 +51,7 @@ class InquirySetupScreen extends StatefulWidget {
     required this.agreementRepository,
     this.inquiryRepository,
     this.locationRepository,
+    this.directoryRepository,
     super.key,
   }) : browseOnly = true,
        medicineName = '',
@@ -66,6 +68,9 @@ class InquirySetupScreen extends StatefulWidget {
   final InquiryRepository? inquiryRepository;
   final LocationRepository? locationRepository;
   final List<InquiryMedicineItem>? medicineItems;
+
+  /// 문의 저장소가 약국 목록을 주지 못할 때 쓰는 목록(둘러보기 모드의 예시 약국).
+  final PharmacyDirectoryRepository? directoryRepository;
 
   @override
   State<InquirySetupScreen> createState() => _InquirySetupScreenState();
@@ -105,9 +110,11 @@ class _InquirySetupScreenState extends State<InquirySetupScreen> {
     }
     _participantCounts = Map.of(widget.participantCounts);
     final repository = widget.inquiryRepository;
-    if (repository is PharmacyDirectoryRepository) {
-      _directory = PharmacyDirectoryViewModel(repository as PharmacyDirectoryRepository)
-        ..addListener(_refreshDirectory);
+    final directory = repository is PharmacyDirectoryRepository
+        ? repository as PharmacyDirectoryRepository
+        : widget.directoryRepository;
+    if (directory != null) {
+      _directory = PharmacyDirectoryViewModel(directory)..addListener(_refreshDirectory);
     }
   }
 
