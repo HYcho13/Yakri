@@ -28,6 +28,12 @@ import 'package:yakri_patient/ui/features/auth/views/auth_screen.dart';
 import 'package:yakri_patient/ui/features/home/views/home_screen.dart';
 import 'package:yakri_patient/ui/features/onboarding/views/onboarding_screen.dart';
 import 'package:yakri_patient/ui/features/splash/views/splash_screen.dart';
+import 'package:yakri_patient/data/repositories/preview_repositories.dart';
+import 'package:yakri_patient/data/repositories/saved_pharmacy_repository.dart';
+import 'package:yakri_patient/ui/core/widgets/saved_pharmacy_scope.dart';
+import 'package:yakri_patient/ui/features/shop/shop_controller.dart';
+import 'package:yakri_patient/data/repositories/app_preferences_repository.dart';
+import 'package:yakri_patient/ui/core/preferences/app_preferences_controller.dart';
 
 class YakriApp extends StatelessWidget {
   const YakriApp({
@@ -45,6 +51,7 @@ class YakriApp extends StatelessWidget {
     this.showOnboarding,
     this.symptomSearchRepository,
     this.languageController,
+    this.preferencesController,
   });
 
   final AuthRepository authRepository;
@@ -62,41 +69,56 @@ class YakriApp extends StatelessWidget {
 
   final AppLanguageController? languageController;
 
+  /// 화면·알림 설정. 없으면 메모리에만 두는 기본값을 쓴다(테스트·미리보기).
+  final AppPreferencesController? preferencesController;
+
   @override
-  Widget build(BuildContext context) => _LanguageRoot(
-    controller: languageController,
-    builder: (controller) {
-      // 상태바 아이콘은 실제로 그려질 배경 밝기를 따라야 읽힌다.
-      final isDark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
-      return AnnotatedRegion(
-        value: isDark ? YakriTheme.darkSystemOverlay : YakriTheme.lightSystemOverlay,
-        child: MaterialApp(
-          debugShowCheckedModeBanner: false,
-          onGenerateTitle: (context) => AppLocalizations.of(context)!.appName,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          locale: controller.locale,
-          localeResolutionCallback: (device, supported) => AppLanguageController.resolve(device),
-          theme: YakriTheme.light,
-          darkTheme: YakriTheme.dark,
-          themeMode: ThemeMode.system,
-          home: _LaunchGate(
-            authRepository: authRepository,
-            agreementRepository: agreementRepository,
-            medicineCatalogRepository: medicineCatalogRepository,
-            onboardingRepository: onboardingRepository,
-            inquiryRepository: inquiryRepository,
-            locationRepository: locationRepository,
-            prescriptionOcrRepository: prescriptionOcrRepository,
-            savedMedicineRepository: savedMedicineRepository,
-            serviceScopeRepository: serviceScopeRepository,
-            showSplash: showSplash,
-            showOnboarding: showOnboarding,
-            symptomSearchRepository: symptomSearchRepository,
+  Widget build(BuildContext context) => _PreferencesRoot(
+    controller: preferencesController,
+    builder: (preferences) => _LanguageRoot(
+      controller: languageController,
+      builder: (controller) {
+        // 상태바 아이콘은 실제로 그려질 배경 밝기를 따라야 읽힌다.
+        final isDark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+        return AnnotatedRegion(
+          value: isDark ? YakriTheme.darkSystemOverlay : YakriTheme.lightSystemOverlay,
+          child: ShopRoot(
+            builder: (messengerKey) => MaterialApp(
+              scaffoldMessengerKey: messengerKey,
+              builder: (context, child) => AppPreferencesScope.applyTo(
+                context,
+                preferences.preferences,
+                child ?? const SizedBox.shrink(),
+              ),
+              debugShowCheckedModeBanner: false,
+              onGenerateTitle: (context) => AppLocalizations.of(context)!.appName,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              locale: controller.locale,
+              localeResolutionCallback: (device, supported) =>
+                  AppLanguageController.resolve(device),
+              theme: YakriTheme.light,
+              darkTheme: YakriTheme.dark,
+              themeMode: preferences.preferences.themeMode,
+              home: _LaunchGate(
+                authRepository: authRepository,
+                agreementRepository: agreementRepository,
+                medicineCatalogRepository: medicineCatalogRepository,
+                onboardingRepository: onboardingRepository,
+                inquiryRepository: inquiryRepository,
+                locationRepository: locationRepository,
+                prescriptionOcrRepository: prescriptionOcrRepository,
+                savedMedicineRepository: savedMedicineRepository,
+                serviceScopeRepository: serviceScopeRepository,
+                showSplash: showSplash,
+                showOnboarding: showOnboarding,
+                symptomSearchRepository: symptomSearchRepository,
+              ),
+            ),
           ),
-        ),
-      );
-    },
+        );
+      },
+    ),
   );
 }
 
@@ -138,6 +160,37 @@ class _LaunchGateState extends State<_LaunchGate> {
   bool _enteredFromAuth = false;
   StreamSubscription<AuthUser?>? _authSubscription;
 
+  /// "건너뛰기"로 들어온 둘러보기 모드. 서버 없이 예시 데이터로 화면을 보여준다.
+  PreviewAuthRepository? _preview;
+  StreamSubscription<AuthUser?>? _previewSubscription;
+  final _previewSavedPharmacy = MemorySavedPharmacyRepository(
+    const SavedPharmacy(id: 'shop-1', name: '은행동온누리약국'),
+  );
+
+  void _enterPreview() {
+    final preview = PreviewAuthRepository();
+    _previewSubscription = preview.authStateChanges.listen((user) {
+      if (user == null) _exitPreview();
+    });
+    setState(() {
+      _preview = preview;
+      _enteredFromAuth = true;
+    });
+  }
+
+  void _exitPreview() {
+    if (!mounted || _preview == null) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    _previewSubscription?.cancel();
+    _previewSubscription = null;
+    final preview = _preview!;
+    setState(() {
+      _preview = null;
+      _enteredFromAuth = false;
+    });
+    preview.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -163,6 +216,8 @@ class _LaunchGateState extends State<_LaunchGate> {
   @override
   void dispose() {
     _authSubscription?.cancel();
+    _previewSubscription?.cancel();
+    _preview?.dispose();
     super.dispose();
   }
 
@@ -206,7 +261,8 @@ class _LaunchGateState extends State<_LaunchGate> {
   Widget build(BuildContext context) {
     if (_stage == _LaunchStage.ready) {
       final reduceMotion = MediaQuery.disableAnimationsOf(context);
-      final isAuthenticated = widget.authRepository.currentUser != null;
+      final preview = _preview;
+      final isAuthenticated = widget.authRepository.currentUser != null || preview != null;
       return AnimatedSwitcher(
         key: const Key('auth-home-transition'),
         duration: reduceMotion || !isAuthenticated ? Duration.zero : YakriMotion.routeTotal,
@@ -230,6 +286,24 @@ class _LaunchGateState extends State<_LaunchGate> {
                     setState(() => _enteredFromAuth = true);
                   }
                 },
+                onSkip: _enterPreview,
+              )
+            : preview != null
+            ? SavedPharmacyScope(
+                key: const ValueKey('launch-preview'),
+                repository: _previewSavedPharmacy,
+                child: HomeScreen(
+                  authRepository: preview,
+                  agreementRepository: const PreviewAgreementRepository(),
+                  medicineCatalogRepository: const PreviewMedicineCatalogRepository(),
+                  locationRepository: widget.locationRepository,
+                  prescriptionOcrRepository: widget.prescriptionOcrRepository,
+                  savedMedicineRepository: const SharedPreferencesSavedMedicineRepository(),
+                  serviceScopeRepository: widget.serviceScopeRepository,
+                  previewMode: true,
+                  onExitPreview: () => preview.signOut(),
+                  entryTransitionDuration: reduceMotion ? Duration.zero : YakriMotion.routeTotal,
+                ),
               )
             : _withStaffAccount(
                 HomeScreen(
@@ -314,6 +388,43 @@ class _LanguageRootState extends State<_LanguageRoot> {
 
   @override
   Widget build(BuildContext context) => AppLanguageScope(
+    controller: _controller,
+    child: ListenableBuilder(
+      listenable: _controller,
+      builder: (context, _) => widget.builder(_controller),
+    ),
+  );
+}
+
+class _PreferencesRoot extends StatefulWidget {
+  const _PreferencesRoot({required this.controller, required this.builder});
+  final AppPreferencesController? controller;
+  final Widget Function(AppPreferencesController) builder;
+  @override
+  State<_PreferencesRoot> createState() => _PreferencesRootState();
+}
+
+class _PreferencesRootState extends State<_PreferencesRoot> {
+  late AppPreferencesController _controller =
+      widget.controller ?? AppPreferencesController(MemoryAppPreferencesRepository());
+
+  @override
+  void didUpdateWidget(covariant _PreferencesRoot oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      if (oldWidget.controller == null) _controller.dispose();
+      _controller = widget.controller ?? AppPreferencesController(MemoryAppPreferencesRepository());
+    }
+  }
+
+  @override
+  void dispose() {
+    if (widget.controller == null) _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AppPreferencesScope(
     controller: _controller,
     child: ListenableBuilder(
       listenable: _controller,

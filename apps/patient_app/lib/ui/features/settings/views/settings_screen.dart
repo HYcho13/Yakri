@@ -24,6 +24,10 @@ import 'package:yakri_patient/ui/features/settings/views/account_screen.dart';
 import 'package:yakri_patient/ui/features/settings/views/agreement_history_screen.dart';
 import 'package:yakri_patient/ui/core/views/legal_document_screen.dart';
 import 'package:yakri_patient/ui/features/settings/widgets/settings_group.dart';
+import 'package:yakri_patient/domain/models/app_preferences.dart';
+import 'package:yakri_patient/ui/core/preferences/app_preferences_controller.dart';
+import 'package:yakri_patient/ui/features/settings/views/display_settings_screen.dart';
+import 'package:yakri_patient/ui/features/settings/views/notification_settings_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
@@ -242,6 +246,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             builder: (_) =>
                                 AppLanguageScreen(controller: AppLanguageScope.maybeOf(context)!),
                           ),
+                        ),
+                ),
+                SettingsActionRow(
+                  key: const Key('settings-display'),
+                  icon: LucideIcons.sunMoon,
+                  title: '화면',
+                  subtitle: _displaySummary(AppPreferencesScope.maybeOf(context)?.preferences),
+                  onTap: AppPreferencesScope.maybeOf(context) == null
+                      ? null
+                      : () => Navigator.of(context).push(
+                          YakriRoute<void>(builder: (_) => const DisplaySettingsScreen()),
+                        ),
+                ),
+                SettingsActionRow(
+                  key: const Key('settings-notifications'),
+                  icon: LucideIcons.bell,
+                  title: '알림',
+                  subtitle:
+                      '${AppPreferencesScope.maybeOf(context)?.preferences.enabledKinds ?? 3}개 종류 켜짐 · 인앱·푸시',
+                  onTap: AppPreferencesScope.maybeOf(context) == null
+                      ? null
+                      : () => Navigator.of(context).push(
+                          YakriRoute<void>(builder: (_) => const NotificationSettingsScreen()),
                         ),
                 ),
                 SettingsActionRow(
@@ -583,4 +610,14 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
       ),
     ],
   );
+}
+
+String _displaySummary(AppPreferences? preferences) {
+  final prefs = preferences ?? const AppPreferences();
+  final theme = switch (prefs.themeMode) {
+    ThemeMode.system => '시스템 설정',
+    ThemeMode.light => '라이트',
+    ThemeMode.dark => '다크',
+  };
+  return '$theme · 글자 ${prefs.textSize.label}';
 }

@@ -757,4 +757,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get activeInquiryWaiting => '응답을 기다리는 중';
+
+  @override
+  String get recordsTab => '내역';
 }

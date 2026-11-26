@@ -340,7 +340,7 @@ void main() {
     final clear = find.byKey(const Key('clear-saved-pharmacy'));
     await tester.scrollUntilVisible(clear, 180);
     await tester.pumpAndSettle();
-    expect(find.text('저장된 약국 · 선택 갱신'), findsOneWidget);
+    expect(find.text('단골 약국 · 선택 갱신'), findsOneWidget);
     await tester.tap(clear);
     await tester.pumpAndSettle();
     expect(saved.saved, isNull);

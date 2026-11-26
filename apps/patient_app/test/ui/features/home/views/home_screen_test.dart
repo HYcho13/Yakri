@@ -63,11 +63,11 @@ void main() {
       ),
     );
     expect(find.text('안녕하세요'), findsOneWidget);
-    final before = tester.getTopLeft(find.text('필요한 순간, 빠르게'));
+    final before = tester.getTopLeft(find.byKey(const Key('home-promo-banner')));
     auth.nickname.complete('아주 긴 닉네임을 설정한 사용자');
     await tester.pump();
     expect(find.text('아주 긴 닉네임을 설정한 사용자님, 안녕하세요'), findsOneWidget);
-    expect(tester.getTopLeft(find.text('필요한 순간, 빠르게')), before);
+    expect(tester.getTopLeft(find.byKey(const Key('home-promo-banner'))), before);
     expect(tester.takeException(), isNull);
   });
 
@@ -176,11 +176,15 @@ void main() {
     await tester.pump();
 
     await tester.pumpAndSettle();
+    // 약 문의하기 → 단골 약국 → 상황별 카테고리 → 약국과 내 기록 순서로 12px 간격을 둔다.
     final cards = find.byType(YakriSectionCard);
-    expect(cards, findsNWidgets(2));
-    final askBottom = tester.getBottomLeft(cards.first).dy;
-    final shortcutsTop = tester.getTopLeft(cards.last).dy;
-    expect(shortcutsTop - askBottom, closeTo(12, 1));
+    expect(cards, findsNWidgets(4));
+    for (var i = 1; i < 4; i++) {
+      final gap = tester.getTopLeft(cards.at(i)).dy - tester.getBottomLeft(cards.at(i - 1)).dy;
+      expect(gap, closeTo(12, 1));
+    }
+    expect(find.byKey(const Key('regular-pharmacy-empty')), findsOneWidget);
+    expect(find.text('상황별로 찾아보기'), findsOneWidget);
     expect(find.text('약국과 내 기록'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -207,7 +211,7 @@ void main() {
       await tester.pump();
       expect(tester.takeException(), isNull);
 
-      final scrollable = find.byType(Scrollable);
+      final scrollable = find.byType(Scrollable).first;
       for (final key in const [
         Key('prescription-search-button'),
         Key('direct-search-button'),

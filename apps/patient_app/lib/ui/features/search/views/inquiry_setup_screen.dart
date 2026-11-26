@@ -705,7 +705,7 @@ class _RadiusSelectionState extends State<_RadiusSelection> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('저장 약국을 해제하지 못했어요. 다시 시도해 주세요.')));
+            .showSnackBar(const SnackBar(content: Text('단골 약국을 해제하지 못했어요. 다시 시도해 주세요.')));
       }
     } finally {
       if (mounted) setState(() => _savingPharmacy = false);
@@ -1015,15 +1015,15 @@ class _RadiusSelectionState extends State<_RadiusSelection> {
                         onPressed: _savingPharmacy ? null : () => _savePharmacy(selected),
                         icon: const Icon(Icons.bookmark_outline),
                         label: Text(
-                          _savedPharmacy?.id == selected.id ? '저장된 약국 · 선택 갱신' : '선택 약국으로 저장',
+                          _savedPharmacy?.id == selected.id ? '단골 약국 · 선택 갱신' : '단골 약국으로 저장',
                         ),
                       ),
                     if (_savedPharmacy != null) ...[
-                      Text('저장 약국: ${_savedPharmacy!.name} · 계정별 이 기기에만 저장'),
+                      Text('단골 약국: ${_savedPharmacy!.name} · 계정별 이 기기에만 저장'),
                       TextButton(
                         key: const Key('clear-saved-pharmacy'),
                         onPressed: _savingPharmacy ? null : _clearSavedPharmacy,
-                        child: const Text('저장 약국 해제'),
+                        child: const Text('단골 약국 해제'),
                       ),
                     ],
                   ],

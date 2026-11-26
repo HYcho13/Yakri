@@ -793,4 +793,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get activeInquiryWaiting => 'Waiting for answers';
+
+  @override
+  String get recordsTab => 'Records';
 }
