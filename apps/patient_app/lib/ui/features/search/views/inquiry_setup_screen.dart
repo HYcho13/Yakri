@@ -1,3 +1,5 @@
+import 'package:yakri_patient/ui/core/localization/yakri_localization.dart';
+
 import 'dart:async';
 
 import 'package:yakri_patient/ui/features/search/widgets/inquiry_confirmation_sheet.dart';
@@ -175,19 +177,19 @@ class _InquirySetupScreenState extends State<InquirySetupScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('위치 설정', style: Theme.of(context).textTheme.titleLarge),
+            Text(context.l10n.setupLocationTitle, style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 12),
-            const Text('위치는 주변 약국 거리 계산에만 사용하고 약국에는 전달하지 않아요.'),
+            Text(context.l10n.setupLocationNotice),
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: () => Navigator.of(context).pop('current'),
               icon: const Icon(Icons.my_location),
-              label: const Text('현재 위치 사용'),
+              label: Text(context.l10n.setupUseCurrent),
             ),
             OutlinedButton.icon(
               onPressed: () => Navigator.of(context).pop('address'),
               icon: const Icon(Icons.search),
-              label: const Text('주소로 직접 설정'),
+              label: Text(context.l10n.setupUseAddress),
             ),
           ],
         ),
@@ -756,7 +758,10 @@ class _RadiusSelectionState extends State<_RadiusSelection> {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-              child: Text('약국 목록으로 선택', style: Theme.of(context).textTheme.titleLarge),
+              child: Text(
+                context.l10n.setupChooseList,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
             ),
             Expanded(
               child: ListView.separated(
@@ -809,9 +814,9 @@ class _RadiusSelectionState extends State<_RadiusSelection> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _Eyebrow(browseOnly ? '주변 약국' : '주변 약국 선택'),
+              _Eyebrow(browseOnly ? context.l10n.setupNearby : context.l10n.setupSelectNearby),
               const SizedBox(height: 10),
-              const _HeroTitle('주변 약국을\n확인해 보세요'),
+              _HeroTitle(context.l10n.setupNearbyTitle),
               if (widget.medicineItems.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Text(
@@ -833,7 +838,9 @@ class _RadiusSelectionState extends State<_RadiusSelection> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          widget.locating ? '현재 위치를 확인하고 있어요' : '주변 약국을 찾을 위치를 설정해 주세요',
+                          widget.locating
+                              ? context.l10n.setupLocating
+                              : context.l10n.setupSetLocation,
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         if (widget.locationError != null) ...[
@@ -851,13 +858,13 @@ class _RadiusSelectionState extends State<_RadiusSelection> {
                               ? null
                               : widget.onUseCurrentLocation,
                           icon: const Icon(Icons.my_location),
-                          label: const Text('현재 위치 사용'),
+                          label: Text(context.l10n.setupUseCurrent),
                         ),
                         OutlinedButton.icon(
                           key: const Key('use-inquiry-address-button'),
                           onPressed: widget.locating || isSubmitting ? null : widget.onUseAddress,
                           icon: const Icon(Icons.search),
-                          label: const Text('주소로 직접 설정'),
+                          label: Text(context.l10n.setupUseAddress),
                         ),
                       ],
                     ),
@@ -965,7 +972,7 @@ class _RadiusSelectionState extends State<_RadiusSelection> {
                       widget.locating || isSubmitting ? null : onChangeLocation,
                     ),
                     icon: const Icon(LucideIcons.mapPin),
-                    label: const Text('위치 다시 설정'),
+                    label: Text(context.l10n.setupChangeLocation),
                   ),
                 ),
               ],
@@ -979,7 +986,7 @@ class _RadiusSelectionState extends State<_RadiusSelection> {
                   Text(directory.errorMessage!),
                   TextButton(
                     onPressed: YakriButtonHaptics.tap(onReloadDirectory),
-                    child: const Text('약국 위치 다시 확인'),
+                    child: Text(context.l10n.setupRetryPharmacies),
                   ),
                 ] else if (!directory.isLoading) ...[
                   Text(
@@ -1004,7 +1011,7 @@ class _RadiusSelectionState extends State<_RadiusSelection> {
                         ? null
                         : _chooseFromList,
                     icon: const Icon(Icons.list_alt),
-                    label: const Text('약국 목록으로 선택'),
+                    label: Text(context.l10n.setupChooseList),
                   ),
                   if (_savedRepository != null) ...[
                     const SizedBox(height: 12),

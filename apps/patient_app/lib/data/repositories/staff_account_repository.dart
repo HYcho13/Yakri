@@ -47,10 +47,16 @@ class StaffPharmacy {
 }
 
 class StaffInquiry {
-  const StaffInquiry({required this.record, required this.medicineNames, this.responseOrigin});
+  const StaffInquiry({
+    required this.record,
+    required this.medicineNames,
+    this.medicineCodes = const [],
+    this.responseOrigin,
+  });
   final String? responseOrigin;
   final DemoInquiry record;
   final List<String> medicineNames;
+  final List<String?> medicineCodes;
 }
 
 abstract interface class StaffAccountRepository {
@@ -331,6 +337,10 @@ class SupabaseStaffAccountRepository
         StaffInquiry(
           record: DemoInquiry.fromMap(Map<String, dynamic>.from(row as Map)),
           responseOrigin: row['response_origin'] as String?,
+          medicineCodes: [
+            for (final item in row['medicine_items'] as List)
+              if (item['productCode'] case final String code) code else null,
+          ],
           medicineNames: [
             for (final item in row['medicine_items'] as List) item['displayName'] as String,
           ],

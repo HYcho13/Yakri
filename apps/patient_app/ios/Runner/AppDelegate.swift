@@ -1,6 +1,7 @@
 import BackgroundTasks
 import Flutter
 import UIKit
+import WebKit
 import firebase_messaging
 
 @main
@@ -16,6 +17,12 @@ import firebase_messaging
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "YakriCounterPreview") {
+      registrar.register(
+        CounterPreviewFactory(messenger: registrar.messenger()),
+        withId: "yakri/counter-preview"
+      )
+    }
     if let registrar = engineBridge.pluginRegistry.registrar(
       forPlugin: "PrescriptionTextRecognizer"
     ) {
@@ -90,5 +97,102 @@ enum StaffBackgroundRefresh {
         finish(result == .newData)
       }
     } else { finish(false) }
+  }
+}
+
+private final class CounterPreviewFactory: NSObject, FlutterPlatformViewFactory {
+  let messenger: FlutterBinaryMessenger
+
+  init(messenger: FlutterBinaryMessenger) { self.messenger = messenger }
+
+  func createArgsCodec() -> FlutterMessageCodec & NSObjectProtocol {
+    FlutterStandardMessageCodec.sharedInstance()
+  }
+
+  func create(withFrame frame: CGRect, viewIdentifier id: Int64, arguments args: Any?)
+    -> FlutterPlatformView {
+    CounterPreviewView(frame: frame, id: id, html: args as? String ?? "", messenger: messenger)
+  }
+}
+
+private final class CounterPreviewView: NSObject, FlutterPlatformView,
+  WKNavigationDelegate {
+  private let webView: WKWebView
+  private var initialLoad = true
+  private let handler: CounterPreviewMessageHandler
+
+  init(frame: CGRect, id: Int64, html: String, messenger: FlutterBinaryMessenger) {
+    let config = WKWebViewConfiguration()
+    config.websiteDataStore = .nonPersistent()
+    webView = WKWebView(frame: frame, configuration: config)
+    let channel = FlutterMethodChannel(name: "yakri/counter-preview/\(id)", binaryMessenger: messenger)
+    handler = CounterPreviewMessageHandler(channel: channel)
+    super.init()
+    handler.webView = webView
+    config.userContentController.add(handler, name: "yakriCounter")
+    webView.navigationDelegate = self
+    webView.scrollView.contentInsetAdjustmentBehavior = .never
+    webView.scrollView.bounces = false
+    webView.loadHTMLString(html, baseURL: nil)
+  }
+
+  func view() -> UIView { webView }
+
+  func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+    handler.mark("failed")
+  }
+
+  func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!,
+    withError error: Error) {
+    handler.mark("failed")
+  }
+
+  func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+    decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+    let allowed = initialLoad && action.request.url?.absoluteString == "about:blank"
+    if allowed { initialLoad = false }
+    decisionHandler(allowed ? .allow : .cancel)
+  }
+}
+
+private final class CounterPreviewMessageHandler: NSObject, WKScriptMessageHandler {
+  private let channel: FlutterMethodChannel
+  private var state = "loading"
+  weak var webView: WKWebView?
+
+  init(channel: FlutterMethodChannel) {
+    self.channel = channel
+    super.init()
+    channel.setMethodCallHandler { [weak self] call, result in
+      if call.method == "startupState" { result(self?.state) }
+      else { result(FlutterMethodNotImplemented) }
+    }
+  }
+
+  deinit { channel.setMethodCallHandler(nil) }
+
+  func mark(_ nextState: String) {
+    state = nextState
+    channel.invokeMethod("startupChanged", arguments: nextState)
+  }
+
+  func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+    guard message.frameInfo.isMainFrame else { return }
+    if let request = message.body as? [String: Any], let id = request["requestId"] as? Int {
+      channel.invokeMethod("liveRequest", arguments: request) { [weak self] result in
+        let payload = result as? [String: Any] ?? ["error": "업무 세션을 확인해 주세요."]
+        self?.webView?.callAsyncJavaScript(
+          "window.yakriLiveResult(id, payload)",
+          arguments: ["id": id, "payload": payload], in: nil, in: .page, completionHandler: nil
+        )
+      }
+      return
+    }
+    guard let action = message.body as? String else { return }
+    switch action {
+    case "openPayment", "openWorkspace": channel.invokeMethod(action, arguments: nil)
+    case "terminalReady": mark("ready")
+    default: break
+    }
   }
 }

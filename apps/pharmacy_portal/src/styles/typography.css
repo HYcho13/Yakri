@@ -16,7 +16,7 @@ strong, b { font-weight: var(--weight-title); }
 .mockEyebrow, .introProcessNumber { font-weight: var(--weight-control); }
 .trustRow, .safeBadge, .prototypeBadge, .reviewStatus { font-weight: var(--weight-supporting); }
 .introTitle, .patientEntryCopy h1 { font-weight: var(--weight-hero); }
-.medicinePhotoCard figcaption, .introPrinciples dt { font-weight: var(--weight-control); }
+.introPrinciples dt { font-weight: var(--weight-control); }
 /* Sans-serif metrics need more space than the previous serif hero settings. */
 .webIntro h1, .portalTop h1, .portalHeroState h1,
 .introHero h1, .patientEntryCopy h1 {

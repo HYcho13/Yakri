@@ -736,4 +736,52 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get staffLiveTurnOn => '잠금 화면 현황 켜기';
+
+  @override
+  String get setupLocationTitle => '위치 설정';
+
+  @override
+  String get setupLocationNotice => '위치는 주변 약국 거리 계산에만 사용하고 약국에는 전달하지 않아요.';
+
+  @override
+  String get setupUseCurrent => '현재 위치 사용';
+
+  @override
+  String get setupUseAddress => '주소로 직접 설정';
+
+  @override
+  String get setupChooseList => '약국 목록으로 선택';
+
+  @override
+  String get setupChangeLocation => '위치 다시 설정';
+
+  @override
+  String get setupNearbyTitle => '주변 약국을\n확인해 보세요';
+
+  @override
+  String get setupNearby => '주변 약국';
+
+  @override
+  String get setupSelectNearby => '주변 약국 선택';
+
+  @override
+  String get setupMapNotice => '위치는 거리 계산에만 사용하며 약국·문의에 저장하지 않아요.';
+
+  @override
+  String get setupLocating => '현재 위치를 확인하고 있어요';
+
+  @override
+  String get setupSetLocation => '주변 약국을 찾을 위치를 설정해 주세요';
+
+  @override
+  String get setupRetryPharmacies => '약국 위치 다시 확인';
+
+  @override
+  String get homeNearbyTab => '약국 찾기';
+
+  @override
+  String get officialMedicineInformationLink => '식약처에서 의약품 정보 확인';
+
+  @override
+  String get officialMedicineInformationLinkFailure => '식약처 페이지를 열지 못했어요. 다시 시도해 주세요.';
 }

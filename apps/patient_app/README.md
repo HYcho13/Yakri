@@ -78,7 +78,7 @@ iOS OCR은 Apple Vision, Android OCR은 ML Kit 한국어 모델을 사용하는 
 
 지도는 `KAKAO_NATIVE_APP_KEY`가 주입되고 SDK 초기화에 성공하면 Kakao Maps를 사용하며, 키 미설정·SDK 오류 시 OSM 대체 표시를 유지합니다. Native 키와 서버의 Kakao Local REST 키는 별개입니다. 플랫폼 등록·기기 표시 QA는 [아키텍처](../../docs/ARCHITECTURE.md)를 확인합니다. `sync_web_auth_config.dart`는 `.env.auth.json` 전체를 공개 인증 값 두 개로 덮어씁니다. 기존 Native 지도 설정이 있으면 로컬에서 보존한 뒤 복원하고 빌드합니다. 키 값은 문서·채팅·로그에 기록하지 않습니다.
 
-홈 화면 앱 이름은 한국어 `약리`, 기본·다른 언어 `YakRi`입니다. 라이트·다크 아이콘은 같은 캡슐 painter에서 생성하며 외관은 OS/런처 설정을 따릅니다. 포장 사진 UI는 구현됐지만 승인 사진 manifest는 현재 0품목입니다.
+홈 화면 앱 이름은 한국어 `약리`, 기본·다른 언어 `YakRi`입니다. 라이트·다크 아이콘은 같은 캡슐 painter에서 생성하며 외관은 OS/런처 설정을 따릅니다. 공식 품목 정보는 [약품 사진과 공식 품목 정보 정책](../../docs/LEGAL_COMPLIANCE.md#54-약품-사진과-공식-품목-정보)에 따라 제공합니다.
 
 ### 졸업 프로젝트 문의 연결
 

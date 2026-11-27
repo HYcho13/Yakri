@@ -8,6 +8,7 @@ import 'package:yakri_patient/ui/features/search/widgets/inquiry_confirmation_sh
 import 'package:yakri_patient/ui/features/search/views/demo_inquiry_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yakri_patient/l10n/app_localizations.dart';
 import 'package:yakri_patient/data/repositories/mock_pharmacy_repository.dart';
 import 'package:yakri_patient/data/repositories/inquiry_repository.dart';
 import 'package:yakri_patient/data/repositories/location_repository.dart';
@@ -32,11 +33,15 @@ Future<void> _mountReview(
   _DemoDirectoryRepository repository, {
   List<InquiryMedicineItem>? medicines,
   double scale = 1,
+  Locale? locale,
 }) async {
   final auth = FakeAuthRepository(signedIn: true);
   addTearDown(auth.dispose);
   await tester.pumpWidget(
     MaterialApp(
+      locale: locale,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       theme: YakriTheme.light,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
@@ -83,6 +88,19 @@ Future<void> _mountReview(
 }
 
 void main() {
+  testWidgets('English location controls open the location settings sheet', (tester) async {
+    final repository = _DemoDirectoryRepository();
+    await _mountReview(tester, repository, locale: const Locale('en'));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    final change = find.text('Change location');
+    await tester.ensureVisible(change);
+    await tester.tap(change);
+    await tester.pumpAndSettle();
+    expect(find.text('Location settings'), findsOneWidget);
+    expect(find.text('Use current location'), findsOneWidget);
+    expect(find.text('Set an address'), findsOneWidget);
+  });
   testWidgets('back closes final review without sending and retains selection', (tester) async {
     final repository = _DemoDirectoryRepository();
     await _mountReview(tester, repository);

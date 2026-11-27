@@ -250,5 +250,21 @@
   "staffLiveChecking": "기기 지원 확인 중",
   "staffLiveTurnOff": "잠금 화면 현황 끄기",
   "staffLiveUnavailable": "실시간 현황을 사용할 수 없음",
-  "staffLiveTurnOn": "잠금 화면 현황 켜기"
+  "staffLiveTurnOn": "잠금 화면 현황 켜기",
+  "setupLocationTitle": "위치 설정",
+  "setupLocationNotice": "위치는 주변 약국 거리 계산에만 사용하고 약국에는 전달하지 않아요.",
+  "setupUseCurrent": "현재 위치 사용",
+  "setupUseAddress": "주소로 직접 설정",
+  "setupChooseList": "약국 목록으로 선택",
+  "setupChangeLocation": "위치 다시 설정",
+  "setupNearbyTitle": "주변 약국을\n확인해 보세요",
+  "setupNearby": "주변 약국",
+  "setupSelectNearby": "주변 약국 선택",
+  "setupMapNotice": "위치는 거리 계산에만 사용하며 약국·문의에 저장하지 않아요.",
+  "setupLocating": "현재 위치를 확인하고 있어요",
+  "setupSetLocation": "주변 약국을 찾을 위치를 설정해 주세요",
+  "setupRetryPharmacies": "약국 위치 다시 확인",
+  "homeNearbyTab": "약국 찾기",
+  "officialMedicineInformationLink": "식약처에서 의약품 정보 확인",
+  "officialMedicineInformationLinkFailure": "식약처 페이지를 열지 못했어요. 다시 시도해 주세요."
 }

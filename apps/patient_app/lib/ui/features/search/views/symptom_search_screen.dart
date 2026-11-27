@@ -1,9 +1,7 @@
 import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
 import 'package:yakri_patient/ui/core/widgets/medicine_information_section.dart';
 import 'package:yakri_patient/ui/core/widgets/mfds_source_mark.dart';
-import 'package:yakri_patient/data/repositories/medicine_photo_repository.dart';
-import 'package:yakri_patient/domain/models/medicine_photo.dart';
-import 'package:yakri_patient/ui/core/widgets/medicine_photo_reference.dart';
+import 'package:yakri_patient/ui/core/widgets/official_medicine_information_link.dart';
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/ui/features/search/widgets/symptom_selector.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -211,7 +209,7 @@ class _MedicineInformationScreen extends StatelessWidget {
             const SizedBox(height: 8),
             Text(item.manufacturer, style: Theme.of(context).textTheme.bodyMedium),
             const SizedBox(height: 16),
-            _MedicinePhoto(item: item, height: 180),
+            const OfficialMedicineInformationLink(),
             const SizedBox(height: 8),
             const Text('낱알사진은 식별 참고용입니다. 사진만으로 약을 판단하지 마세요.'),
             const SizedBox(height: 16),
@@ -282,7 +280,6 @@ class _MedicineCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            _MedicinePhoto(item: item, height: 100),
             const SizedBox(height: 16),
             Text(
               '공식 효능',
@@ -306,30 +303,6 @@ class _MedicineCard extends StatelessWidget {
         ),
       ),
     ),
-  );
-}
-
-class _MedicinePhoto extends StatelessWidget {
-  const _MedicinePhoto({required this.item, required this.height});
-  final SymptomMedicine item;
-  final double height;
-  @override
-  Widget build(BuildContext context) => FutureBuilder<MedicinePhotoIndex>(
-    future: const AssetMedicinePhotoRepository().load(),
-    builder: (context, snapshot) {
-      final photo = snapshot.data?.byItemSeq(item.itemSeq);
-      return Column(
-        children: [
-          MedicinePhotoImage(
-            url: photo?.imageUrl ?? item.imageUrl,
-            label: item.name,
-            height: height,
-          ),
-          for (final package in photo?.packagePhotos ?? const <MedicinePackagePhoto>[])
-            MedicinePackagePhotoCard(photo: package),
-        ],
-      );
-    },
   );
 }
 

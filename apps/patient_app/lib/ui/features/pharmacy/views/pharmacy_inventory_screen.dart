@@ -271,7 +271,13 @@ class _PharmacyInventoryScreenState extends State<PharmacyInventoryScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(r.name, style: Theme.of(context).textTheme.titleMedium),
+                          Text(
+                            r.name.replaceFirstMapped(
+                              RegExp(r'_\(([^()]*)\)$'),
+                              (match) => '\n(${match[1]})',
+                            ),
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
                           const SizedBox(height: 8),
                           Text(
                             '${r.quantity} ${r.unit}',

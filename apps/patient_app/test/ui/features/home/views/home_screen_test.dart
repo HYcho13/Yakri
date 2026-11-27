@@ -69,7 +69,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('home nearby shortcut opens safely with large text', (tester) async {
+  testWidgets('home nearby navigation tab opens safely with large text', (tester) async {
     await tester.binding.setSurfaceSize(const Size(320, 568));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
@@ -89,8 +89,7 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const Key('nearby-pharmacies-button')));
-    await tester.tap(find.byKey(const Key('nearby-pharmacies-button')));
+    await tester.tap(find.byKey(const Key('home-nearby-tab')));
     await tester.pumpAndSettle();
     expect(find.text('주변 약국 찾기'), findsOneWidget);
     expect(find.text('위치 사용 안내'), findsNothing);

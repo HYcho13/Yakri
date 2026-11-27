@@ -1,0 +1,714 @@
+<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:;"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+</style></head><body>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>약리 약국 단말기</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: iPad mini 가로(1133×744pt) 기기 한 장. 왼쪽 업무 레일 + 오른쪽 업무 영역. 환자 앱과 같은 회색 그룹 면·파란 단일 강조 */
+:root{
+  --bg:#FFFFFF; --group:#F2F4F6; --fill:#F4F5F7; --fill2:#EBEDF0; --rail:#F7F8FA;
+  --ink:#191F28; --ink2:#4E5968; --ink3:#6B7684; --line:#E5E8EB;
+  --blue:#1F6FE5; --blue-soft:#E8F3FF; --on-blue:#FFFFFF;
+  --green:#0A7F43; --green-soft:#E5F8EE; --red:#D92D3A; --red-soft:#FFEEEF; --orange:#B95E00; --orange-soft:#FFF3E5; --indigo:#4545B8; --indigo-soft:#EEEEFC; --teal:#0B7A73; --teal-soft:#E2F6F5;
+  --frame:#D5DAE0; --bezel:#1B1D21; --shadow:0 10px 28px -14px rgba(25,31,40,.28);
+  --f:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#17171C; --group:#101013; --fill:#22232A; --fill2:#2C2D35; --rail:#131317;
+  --ink:#F2F4F6; --ink2:#B0B8C1; --ink3:#8B95A1; --line:#2E3038;
+  --blue:#4C93FF; --blue-soft:#1C2A40; --on-blue:#0B1630;
+  --green:#2FCB76; --green-soft:#16301F; --red:#FF6B76; --red-soft:#3A1C20; --orange:#FF9F43; --orange-soft:#3A2915; --indigo:#9E9EF7; --indigo-soft:#25254A; --teal:#3FD0C7; --teal-soft:#143331;
+  --frame:#050507; --bezel:#000; --shadow:0 10px 28px -14px rgba(0,0,0,.7); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#17171C; --group:#101013; --fill:#22232A; --fill2:#2C2D35; --rail:#131317;
+  --ink:#F2F4F6; --ink2:#B0B8C1; --ink3:#8B95A1; --line:#2E3038;
+  --blue:#4C93FF; --blue-soft:#1C2A40; --on-blue:#0B1630;
+  --green:#2FCB76; --green-soft:#16301F; --red:#FF6B76; --red-soft:#3A1C20; --orange:#FF9F43; --orange-soft:#3A2915; --indigo:#9E9EF7; --indigo-soft:#25254A; --teal:#3FD0C7; --teal-soft:#143331;
+  --frame:#050507; --bezel:#000; --shadow:0 10px 28px -14px rgba(0,0,0,.7); color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--frame);color:var(--ink);font-family:var(--f);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;letter-spacing:-.01em;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2.5px solid var(--blue);outline-offset:2px}
+.stage{position:fixed;inset:0;display:grid;place-items:center;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.device{width:1133px;height:744px;border-radius:30px;background:var(--bg);box-shadow:0 0 0 14px var(--bezel),0 50px 90px -40px rgba(0,0,0,.55);overflow:hidden;position:relative;display:grid;grid-template-columns:232px 1fr;grid-template-rows:100%;transform-origin:center}
+.cap{position:fixed;left:0;right:0;bottom:10px;text-align:center;font-size:12px;color:var(--ink3);pointer-events:none}
+
+.live-tools,.live-scope{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.live-tools .btn,.live-scope input,.live-scope select{min-height:44px}
+.live-scope{max-width:100%;min-width:0}
+.live-scope input,.live-scope select{max-width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.ilist .live-tools{padding:10px 14px}
+.live-message:not(:empty){padding:8px 20px;background:var(--blue-soft);color:var(--ink);font-size:13px}
+.live-note{margin:0}
+.live-table th,.live-table td{padding:12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.live-table{width:100%;border-collapse:collapse}
+.live-device .btn:disabled{opacity:.5}
+.live-device.narrow .choices{grid-template-columns:repeat(2,1fr)}
+.live-device .body > .inv{overflow:auto;padding-bottom:12px}
+.live-device .inv > .tablewrap{flex:1 0 120px}
+.live-device .tabbar button{min-height:44px;display:flex;text-align:center;justify-content:center}
+
+/* 레일 */
+.rail{background:var(--rail);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:18px 12px 14px;gap:4px}
+.brand{display:flex;align-items:center;gap:9px;padding:0 8px 14px}
+.brand svg{width:30px;height:30px;color:#3182F6;flex:none}
+.brand b{font-size:18px;font-weight:800;letter-spacing:-.04em;display:block;line-height:1.15}
+.brand span{font-size:12px;color:var(--ink3)}
+.recv{margin:0 4px 12px;border:0;border-radius:14px;background:var(--green-soft);color:var(--green);padding:10px 12px;display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;text-align:left}
+.recv.off{background:var(--orange-soft);color:var(--orange)}
+.recv i{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.recv small{display:block;font-weight:500;font-size:11.5px;opacity:.85}
+.nav{border:0;background:none;border-radius:12px;padding:11px 12px;display:flex;align-items:center;gap:11px;font-size:15px;font-weight:600;color:var(--ink2);text-align:left;width:100%;position:relative}
+.nav svg{width:21px;height:21px;flex:none}
+.nav[aria-current="page"]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.nav[aria-current="page"] svg{color:var(--blue)}
+.nav .badge{margin-left:auto;min-width:22px;height:22px;border-radius:11px;background:var(--red);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 6px}
+.nav .soft{margin-left:auto;font-size:12px;font-weight:600;color:var(--ink3)}
+.rail .sp{flex:1}
+.who{display:flex;align-items:center;gap:10px;padding:10px 8px 0;border-top:1px solid var(--line);margin-top:8px}
+.who .av{width:34px;height:34px;border-radius:50%;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;font-weight:800;font-size:13px}
+.who b{display:block;font-size:13px}.who span{font-size:11.5px;color:var(--ink3)}
+/* 메인 */
+.main{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--group);position:relative}
+.top{height:58px;flex:none;display:flex;align-items:center;gap:12px;padding:0 22px;background:var(--bg);border-bottom:1px solid var(--line)}
+.top h1{margin:0;font-size:20px;font-weight:800;letter-spacing:-.03em}
+.top .meta{font-size:13px;color:var(--ink3)}
+.top .gap{flex:1}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 13px;font-size:13px;font-weight:600;color:var(--ink2);white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chip .n{margin-left:5px;font-weight:800}
+.pos{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--ink2);border:0;background:var(--fill);border-radius:999px;padding:6px 12px}
+.pos i{width:8px;height:8px;border-radius:50%;background:var(--green)}
+.pos.warn i{background:var(--orange)}
+.body{flex:1;min-height:0;display:flex}
+.btn{border:0;border-radius:12px;padding:10px 16px;font-weight:700;font-size:14px;background:var(--fill);color:var(--ink)}
+.btn.pri{background:var(--blue);color:var(--on-blue)}
+.btn.pri:disabled{background:var(--fill2);color:var(--ink3);cursor:not-allowed}
+.btn.lg{min-height:56px;font-size:16px;border-radius:14px;padding:14px 20px}
+.btn.ghost{background:none;color:var(--blue);padding:8px 10px}
+.btn.danger{background:var(--red-soft);color:var(--red)}
+.tag{display:inline-flex;align-items:center;font-size:12px;font-weight:700;padding:3px 8px;border-radius:6px;white-space:nowrap}
+.t-blue{background:var(--blue-soft);color:var(--blue)}.t-green{background:var(--green-soft);color:var(--green)}.t-red{background:var(--red-soft);color:var(--red)}.t-orange{background:var(--orange-soft);color:var(--orange)}.t-gray{background:var(--fill);color:var(--ink3)}.t-indigo{background:var(--indigo-soft);color:var(--indigo)}.t-teal{background:var(--teal-soft);color:var(--teal)}
+.sub{color:var(--ink3);font-size:13px}
+.card{background:var(--bg);border-radius:18px;padding:18px}
+.scroll{overflow-y:auto;scrollbar-width:thin;min-height:0}
+/* 문의 */
+.ilist{width:340px;flex:none;border-right:1px solid var(--line);background:var(--bg);display:flex;flex-direction:column}
+.ilist .filters{display:flex;gap:6px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.iitem{border:0;border-bottom:1px solid var(--line);background:none;text-align:left;width:100%;padding:14px 16px;display:flex;flex-direction:column;gap:6px;position:relative}
+.iitem[aria-current="true"]{background:var(--blue-soft)}
+.iitem[aria-current="true"]::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:var(--blue)}
+.iitem .r1{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--ink3)}
+.iitem b{font-size:16px;font-weight:700;line-height:1.35}
+.iitem .r3{display:flex;gap:6px;flex-wrap:wrap}
+.newdot{width:8px;height:8px;border-radius:50%;background:var(--red);display:inline-block;margin-right:6px}
+.idetail{flex:1;min-width:0;display:flex;flex-direction:column}
+.idetail .inner{flex:1;min-height:0;padding:18px 22px;display:flex;flex-direction:column;gap:14px}
+.dhead{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.dhead h2{margin:0;font-size:22px;font-weight:800;letter-spacing:-.03em}
+.due{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:12.5px;color:var(--ink3)}
+.due b{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink)}
+.due.late b{color:var(--red)}
+.item{background:var(--bg);border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.item .h{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.item .h b{font-size:17px;font-weight:800}
+.item .h .code{font-size:12.5px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.stock{display:flex;align-items:center;gap:8px;background:var(--fill);border-radius:12px;padding:9px 12px;font-size:13px;color:var(--ink2)}
+.stock svg{width:17px;height:17px;flex:none}
+.stock b{color:var(--ink)}
+.stock .src{margin-left:auto;font-size:12px;color:var(--ink3)}
+.choices{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.choice{border:2px solid transparent;background:var(--fill);border-radius:14px;min-height:64px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:15px;font-weight:800;color:var(--ink)}
+.choice small{font-size:11.5px;font-weight:500;color:var(--ink3)}
+.choice[aria-pressed="true"]{border-color:var(--c);background:var(--cs);color:var(--c)}
+.choice[aria-pressed="true"] small{color:var(--c)}
+.c-ok{--c:var(--green);--cs:var(--green-soft)}.c-no{--c:var(--red);--cs:var(--red-soft)}.c-cons{--c:var(--blue);--cs:var(--blue-soft)}.c-chk{--c:var(--orange);--cs:var(--orange-soft)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--fill);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:none;border-radius:9px;padding:9px 6px;font-weight:700;font-size:14px;color:var(--ink3)}
+.seg button[aria-pressed="true"]{background:var(--bg);color:var(--blue);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.lbl{font-size:13px;font-weight:700;color:var(--ink2);margin-bottom:7px;display:block}
+.memos{display:flex;gap:6px;flex-wrap:wrap}
+.sendbar{flex:none;padding:12px 22px 16px;background:var(--group);border-top:1px solid var(--line);display:flex;align-items:center;gap:14px}
+.sendbar .msg{flex:1;font-size:13px;color:var(--ink3)}
+.preview{background:var(--bg);border-radius:18px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start;border:1px dashed var(--line)}
+.preview .ph{width:44px;height:44px;border-radius:12px;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;flex:none}
+.preview .ph svg{width:22px;height:22px}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--ink3);text-align:center;padding:30px}
+.empty b{color:var(--ink);font-size:17px}
+/* 재고 */
+.inv{flex:1;min-width:0;display:flex;flex-direction:column;padding:16px 22px 0;gap:14px}
+.kpis{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr 1fr;gap:10px}
+.kpi{background:var(--bg);border-radius:16px;padding:13px 15px;display:flex;flex-direction:column;gap:2px;border:0;text-align:left}
+.kpi span{font-size:12.5px;color:var(--ink3);font-weight:600}
+.kpi b{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.kpi[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--blue)}
+.kpi.conn{gap:6px}
+.kpi.conn .row{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
+.kpi.conn .row i{width:9px;height:9px;border-radius:50%;background:var(--green)}
+.kpi.conn small{font-size:12px;color:var(--ink3)}
+.tools{display:flex;gap:8px;align-items:center}
+.search{flex:1;display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:12px;padding:0 12px;height:42px}
+.search svg{width:18px;height:18px;color:var(--ink3)}
+.search input{border:0;background:none;outline:none;flex:1;font-size:15px;min-width:0}
+.tablewrap{flex:1;min-height:0;background:var(--bg);border-radius:18px 18px 0 0;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{position:sticky;top:0;background:var(--bg);text-align:left;font-size:12.5px;color:var(--ink3);font-weight:700;padding:11px 14px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.row{cursor:pointer}
+tr.row:hover td{background:var(--fill)}
+tr.row[aria-selected="true"] td{background:var(--blue-soft)}
+td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+th.num{text-align:right}
+td .nm{font-weight:600}
+td .cd{display:block;font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.bar{height:5px;border-radius:5px;background:var(--fill2);overflow:hidden;width:70px;margin-left:auto;margin-top:5px}
+.bar i{display:block;height:100%;background:var(--green)}
+.bar.low i{background:var(--orange)}.bar.out i{background:var(--red)}
+/* 시트 */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.35);z-index:20;display:flex;justify-content:flex-end;animation:fd .2s}
+.sheet{width:420px;height:100%;background:var(--bg);display:flex;flex-direction:column;animation:sl .25s cubic-bezier(.2,.8,.2,1)}
+.sheet .sh{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.sheet .sh h3{margin:0;font-size:18px;flex:1}
+.sheet .sb{flex:1;padding:16px 18px;display:flex;flex-direction:column;gap:16px}
+.sheet .sf{padding:12px 18px 16px;border-top:1px solid var(--line);display:flex;gap:8px}
+.sheet .sf .btn{flex:1}
+.modal{position:absolute;inset:0;background:rgba(0,0,0,.35);z-index:25;display:grid;place-items:center;animation:fd .2s}
+.modal>div{width:440px;background:var(--bg);border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow)}
+.modal h3{margin:0;font-size:20px}
+@keyframes fd{from{opacity:0}}@keyframes sl{from{transform:translateX(40px);opacity:.4}}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:9px 12px;font-size:14px;margin:0}
+.kv dt{color:var(--ink3)}.kv dd{margin:0;font-weight:600}
+.stepper{display:inline-flex;align-items:center;background:var(--fill);border-radius:12px}
+.stepper button{border:0;background:none;width:44px;height:44px;font-size:20px;font-weight:700}
+.stepper b{min-width:56px;text-align:center;font-size:18px;font-variant-numeric:tabular-nums}
+select.sel{width:100%;height:44px;border-radius:12px;border:0;background:var(--fill);padding:0 12px;font-size:14px}
+.tl{display:flex;flex-direction:column;gap:12px;border-left:2px solid var(--line);margin-left:6px;padding-left:14px}
+.tl div{position:relative;font-size:13px}
+.tl div::before{content:"";position:absolute;left:-20px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--bg);border:2px solid var(--blue)}
+.tl b{display:block;font-size:13.5px}
+.opt{border:2px solid transparent;background:var(--fill);border-radius:14px;padding:13px 14px;display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%}
+.opt[aria-pressed="true"]{border-color:var(--blue);background:var(--blue-soft)}
+.opt b{display:block;font-size:15px}
+.opt .sub{display:block;margin-top:2px}
+.opt .tag{margin-left:auto}
+/* 업로드 */
+.up{flex:1;min-width:0;display:flex;flex-direction:column}
+.steps{display:flex;gap:6px;padding:14px 22px 0}
+.steps div{flex:1;display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:700;color:var(--ink3)}
+.steps div i{height:4px;border-radius:4px;background:var(--fill2)}
+.steps div.on{color:var(--ink)}.steps div.on i{background:var(--blue)}
+.steps div.cur{color:var(--blue)}
+.upbody{flex:1;min-height:0;padding:14px 22px;display:flex;flex-direction:column;gap:14px}
+.drop{flex:1;border:2px dashed var(--fill2);border-radius:22px;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;transition:border-color .15s,background .15s}
+.drop.over{border-color:var(--blue);background:var(--blue-soft)}
+.drop svg{width:46px;height:46px;color:var(--blue)}
+.drop b{font-size:19px}
+.samples{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.fileopt{border:0;background:var(--fill);border-radius:14px;padding:11px 14px;display:flex;align-items:center;gap:10px;text-align:left}
+.fileopt .ext{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;font-size:11px;font-weight:800;color:#fff;background:#1D7044;flex:none}
+.fileopt .ext.csv{background:#5B6B7A}
+.fileopt b{display:block;font-size:13.5px}
+.fileopt span{font-size:12px;color:var(--ink3)}
+.guide{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.guide .card{padding:14px}
+.guide b{display:block;font-size:14px;margin-bottom:3px}
+.map{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:1;min-height:0}
+.maplist{display:flex;flex-direction:column;gap:8px}
+.mrow{display:grid;grid-template-columns:1.1fr 24px 1fr;align-items:center;gap:8px;background:var(--bg);border-radius:14px;padding:10px 12px}
+.mrow .src b{display:block;font-size:14px}
+.mrow .src span{display:block;font-size:12px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow svg{width:18px;height:18px;color:var(--ink3)}
+.mrow select{height:40px;border:0;border-radius:10px;background:var(--fill);padding:0 10px;font-weight:600;width:100%}
+.mrow.pii{background:var(--red-soft)}
+.mrow.pii select{background:var(--bg)}
+.conf{font-size:11.5px;font-weight:700;margin-top:3px;display:block}
+.prevtab{background:var(--bg);border-radius:18px;overflow:auto;min-height:0}
+.prevtab table{font-size:13px}
+.prevtab td,.prevtab th{padding:8px 10px;white-space:nowrap}
+.prevtab th.pii,.prevtab td.pii{background:var(--red-soft);color:var(--red)}
+.prevtab th.mapped{color:var(--blue)}
+.res{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.res button{border:0;text-align:left;background:var(--bg);border-radius:16px;padding:12px 14px}
+.res button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--blue)}
+.res span{font-size:12.5px;font-weight:700}
+.res b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.issue{display:flex;align-items:center;gap:12px}
+.fix{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.done{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+.done .ok{width:72px;height:72px;border-radius:50%;background:var(--blue);color:var(--on-blue);display:grid;place-items:center}
+.done .ok svg{width:36px;height:36px}
+.progress{height:8px;border-radius:8px;background:var(--fill2);overflow:hidden;width:360px;max-width:100%}
+.progress i{display:block;height:100%;background:var(--blue);transition:width .2s}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--blue);margin-top:1px}
+/* 설정 */
+.settings{flex:1;padding:18px 22px;display:grid;grid-template-columns:1fr 1fr;gap:14px;align-content:start}
+.srow{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.srow:last-child{border-bottom:0}
+.srow .t{flex:1}.srow .t b{display:block;font-size:15px}.srow .t span{font-size:12.5px;color:var(--ink3)}
+.switch{width:51px;height:31px;border-radius:999px;background:var(--fill2);border:0;position:relative;flex:none;transition:background .2s}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}
+.switch[aria-pressed="true"]{background:var(--green)}
+.switch[aria-pressed="true"]::after{transform:translateX(20px)}
+.card h3{margin:0 0 6px;font-size:17px}
+/* 토스트·배너 */
+.toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(25,31,40,.94);color:#fff;border-radius:16px;padding:12px 16px;display:flex;align-items:center;gap:12px;z-index:30;font-size:13.5px;animation:dn .3s cubic-bezier(.2,.8,.2,1);box-shadow:0 12px 30px -12px rgba(0,0,0,.5);max-width:520px}
+.toast b{display:block;font-size:14px}
+.toast .ic{width:32px;height:32px;border-radius:9px;background:#3182F6;display:grid;place-items:center;flex:none}
+.toast .ic svg{width:18px;height:18px;color:#fff}
+.toast button{border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:9px;padding:7px 11px;font-weight:700;margin-left:6px}
+@keyframes dn{from{transform:translate(-50%,-20px);opacity:0}}
+/* 세로(기본): 744×1133. 레일 대신 하단 탭, 목록→상세 전환 */
+.orient{position:fixed;top:max(10px,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:40;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;background:var(--bg);border-radius:14px;padding:5px;gap:5px;box-shadow:var(--shadow);max-width:calc(100% - 24px)}
+.orient button{border:0;background:none;border-radius:9px;padding:7px 12px;font-weight:700;font-size:13px;color:var(--ink3)}
+.orient button[aria-pressed="true"]{background:var(--blue);color:var(--on-blue)}
+.orient .grp{display:flex;gap:4px;align-items:center}
+.orient select,.orient input{height:32px;border:0;border-radius:9px;background:var(--fill);padding:0 8px;font-size:13px;font-weight:600;color:var(--ink)}
+.orient input{width:64px;text-align:center;font-variant-numeric:tabular-nums}
+.orient .x{font-size:13px;color:var(--ink3);font-weight:700}
+.orient .sep{width:1px;height:20px;background:var(--line)}
+@media (max-width:560px){.orient .sep{display:none}}
+.device.portrait{width:744px;height:1133px;grid-template-columns:1fr}
+.portrait .top{height:64px;padding:0 18px}
+.portrait .top .meta{display:none}
+.tabbar{flex:none;display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-top:1px solid var(--line);padding:8px 8px 14px}
+.tabbar button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:600;color:var(--ink3);position:relative;padding:4px 0}
+.tabbar button svg{width:24px;height:24px}
+.tabbar button[aria-current="page"]{color:var(--blue)}
+.tabbar .badge{position:absolute;top:0;left:calc(50% + 8px);min-width:20px;height:20px;border-radius:10px;background:var(--red);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 5px}
+.recvpill{border:0;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700;background:var(--green-soft);color:var(--green);display:inline-flex;align-items:center;gap:6px}
+.recvpill.off{background:var(--orange-soft);color:var(--orange)}
+.recvpill i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.portrait .ilist{width:100%;border-right:0}
+.portrait .iitem{padding:16px 20px}
+.portrait .idetail .inner{padding:16px 18px}
+.backrow{display:flex;align-items:center;gap:6px;border:0;background:none;color:var(--blue);font-weight:700;font-size:15px;padding:0;align-self:flex-start}
+.portrait .opts{grid-template-columns:1fr}
+.portrait .kpis{grid-template-columns:repeat(4,1fr)}
+.portrait .kpi.conn{grid-column:1/-1}
+.portrait .inv{padding:14px 18px 0}
+.portrait th,.portrait td{padding:10px 10px}
+.portrait .col-unit{display:none}
+.portrait .scrim{align-items:flex-end;justify-content:stretch}
+.portrait .sheet{width:100%;height:78%;border-radius:24px 24px 0 0;animation:up .25s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{transform:translateY(60px);opacity:.4}}
+.portrait .map{grid-template-columns:1fr;grid-template-rows:auto 220px}
+.portrait .maplist{max-height:100%}
+.portrait .res{grid-template-columns:1fr 1fr}
+.portrait .guide{grid-template-columns:1fr}
+.portrait .settings{grid-template-columns:1fr}
+.portrait .upbody,.portrait .steps{padding-left:18px;padding-right:18px}
+.portrait .sendbar{padding:12px 18px 14px;flex-wrap:wrap}
+.portrait .sendbar .msg{flex-basis:100%}
+.portrait .sendbar .btn.pri{flex:1}
+/* 화면 맞춤(기본): 기기 틀 없이 창 크기에 맞춘다. 900px 이상은 가로 배치, 그보다 좁으면 세로 배치 */
+/* 기기 미리보기: 창보다 커도 가운데에서 비율대로 줄인다(그리드 정렬은 넘치면 위로 붙어 잘렸음) */
+/* 기기 틀은 항상 보이고, 창보다 크면 가운데에서 비율대로 줄인다 */
+.device{position:absolute;left:50%;top:50%}
+/* 600px 미만 */
+.narrow .choices{grid-template-columns:1fr 1fr}
+.narrow .kpis{grid-template-columns:1fr 1fr}
+.narrow .res{grid-template-columns:1fr 1fr}
+.narrow .opts{grid-template-columns:1fr}
+.narrow .guide{grid-template-columns:1fr}
+.narrow .col-safe,.narrow .col-exp{display:none}
+.narrow .top h1{font-size:18px}
+.narrow .pos{display:none}
+.narrow .mrow{grid-template-columns:1fr;gap:6px}
+.narrow .mrow svg{display:none}
+.narrow .dhead{flex-direction:column;gap:6px}
+.narrow .due{flex-direction:row;align-items:baseline;gap:8px}
+.narrow .tools{flex-wrap:wrap}
+.narrow .tools .search{flex-basis:100%}
+.narrow .sendbar .btn.lg{min-height:50px;padding:12px 14px;font-size:15px}
+.narrow .modal>div{width:calc(100% - 32px)}
+.narrow .iitem b{font-size:15px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* The device supplies the frame and safe area in the app. */
+html,body,#stage {width:100%;height:100%;margin:0;overflow:hidden;}
+#orient,#cap {display:none!important;}
+#stage {padding:0;display:block;}
+/* Counter motion uses the same timing tokens as the mobile app. */
+.device {
+  --yakri-tap: __YAKRI_MOTION_FAST__ms;
+  --yakri-enter: __YAKRI_MOTION_CONTENT__ms;
+  --yakri-offset: __YAKRI_MOTION_OFFSET__px;
+  --yakri-ease: cubic-bezier(.16,1,.3,1);
+}
+@keyframes yakri-content-enter {
+  from {opacity:0;transform:translateY(var(--yakri-offset));}
+  to {opacity:1;transform:translateY(0);}
+}
+.yakri-enter {animation:yakri-content-enter var(--yakri-enter) var(--yakri-ease) both;}
+.device button:not(:disabled) {transition:transform var(--yakri-tap) var(--yakri-ease);}
+.device button:not(:disabled):active {transform:scale(.98);}
+@media (prefers-reduced-motion:reduce){
+  .device button:not(:disabled):active {transform:none;}
+}
+
+.device {position:relative!important;inset:0!important;transform:none!important;box-shadow:none!important;border-radius:0!important;}
+@font-face {font-family:TerminalSans;src:url('__YAKRI_REGULAR__') format('truetype');font-weight:400 500;}
+@font-face {font-family:TerminalSans;src:url('__YAKRI_BOLD__') format('truetype');font-weight:600 900;}
+body {font-family:TerminalSans,system-ui,sans-serif;}
+.yakri-mark {display:inline-flex;vertical-align:middle;flex:none;}
+.yakri-mark img {display:block;object-fit:contain;border-radius:22%;}
+.top .yakri-mark {margin-right:8px;}
+.drop {cursor:default;}
+</style>
+
+<div class="orient" id="orient" role="group" aria-label="기기 방향과 크기">
+ <div class="grp"><button id="o-p" aria-pressed="true">세로</button><button id="o-l" aria-pressed="false">가로</button></div><span class="sep"></span>
+ <div class="grp"><select id="o-preset" aria-label="기기 크기"><option value="744x1133">iPad mini (744×1133)</option><option value="820x1180">iPad 10세대 (820×1180)</option><option value="834x1194">iPad Pro 11 (834×1194)</option><option value="800x1280">안드로이드 태블릿 (800×1280)</option><option value="custom">직접 입력</option></select></div>
+ <div class="grp"><input id="o-w" type="number" min="320" max="2000" step="1" value="744" aria-label="기기 폭(pt)"><span class="x">×</span><input id="o-h" type="number" min="320" max="2000" step="1" value="1133" aria-label="기기 높이(pt)"></div>
+</div>
+<div class="stage" id="stage"><div class="device portrait" id="dev"></div></div>
+<p class="cap" id="cap">약리 약국 단말기 프로토타입 · iPad mini 세로 744×1133 · 모든 데이터는 예시예요</p>
+
+<script>
+(function(){
+const brandMark=size=>`<picture class="yakri-mark"><source media="(prefers-color-scheme: dark)" srcset="__YAKRI_LOGO_DARK__"><img src="__YAKRI_LOGO_LIGHT__" width="${size}" height="${size}" alt="약리"></picture>`;
+const MARK=brandMark(30);
+const sv=(p,w)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w||2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const I={
+ inbox:sv('<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>'),
+ box:sv('<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>'),
+ upload:sv('<path d="M12 15V3M7 8l5-5 5 5"/><path d="M20 15v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4"/>'),
+ gear:sv('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'),
+ search:sv('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
+ x:sv('<path d="M6 6l12 12M18 6 6 18"/>',2.2),
+ check:sv('<path d="m5 12 5 5 9-10"/>',3),
+ arrow:sv('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+ db:sv('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'),
+ bell:sv('<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>'),
+ refresh:sv('<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>'),
+ phone:sv('<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>'),
+ shield:sv('<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>')
+};
+/* __YAKRI_LIVE_MODULE__ */
+const now0=Date.now();
+const min=m=>now0-m*60000;
+const CH=[['available','보유 확인','원처방약','c-ok'],['unavailable','미보유','해당 약품 없음','c-no'],['consultation','상담 가능','후보 약사 상담','c-cons'],['checking','확인 필요','추가 확인 후 안내','c-chk']];
+const CHL=Object.fromEntries(CH.map(c=>[c[0],c]));
+const MEMOS=['처방전 원본을 지참해 주세요','오늘 오후 6시 전 방문 권장','같은 성분 다른 제품 상담 가능','수량이 적어 전화 후 방문해 주세요'];
+
+/* 재고 원장 (POS 동기화 결과) */
+const INV=[
+ ['643900710','아모잘탄정 5/50mg',42,'정',30,'2027-08','pos'],['643900720','아모잘탄정 5/100mg',0,'정',20,'2027-05','pos'],['671803410','리피토정 10mg',8,'정',30,'2027-02','pos'],
+ ['671803420','리피토정 20mg',64,'정',30,'2027-03','pos'],['642102570','타이레놀정 500mg',180,'정',100,'2028-01','pos'],['642102580','타이레놀8시간이알서방정',96,'정',60,'2027-11','pos'],
+ ['657805170','자누비아정 100mg',14,'정',28,'2026-12','pos'],['657805160','자누비아정 50mg',56,'정',28,'2027-09','pos'],['671805400','노바스크정 5mg',120,'정',60,'2027-06','pos'],
+ ['671805410','노바스크정 10mg',30,'정',30,'2027-01','pos'],['645302140','지르텍정 10mg',40,'정',20,'2027-04','file'],['640001230','챔프시럽 100mL',6,'병',5,'2026-12','pos'],
+ ['640001240','부루펜시럽 90mL',2,'병',5,'2027-02','pos'],['648600210','판콜에이내복액 30mL',90,'병',50,'2027-10','pos'],['655500130','베아제정',0,'정',30,'2027-07','pos'],
+ ['652600340','키미테패취',12,'매',10,'2026-12','manual'],['643501110','글리아티린연질캡슐',150,'캡슐',90,'2027-12','pos'],['641100900','크레스토정 10mg',75,'정',60,'2027-08','pos'],
+ ['641100910','크레스토정 20mg',18,'정',30,'2027-05','pos'],['671300450','엔테론정 50mg',0,'정',20,'2027-03','pos'],['642800220','가스모틴정 5mg',210,'정',90,'2028-02','pos'],
+ ['649301100','큐란정 150mg',44,'정',60,'2026-12','pos'],['640700310','코대원포르테시럽',3,'병',4,'2027-01','file'],['643300870','무코스타정 100mg',300,'정',90,'2028-03','pos']
+].map(r=>({code:r[0],name:r[1],qty:r[2],unit:r[3],safe:r[4],exp:r[5],src:r[6],at:min(r[6]==='pos'?4:r[6]==='file'?60*26:60*3)}));
+const invBy=c=>INV.find(r=>r.code===c);
+
+const S={devW:744,devH:1133,orient:'portrait',pDetail:false,view:'inbox',recv:true,pauseUntil:null,sel:'q1',filter:'todo',drafts:{},memo:{},valid:{},invSel:null,invQ:'',invF:'all',sheet:null,modal:null,toast:null,
+ sync:{state:'ok',last:min(4),mode:'connector'},adj:{},
+ up:{step:0,file:null,rows:null,head:null,map:null,res:null,rf:'all',confirm:false,progress:0,undo:null},
+ set:{sound:true,overdue:true,keepAwake:true,lowStock:true,autoPause:true}};
+
+const INQ=[
+ {id:'q1',at:min(2),dist:180,items:[{code:'643900710',name:'아모잘탄정 5/50mg',ing:'암로디핀·로사르탄'},{code:'671803410',name:'리피토정 10mg',ing:'아토르바스타틴'}],status:'new',via:'처방전 사진'},
+ {id:'q2',at:min(6),dist:640,items:[{code:'642102570',name:'타이레놀정 500mg',ing:'아세트아미노펜'}],status:'new',via:'약 이름 검색'},
+ {id:'q3',at:min(11),dist:1200,items:[{code:'657805170',name:'자누비아정 100mg',ing:'시타글립틴'}],status:'new',via:'복용 중인 약'},
+ {id:'q4',at:min(24),dist:420,items:[{code:'671805400',name:'노바스크정 5mg',ing:'암로디핀'}],status:'sent',ans:['available'],valid:30,sentAt:min(19)},
+ {id:'q5',at:min(70),dist:900,items:[{code:'655500130',name:'베아제정',ing:'판크레아틴 외'}],status:'expired'}
+];
+const P=id=>INQ.find(q=>q.id===id);
+/* 화면 폭 900pt 미만이면 하단 탭·목록→상세 전환 배치 */
+const tabLayout=()=>(S.orient==='portrait'?S.devW:S.devH)<900;
+let incoming=[{code:'640001240',name:'부루펜시럽 90mL',ing:'이부프로펜'},{code:'999999999',name:'케이캡정 50mg',ing:'테고프라잔'}];
+
+const $=s=>document.querySelector(s), dev=$('#dev');
+const ago=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?'방금':m<60?`${m}분 전`:`${Math.floor(m/60)}시간 전`};
+const hm=t=>{const d=new Date(t);return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+const km=m=>m<1000?m+'m':(m/1000).toFixed(1)+'km';
+const DUE=15; /* 응답 권장 시간(분) */
+function toast(a,b,act){S.toast=[a,b,act];render();const k=S.toast;setTimeout(()=>{if(S.toast===k){S.toast=null;render()}},act?6000:2600)}
+
+/* ---------- 레일 ---------- */
+function rail(){const todo=INQ.filter(q=>q.status==='new').length;const low=INV.filter(r=>r.qty<r.safe).length;
+ return `<aside class="rail">
+ <div class="brand">${MARK}<div><b>약리 약국</b><span>은행동온누리약국</span></div></div>
+ <button class="recv${S.recv?'':' off'}" data-act="recv"><i></i><span>${S.recv?'문의 받는 중':'문의 잠시 멈춤'}<small>${S.recv?'누르면 잠시 멈춰요':S.pauseUntil?`${hm(S.pauseUntil)}에 다시 받아요`:'누르면 다시 받아요'}</small></span></button>
+ ${[['inbox','문의 응답',I.inbox,todo?`<span class="badge">${todo}</span>`:''],['inv','재고',I.box,low?`<span class="soft">부족 ${low}</span>`:''],['up','재고 파일 올리기',I.upload,''],['set','설정',I.gear,'']].map(n=>`<button class="nav" data-go="${n[0]}" ${S.view===n[0]?'aria-current="page"':''}>${n[2]}${n[1]}${n[3]}</button>`).join('')}
+ <div class="sp"></div>
+ <div class="who"><span class="av">김</span><div><b>김약사</b><span>근무 중 · 09:00~18:00</span></div></div>
+ </aside>`}
+
+/* ---------- 문의 응답 ---------- */
+function stockLine(it){const r=invBy(it.code);
+ if(!r)return `<div class="stock">${I.db}<span>기준정보에 연결된 재고 기록이 없어요</span><span class="src">재고 파일을 올리면 표시돼요</span></div>`;
+ const st=r.qty===0?'<span class="tag t-red">재고 0</span>':r.qty<r.safe?'<span class="tag t-orange">안전재고 미만</span>':'';
+ return `<div class="stock">${I.box}<span>우리 약국 재고 <b>${r.qty}${r.unit}</b></span>${st}<span class="src">${r.src==='pos'?'POS':r.src==='file'?'파일':'수동'} · ${ago(r.at)} 기준</span></div>`}
+function vInbox(){
+ const F=[['todo','응답 필요',q=>q.status==='new'],['sent','응답 완료',q=>q.status==='sent'],['expired','만료',q=>q.status==='expired']];
+ const L=INQ.filter(F.find(f=>f[0]===S.filter)[2]).sort((a,b)=>a.at-b.at);
+ const q=P(S.sel);const portrait=tabLayout();
+ const list=portrait&&S.pDetail&&q?'':`<div class="ilist"><div class="filters">${F.map(f=>`<button class="chip" data-filter="${f[0]}" aria-pressed="${S.filter===f[0]}">${f[1]}<span class="n">${INQ.filter(f[2]).length}</span></button>`).join('')}</div>
+  <div class="scroll" style="flex:1">${L.map(x=>{const left=DUE-Math.floor((Date.now()-x.at)/60000);
+   return `<button class="iitem" data-sel="${x.id}" aria-current="${x.id===S.sel}"><span class="r1"><span>${x.status==='new'&&!x.seen?'<span class="newdot"></span>':''}${ago(x.at)} · ${km(x.dist)}</span><span>${x.via}</span></span>
+   <b>${x.items[0].name}${x.items.length>1?` 외 ${x.items.length-1}개`:''}</b>
+   <span class="r3">${x.status==='new'?(left<=0?'<span class="tag t-red">권장 시간 지남</span>':left<=5?`<span class="tag t-orange">${left}분 안에 응답 권장</span>`:`<span class="tag t-gray">${left}분 안에 응답 권장</span>`):x.status==='sent'?`<span class="tag t-green">응답 완료 · ${x.valid}분 유효</span>`:'<span class="tag t-gray">응답 없이 만료</span>'}</span></button>`}).join('')||`<div class="empty"><b>${S.filter==='todo'?'새 문의가 없어요':'기록이 없어요'}</b><span>${S.filter==='todo'?(S.recv?'새 문의가 오면 소리와 함께 알려드려요':'문의 받기가 멈춰 있어요'):''}</span></div>`}</div></div>`;
+ if(portrait&&!S.pDetail)return list;
+ const backBtn=portrait?`<button class="backrow" data-act="plist">‹ 문의 목록</button>`:'';
+ if(!q)return list+`<div class="idetail"><div class="empty"><b>문의를 골라 주세요</b><span>왼쪽 목록에서 응답할 문의를 누르면 여기에 열려요</span></div></div>`;
+ q.seen=true;
+ const d=S.drafts[q.id]||(S.drafts[q.id]={});const v=S.valid[q.id]||30;const memo=S.memo[q.id]||[];
+ const done=q.items.every((_,i)=>d[i]);const left=DUE-Math.floor((Date.now()-q.at)/60000);
+ if(q.status!=='new'){return list+`<div class="idetail"><div class="inner scroll">${backBtn}
+   <div class="dhead"><div><span class="sub">${hm(q.at)} 접수 · ${km(q.dist)} · ${q.via}</span><h2>${q.items.map(i=>i.name).join(', ')}</h2></div></div>
+   ${q.status==='sent'?`<div class="item"><div class="h"><b>보낸 응답</b><span class="tag t-green">${q.valid}분 유효 · ${Math.max(0,q.valid-Math.floor((Date.now()-q.sentAt)/60000))}분 남음</span></div>
+    ${q.items.map((it,i)=>`<div class="stock"><span>${it.name}</span><span class="tag ${CHL[q.ans[i]][3].replace('c-ok','t-green').replace('c-no','t-red').replace('c-cons','t-blue').replace('c-chk','t-orange')}" style="margin-left:auto">${CHL[q.ans[i]][1]}</span></div>`).join('')}
+    ${q.memos&&q.memos.length?`<span class="sub">메모: ${q.memos.join(' · ')}</span>`:''}
+    <div style="display:flex;gap:8px"><button class="btn" data-act="extend" data-q="${q.id}">유효시간 15분 늘리기</button><button class="btn danger" data-act="retract" data-q="${q.id}">응답 철회</button></div>
+    <span class="sub">재고가 바뀌었으면 철회 후 다시 보내세요. 이용자 화면에 바로 반영돼요.</span></div>`
+   :`<div class="empty" style="background:var(--bg);border-radius:18px"><b>응답 없이 만료된 문의예요</b><span>이용자에게는 "응답이 없었어요"로 표시되고, 다른 약국 응답을 보도록 안내돼요.</span></div>`}
+  </div></div>`}
+ return list+`<div class="idetail"><div class="inner scroll">${backBtn}
+  <div class="dhead"><div><span class="sub">${hm(q.at)} 접수 · 이용자와 ${km(q.dist)} · ${q.via} · 이용자 개인정보는 보이지 않아요</span><h2>약 ${q.items.length}개 재고 문의</h2></div>
+   <div class="due${left<=0?' late':''}"><span>응답 권장까지</span><b data-due="${q.id}">${left<=0?'시간 지남':left+'분'}</b></div></div>
+  ${q.items.map((it,i)=>`<div class="item"><div class="h"><div><b>${it.name}</b><div class="code">${it.ing} · 코드 ${it.code}</div></div><span class="tag ${d[i]?'t-blue':'t-gray'}">${d[i]?'선택함':'선택 필요'}</span></div>
+   ${stockLine(it)}
+   <div class="choices" role="radiogroup" aria-label="${it.name} 응답">${CH.map(c=>`<button class="choice ${c[3]}" role="radio" aria-pressed="${d[i]===c[0]}" aria-checked="${d[i]===c[0]}" data-ans="${q.id}:${i}:${c[0]}">${c[1]}<small>${c[2]}</small></button>`).join('')}</div></div>`).join('')}
+  <div class="opts">
+   <div class="item"><span class="lbl">응답 유효시간</span><div class="seg">${[15,30,60].map(m=>`<button data-valid="${q.id}:${m}" aria-pressed="${v===m}">${m}분</button>`).join('')}</div><span class="sub">이 시간이 지나면 이용자 화면에서 "다시 확인 필요"로 바뀌어요.</span></div>
+   <div class="item"><span class="lbl">짧은 안내 (선택)</span><div class="memos">${MEMOS.map((m,k)=>`<button class="chip" data-memo="${q.id}:${k}" aria-pressed="${memo.includes(k)}">${m}</button>`).join('')}</div></div>
+  </div>
+  <div class="preview"><span class="ph">${I.phone}</span><div><b style="display:block;font-size:14px">이용자에게는 이렇게 보여요</b><span class="sub">은행동온누리약국 · ${km(q.dist)} · ${q.items.map((it,i)=>`${it.name} ${d[i]?CHL[d[i]][1]:'(선택 전)'}`).join(' / ')} · ${v}분 동안 유효${memo.length?' · '+memo.map(k=>MEMOS[k]).join(', '):''}</span></div></div>
+ </div>
+ <div class="sendbar"><span class="msg">${done?'재고 기록은 참고용이에요. 선택을 한 번 더 확인해 주세요.':`약 ${q.items.length}개 모두 선택해야 보낼 수 있어요 (${Object.keys(d).length}/${q.items.length})`}</span>
+  <button class="btn lg" data-act="skip" data-q="${q.id}">응답 안 함</button>
+  <button class="btn pri lg" data-act="send" data-q="${q.id}" ${done?'':'disabled'}>이용자에게 응답 보내기</button></div></div>`}
+
+/* ---------- 재고 ---------- */
+function invRows(){const q=S.invQ.replace(/\s/g,'');
+ return INV.filter(r=>(!q||(r.name+r.code).replace(/\s/g,'').includes(q))&&(S.invF==='all'||(S.invF==='low'&&r.qty>0&&r.qty<r.safe)||(S.invF==='out'&&r.qty===0)||(S.invF==='exp'&&r.exp<='2026-12')||(S.invF==='manual'&&r.src!=='pos')))}
+function vInv(){const low=INV.filter(r=>r.qty>0&&r.qty<r.safe).length,out=INV.filter(r=>r.qty===0).length,exp=INV.filter(r=>r.exp<='2026-12').length;
+ const syncing=S.sync.state==='syncing';
+ return `<div class="inv">
+ <div class="kpis">
+  <button class="kpi conn" data-act="posconf"><span>POS 연동 · ${S.sync.mode==='connector'?'약국 PC 커넥터':S.sync.mode==='api'?'업체 API':'파일 가져오기'}</span>
+   <span class="row"><i style="${syncing?'background:var(--blue)':''}"></i>${syncing?'동기화 중…':'시연 연결'}</span><small>마지막 ${hm(S.sync.last)} · 10분마다 자동 · 설정 ›</small></button>
+  ${[['all','전체 품목',INV.length],['low','안전재고 미만',low],['out','재고 0',out],['exp','유효기간 임박',exp]].map(k=>`<button class="kpi" data-invf="${k[0]}" aria-pressed="${S.invF===k[0]}"><span>${k[1]}</span><b style="${k[0]==='out'&&k[2]?'color:var(--red)':k[0]==='low'&&k[2]?'color:var(--orange)':''}">${k[2]}</b></button>`).join('')}
+ </div>
+ <div class="tools"><label class="search">${I.search}<input id="invq" placeholder="약품명·코드로 찾기" value="${S.invQ}" autocomplete="off"></label>
+  <button class="chip" data-invf="manual" aria-pressed="${S.invF==='manual'}">POS 외 출처</button>
+  <button class="btn" data-act="syncnow" ${syncing?'disabled':''}>${I.refresh.replace('<svg','<svg style="width:16px;height:16px;vertical-align:-3px;margin-right:4px"')}지금 동기화</button>
+  <button class="btn pri" data-go="up">재고 파일 올리기</button></div>
+ <div class="tablewrap"><table><thead><tr><th>약품</th><th class="num">현재고</th><th class="col-unit">단위</th><th class="num col-safe">안전재고</th><th class="col-exp">유효기간</th><th>출처 · 기준</th></tr></thead><tbody>
+ ${invRows().map(r=>{const pct=Math.min(100,Math.round(r.qty/Math.max(r.safe*2,1)*100)),cls=r.qty===0?'out':r.qty<r.safe?'low':'';
+  return `<tr class="row" data-inv="${r.code}" aria-selected="${S.invSel===r.code}" tabindex="0"><td><span class="nm">${r.name}</span><span class="cd">${r.code}</span></td>
+  <td class="num">${r.qty}<div class="bar ${cls}"><i style="width:${pct}%"></i></div></td><td class="col-unit">${r.unit}</td><td class="num col-safe" style="font-weight:500;color:var(--ink3)">${r.safe}</td>
+  <td class="col-exp">${r.exp<='2026-12'?`<span class="tag t-orange">${r.exp}</span>`:r.exp}</td>
+  <td><span class="tag ${r.src==='pos'?'t-teal':r.src==='file'?'t-indigo':'t-orange'}">${r.src==='pos'?'POS':r.src==='file'?'파일':'수동 보정'}</span> <span class="sub">${ago(r.at)}</span></td></tr>`}).join('')||'<tr><td colspan="6"><div class="empty"><b>맞는 품목이 없어요</b><span>검색어나 필터를 바꿔 보세요</span></div></td></tr>'}
+ </tbody></table></div></div>`}
+function sheetInv(){const r=invBy(S.invSel);const a=S.adj[r.code]??r.qty;
+ return `<div class="scrim" data-close="1"><div class="sheet" role="dialog" aria-label="${r.name} 재고">
+ <div class="sh"><h3>${r.name}</h3><button class="btn ghost" data-close="1" aria-label="닫기">${I.x.replace('<svg','<svg style="width:20px;height:20px"')}</button></div>
+ <div class="sb scroll">
+  <dl class="kv"><dt>코드</dt><dd>${r.code}</dd><dt>현재고</dt><dd>${r.qty}${r.unit} <span class="tag ${r.src==='pos'?'t-teal':r.src==='file'?'t-indigo':'t-orange'}">${r.src==='pos'?'POS':r.src==='file'?'파일':'수동 보정'}</span></dd><dt>기준 시각</dt><dd>${hm(r.at)} (${ago(r.at)})</dd><dt>유효기간</dt><dd>${r.exp}</dd></dl>
+  <div><span class="lbl">실사 수량으로 보정</span><div style="display:flex;gap:10px;align-items:center"><span class="stepper"><button data-adj="-10" aria-label="10 빼기">−</button><b>${a}</b><button data-adj="10" aria-label="10 더하기">+</button></span><span class="sub">${a-r.qty>0?'+':''}${a-r.qty}${r.unit}</span></div></div>
+  <div><label class="lbl" for="reason">보정 사유</label><select id="reason" class="sel"><option>실사 수량 차이</option><option>파손·폐기</option><option>반품</option><option>조제 누락 입력</option></select></div>
+  <div class="stock">${I.refresh}<span>다음 POS 동기화 때 POS 수량으로 다시 맞춰져요. 계속 다르면 POS에서도 고쳐 주세요.</span></div>
+  <div><span class="lbl">안전재고 (이보다 적으면 알려드려요)</span><span class="stepper"><button data-safe="-10">−</button><b>${r.safe}</b><button data-safe="10">+</button></span></div>
+  <div><span class="lbl">최근 기록</span><div class="tl">
+   <div><b>${hm(r.at)} POS 동기화</b><span class="sub">${r.qty}${r.unit}</span></div>
+   <div><b>${hm(min(38))} 문의 응답에 참고됨</b><span class="sub">"보유 확인"으로 응답 · 김약사</span></div>
+   <div><b>어제 18:02 재고 파일 반영</b><span class="sub">PM+20_재고현황_1125.xlsx</span></div></div></div>
+ </div>
+ <div class="sf"><button class="btn" data-close="1">취소</button><button class="btn pri" data-act="saveadj" ${a===r.qty?'disabled':''}>보정 저장</button></div></div></div>`}
+function sheetPos(){const M=[['api','업체 API','POS 업체가 열어 준 읽기 전용 API로 10분마다 가져와요','업체 계약 필요','t-orange'],['connector','약국 PC 커넥터','약국 PC에 설치한 프로그램이 재고 화면 값만 읽어 보내요','현재 사용 중','t-green'],['file','파일 가져오기','POS에서 내보낸 엑셀을 올려요. 실시간이 아니에요','언제나 가능','t-gray']];
+ return `<div class="scrim" data-close="1"><div class="sheet" role="dialog" aria-label="POS 연동 설정"><div class="sh"><h3>POS 연동 방식</h3><button class="btn ghost" data-close="1" aria-label="닫기">${I.x.replace('<svg','<svg style="width:20px;height:20px"')}</button></div>
+ <div class="sb scroll"><div style="display:flex;flex-direction:column;gap:8px">${M.map(m=>`<button class="opt" data-mode="${m[0]}" aria-pressed="${S.sync.mode===m[0]}"><span><b>${m[1]}</b><span class="sub">${m[2]}</span></span><span class="tag ${m[4]}">${m[3]}</span></button>`).join('')}</div>
+ <dl class="kv"><dt>POS 프로그램</dt><dd>PM+20 (감지됨)</dd><dt>커넥터</dt><dd>약국 PC-1 · v1.2 · 정상</dd><dt>가져오는 값</dt><dd>약품코드·약품명·현재고·단위·기준시각</dd><dt>가져오지 않음</dt><dd>조제 내역·환자 정보·매출</dd></dl>
+ <div class="stock">${I.shield}<span>POS 원본 DB 계정은 단말기에 저장하지 않아요. 커넥터는 읽기만 해요.</span></div></div>
+ <div class="sf"><button class="btn pri" data-close="1">확인</button></div></div></div>`}
+
+/* ---------- 재고 파일 올리기 ---------- */
+const FIELDS=[['code','약품코드'],['name','약품명'],['spec','함량·규격 (이름에 붙임)'],['qty','재고수량'],['unit','단위'],['exp','유효기간'],['asof','기준시각'],['skip','사용 안 함'],['pii','개인정보 · 제외']];
+const RULES=[['pii',/환자|성명|이름|주민|생년|연락처|전화|휴대|주소|처방의|보험자/],['code',/보험코드|표준코드|제품코드|약품코드|EDI|코드|바코드/i],['name',/제품명|약품명|품명|상품명|약명|명칭/],['spec',/규격|함량|용량/],['qty',/현재고|재고수량|재고|잔량|수량|잔고/],['unit',/단위/],['exp',/유효|사용기한|만료/],['asof',/기준|일시|조회일|날짜|일자/]];
+function sample(){const head=['보험코드','제품명','규격','현재고','단위','유효기간','최근조제환자','비고'];
+ const base=INV.map(r=>[r.code,r.name.replace(/ \d.*$/,''),(r.name.match(/ (\d.*)$/)||['',''])[1],String(Math.max(0,r.qty+(r.code.endsWith('10')?-6:r.code.endsWith('70')?12:0))),r.unit,r.exp,['김*수','','이*영','','박*진',''][r.code.charCodeAt(7)%6],'']);
+ base.push(['671805400','노바스크','5밀리그램','118','정','2027-06','',''],['','크레스토정','10mg','70','정','2027-08','',''],['','케이캡정','50mg','60','정','2027-10','',''],['645302150','지르텍정','5mg','25','정','2027-04','',''],['671803430','리피토정','40mg','-3','정','2027-02','','반품 처리중'],['643900730','아모잘탄정','10/50mg','1박스','','2027-06','',''],['640700320','코대원정','','80','정','2027-01','','']);
+ return {name:'PM+20_재고현황_1126.xlsx',size:'48KB',sheet:'재고현황',head,rows:base}}
+function sampleCsv(){const s=sample();return {name:'유팜_재고목록.csv',size:'12KB',sheet:'CSV',head:['표준코드','상품명','재고수량','단위','조회일시'],rows:s.rows.slice(0,20).map(r=>[r[0],r[1]+(r[2]?' '+r[2]:''),r[3],r[4],'2026-11-26 13:40'])}}
+function detect(head,rows){return head.map((h,j)=>{const t=String(h||'');let f='skip',c=0;
+ for(const [k,re] of RULES){if(re.test(t)){f=k;c=k==='pii'?99:96;break}}
+ if(f==='skip'){const vals=rows.slice(0,30).map(r=>String(r[j]??'').trim()).filter(Boolean);
+  if(vals.length&&vals.every(v=>/^\d{9}$|^\d{13}$/.test(v))){f='code';c=82}
+  else if(vals.length&&vals.every(v=>/^-?\d+$/.test(v))){f='qty';c=64}
+  else if(vals.length&&vals.every(v=>/^(정|캡슐|병|매|포|개|mL|g|T|C)$/.test(v))){f='unit';c=78}}
+ return {f,c}})}
+function startUpload(file){S.up={...S.up,step:1,file,head:file.head,rows:file.rows,map:detect(file.head,file.rows),res:null,rf:'all',confirm:false,progress:0};render()}
+function analyze(){const m=S.up.map,idx=k=>m.findIndex(x=>x.f===k);const ci=idx('code'),ni=idx('name'),si=idx('spec'),qi=idx('qty'),ui=idx('unit'),ei=idx('exp');
+ const out=S.up.rows.map((r,n)=>{const code=ci>=0?String(r[ci]??'').trim():'',name=[(ni>=0?r[ni]:''),(si>=0?r[si]:'')].map(x=>String(x??'').trim()).filter(Boolean).join(' '),qtyRaw=qi>=0?String(r[qi]??'').trim():'',unit=ui>=0?String(r[ui]??'').trim():'';
+  const row={n:n+2,code,name,qtyRaw,unit,exp:ei>=0?String(r[ei]??''):''};
+  if(!/^\d+$/.test(qtyRaw)){row.kind='error';row.why=qtyRaw.startsWith('-')?'수량이 음수예요':!qtyRaw?'수량이 비어 있어요':`수량 "${qtyRaw}"을 숫자로 읽을 수 없어요`;return row}
+  if(!unit){row.kind='error';row.why='단위가 비어 있어요';return row}
+  row.qty=+qtyRaw;const hit=INV.find(x=>x.code===code);
+  if(hit&&hit.name.replace(/\s/g,'')===name.replace(/\s/g,'')){row.kind=hit.qty===row.qty?'same':'change';row.before=hit.qty;return row}
+  if(hit){row.kind='check';row.why=`코드는 맞는데 이름이 달라요 · 기준정보: ${hit.name}`;row.sug=hit;return row}
+  const byName=INV.find(x=>x.name.replace(/\s/g,'')===name.replace(/\s/g,''));
+  if(byName){row.kind='check';row.why=code?'코드가 기준정보와 달라요':'코드가 비어 있어요';row.sug=byName;return row}
+  row.kind='new';row.why='기준정보에서 찾지 못했어요';return row});
+ S.up.res=out;S.up.step=2;S.up.rf='all';render()}
+function vUp(){const u=S.up,ST=['파일 선택','열 확인','대조·검토','반영'];
+ const steps=`<div class="steps">${ST.map((s,i)=>`<div class="${u.step>=i?'on':''}${u.step===i?' cur':''}"><i></i>${i+1}. ${s}</div>`).join('')}</div>`;
+ let b='';
+ if(u.step===0){b=`<label class="drop" id="drop">${I.upload}<b>아래에서 시연용 재고 파일을 골라 주세요</b><span class="sub">예시 엑셀·CSV로 열 확인과 대조를 체험할 수 있어요</span>
+
+   <span class="samples"><button class="fileopt" data-sample="xlsx" type="button"><span class="ext">XLSX</span><span><b>예시: PM+20_재고현황_1126.xlsx</b><span>31행 · 개인정보 열 포함</span></span></button><button class="fileopt" data-sample="csv" type="button"><span class="ext csv">CSV</span><span><b>예시: 유팜_재고목록.csv</b><span>20행</span></span></button></span></label>
+  <div class="guide"><div class="card"><b>PM+20</b><span class="sub">재고관리 → 현재고 조회 → 엑셀 저장</span></div><div class="card"><b>유팜</b><span class="sub">재고 → 재고현황 → 내보내기(CSV)</span></div><div class="card"><b>그 밖의 프로그램</b><span class="sub">약품코드·약품명·수량·단위가 들어 있으면 돼요</span></div></div>
+  <span class="sub" style="font-size:12px">메뉴 이름은 프로그램 버전마다 다를 수 있어요. 실제 약국 PC에서 확인 후 안내문을 확정해야 해요.</span>`}
+ else if(u.step===1){const need=['code','name','qty','unit'].filter(k=>!u.map.some(x=>x.f===k));const pii=u.map.filter(x=>x.f==='pii').length;
+  b=`<div style="display:flex;align-items:center;gap:12px"><div style="flex:1"><b style="font-size:17px">${u.file.name}</b> <span class="sub">시트 "${u.file.sheet}" · ${u.rows.length}행 · 열 ${u.head.length}개를 자동으로 맞췄어요</span></div>${pii?`<span class="tag t-red">개인정보 열 ${pii}개 제외</span>`:''}</div>
+  <div class="map"><div class="maplist scroll">${u.head.map((h,j)=>{const m=u.map[j];return `<div class="mrow${m.f==='pii'?' pii':''}"><div class="src"><b>${h||'(제목 없음)'}</b><span>${u.rows.slice(0,3).map(r=>r[j]).filter(v=>v!==''&&v!=null).join(' · ')||'빈 열'}</span></div>${I.arrow}
+    <div><select data-map="${j}" aria-label="${h} 열 용도">${FIELDS.map(f=>`<option value="${f[0]}" ${m.f===f[0]?'selected':''}>${f[1]}</option>`).join('')}</select>
+    <span class="conf" style="color:${m.f==='pii'?'var(--red)':m.c>=90?'var(--green)':m.c>0?'var(--orange)':'var(--ink3)'}">${m.f==='pii'?'개인정보로 보여 올리지 않아요':m.c>=90?'제목으로 자동 인식':m.c>0?'값을 보고 추정 · 확인해 주세요':'직접 고른 값'}</span></div></div>`}).join('')}</div>
+   <div class="prevtab"><table><thead><tr>${u.head.map((h,j)=>`<th class="${u.map[j].f==='pii'?'pii':u.map[j].f!=='skip'?'mapped':''}">${u.map[j].f==='pii'?'🚫 ':''}${h}</th>`).join('')}</tr></thead><tbody>${u.rows.slice(0,12).map(r=>`<tr>${u.head.map((_,j)=>`<td class="${u.map[j].f==='pii'?'pii':''}">${u.map[j].f==='pii'?'••••':(r[j]??'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
+  <div style="display:flex;gap:10px;align-items:center"><span class="sub" style="flex:1">${need.length?`<span style="color:var(--red);font-weight:700">필수 열이 없어요: ${need.map(k=>FIELDS.find(f=>f[0]===k)[1]).join(', ')}</span>`:'필수 열(약품코드·약품명·재고수량·단위)을 모두 찾았어요. 기준시각 열이 없으면 지금 시각으로 기록해요.'}</span>
+   <button class="btn lg" data-act="upback">다른 파일</button><button class="btn pri lg" data-act="analyze" ${need.length?'disabled':''}>기준정보와 대조하기</button></div>`}
+ else if(u.step===2){const R=u.res,cnt=k=>R.filter(r=>r.kind===k).length;const C=[['ok','반영 가능',r=>r.kind==='change'||r.kind==='same','var(--green)'],['check','확인 필요',r=>r.kind==='check','var(--orange)'],['new','기준정보에 없음',r=>r.kind==='new','var(--ink3)'],['error','오류',r=>r.kind==='error','var(--red)']];
+  const L=u.rf==='all'?R:R.filter(C.find(c=>c[0]===u.rf)[2]);
+  b=`<div class="res">${C.map(c=>`<button data-rf="${c[0]}" aria-pressed="${u.rf===c[0]}"><span style="color:${c[3]}">${c[1]}</span><b>${R.filter(c[2]).length}</b></button>`).join('')}</div>
+  <div class="prevtab" style="flex:1"><table><thead><tr><th>행</th><th>약품</th><th class="num">수량</th><th>결과</th><th>처리</th></tr></thead><tbody>
+  ${L.map(r=>`<tr><td class="sub">${r.n}</td><td><span class="nm">${r.name||'(이름 없음)'}</span><span class="cd">${r.code||'코드 없음'}</span></td><td class="num">${r.qty??r.qtyRaw}${r.kind==='change'?` <span class="sub">(현재 ${r.before})</span>`:''}</td>
+   <td>${r.kind==='change'?'<span class="tag t-blue">수량 변경</span>':r.kind==='same'?'<span class="tag t-gray">변경 없음</span>':r.kind==='check'?`<span class="tag t-orange">확인 필요</span> <span class="sub">${r.why}</span>`:r.kind==='new'?`<span class="tag t-gray">${r.why}</span>`:`<span class="tag t-red">${r.why}</span>`}</td>
+   <td>${r.kind==='check'?(r.ok?`<span class="tag t-green">${r.sug.name}로 반영</span>`:`<span class="fix"><button class="btn" style="padding:6px 10px;font-size:13px" data-fix="${r.n}">${r.sug.name}가 맞아요</button><button class="btn ghost" style="padding:6px 8px;font-size:13px" data-skip="${r.n}">건너뛰기</button></span>`):r.kind==='error'?'<span class="sub">파일에서 고친 뒤 다시 올리세요</span>':r.kind==='new'?'<span class="sub">반영하지 않아요</span>':''}</td></tr>`).join('')}</tbody></table></div>
+  <div style="display:flex;gap:10px;align-items:center"><span class="sub" style="flex:1">기준정보와 정확히 맞는 품목만 반영해요. 이름이 비슷하다고 자동으로 바꾸지 않아요. 파일에 없는 품목의 재고는 그대로 둬요.</span>
+   <button class="btn lg" data-act="upback1">열 다시 확인</button><button class="btn pri lg" data-act="toapply">${R.filter(r=>r.kind==='change'||r.kind==='same'||(r.kind==='check'&&r.ok)).length}개 반영 준비</button></div>`}
+ else if(u.step===3){const R=u.res,apply=R.filter(r=>r.kind==='change'||(r.kind==='check'&&r.ok)),same=R.filter(r=>r.kind==='same').length;
+  if(u.progress>=100){b=`<div class="done"><span class="ok">${I.check}</span><b style="font-size:22px">${apply.length}개 품목 재고를 바꿨어요</b><span class="sub">변경 없음 ${same}개 · 건너뜀 ${R.length-apply.length-same}개 · ${hm(Date.now())} 반영 · 원본 파일은 단말기에서 지웠어요</span>
+   <div style="display:flex;gap:8px"><button class="btn lg" data-act="undo">반영 되돌리기 (24시간 안)</button><button class="btn pri lg" data-go="inv">재고에서 확인</button></div></div>`}
+  else if(u.progress>0){b=`<div class="done"><b style="font-size:20px">반영하는 중이에요…</b><div class="progress"><i style="width:${u.progress}%"></i></div><span class="sub">${Math.round(apply.length*u.progress/100)} / ${apply.length}</span></div>`}
+  else b=`<div class="done" style="max-width:560px;margin:0 auto;align-items:stretch;text-align:left">
+   <b style="font-size:22px">재고 ${apply.length}개 품목을 바꿀게요</b>
+   <dl class="kv" style="background:var(--bg);border-radius:16px;padding:16px"><dt>파일</dt><dd>${u.file.name}</dd><dt>수량 변경</dt><dd>${apply.length}개</dd><dt>변경 없음</dt><dd>${same}개</dd><dt>반영 안 함</dt><dd>${R.length-apply.length-same}개 (확인 필요·오류·기준정보에 없음)</dd><dt>기준시각</dt><dd>${u.map.some(x=>x.f==='asof')?'파일의 기준시각 열을 써요':hm(Date.now())+' (파일에 기준시각 열이 없어 지금 시각으로 기록)'}</dd></dl>
+   <label class="check"><input type="checkbox" id="confirm" ${u.confirm?'checked':''}><span>약국에서 내보낸 현재 재고가 맞고, 이용자 문의 응답에 참고 자료로 쓰이는 것을 확인했어요.</span></label>
+   <div style="display:flex;gap:8px"><button class="btn lg" data-act="upback2" style="flex:1">뒤로</button><button class="btn pri lg" data-act="apply" style="flex:2" ${u.confirm?'':'disabled'}>${apply.length}개 반영하기</button></div></div>`}
+ return `<div class="up">${steps}<div class="upbody">${b}</div></div>`}
+
+/* ---------- 설정 ---------- */
+function vSet(){const R=[['sound','새 문의 소리','문의가 오면 소리와 진동으로 알려요'],['overdue','응답 권장 시간 알림','15분 안에 응답하지 않으면 다시 알려요'],['lowStock','안전재고 알림','재고가 안전재고보다 적어지면 알려요'],['keepAwake','화면 켜 두기','근무 시간에는 단말기 화면이 꺼지지 않아요'],['autoPause','영업시간 밖 자동 멈춤','영업 종료 후에는 문의를 받지 않아요']];
+ return `<div class="settings scroll">
+  <div class="card"><h3>알림·화면</h3>${R.map(r=>`<div class="srow"><span class="t"><b>${r[1]}</b><span>${r[2]}</span></span><button class="switch" data-set="${r[0]}" aria-pressed="${S.set[r[0]]}" aria-label="${r[1]}"></button></div>`).join('')}</div>
+  <div class="card"><h3>문의 받기</h3><div class="srow"><span class="t"><b>지금 상태</b><span>${S.recv?'문의를 받고 있어요':'잠시 멈춤 · 이용자 지도에 "지금 응답 어려움"으로 보여요'}</span></span><button class="btn" data-act="recv">${S.recv?'잠시 멈추기':'다시 받기'}</button></div>
+   <div class="srow"><span class="t"><b>영업시간</b><span>평일 09:00~21:00 · 토 10:00~18:00 · 일 휴무</span></span><button class="btn ghost">변경</button></div>
+   <div class="srow"><span class="t"><b>근무 약사</b><span>김약사(관리자) · 이약사</span></span><button class="btn ghost">관리</button></div></div>
+  <div class="card"><h3>재고 연동</h3><div class="srow"><span class="t"><b>POS 연동 방식</b><span>${S.sync.mode==='connector'?'약국 PC 커넥터 · 10분마다':S.sync.mode==='api'?'업체 API':'파일 가져오기만'}</span></span><button class="btn ghost" data-act="posconf">변경</button></div>
+   <div class="srow"><span class="t"><b>오래된 재고 표시</b><span>24시간 넘은 재고 기록은 응답 화면에 회색으로 표시해요</span></span></div></div>
+  <div class="card"><h3>기기</h3>__YAKRI_LIVE_ENTRY__<div class="srow"><span class="t"><b>결제 시연</b><span>가상 상품 결제</span></span><button class="btn" data-act="payment-demo">결제 열기</button></div><div class="srow"><span class="t"><b>약국 단말기 1</b><span>iPad mini · 앱 1.0.0 · 승인된 약국 계정으로만 사용</span></span></div><div class="srow"><span class="t"><b>로그아웃</b><span>다음 근무자가 로그인해야 문의를 볼 수 있어요</span></span><button class="btn danger">로그아웃</button></div></div>
+ </div>`}
+
+/* ---------- 렌더 ---------- */
+let renderedScene = '';
+function render(){
+ const titles={inbox:['문의 응답',`${INQ.filter(q=>q.status==='new').length}건 응답 필요 · 평균 응답 6분`],inv:['재고',`${INV.length}품목 · POS ${hm(S.sync.last)} 기준`],up:['재고 파일 올리기','엑셀·CSV를 읽어 우리 DB 재고에 반영해요'],set:['설정','이 단말기와 약국 설정']};
+ const t=titles[S.view];
+ const keepScroll=[...dev.querySelectorAll('.scroll,.tablewrap,.prevtab')].map(e=>e.scrollTop);
+ const W=S.orient==='portrait'?S.devW:S.devH, H=S.orient==='portrait'?S.devH:S.devW;
+ /* 폭 900pt 이상이면 왼쪽 메뉴(가로 배치), 좁으면 하단 탭(세로 배치) */
+ const portrait=W<900;
+ const scene=JSON.stringify([S.view, S.view==='inbox'&&S.pDetail ? S.sel : null,
+   S.view==='up' ? S.up.step : null]);
+ const entering=renderedScene!==''&&renderedScene!==scene;
+ const detailOnly=entering&&S.view==='inbox'&&!portrait&&S.pDetail;
+ const animate=(selector)=>dev.querySelector(selector)?.classList.add('yakri-enter');
+ renderedScene=scene;
+ dev.className='device'+(portrait?' portrait':'')+(W<600?' narrow':'');
+ dev.style.width=W+'px';dev.style.height=H+'px';
+ const todo=INQ.filter(q=>q.status==='new').length;
+ const tabbar=portrait?`<nav class="tabbar">${[['inbox','문의 응답',I.inbox,todo?`<span class="badge">${todo}</span>`:''],['inv','재고',I.box,''],['up','파일 올리기',I.upload,''],['set','설정',I.gear,'']].map(n=>`<button data-go="${n[0]}" ${S.view===n[0]?'aria-current="page"':''}>${n[2]}${n[1]}${n[3]}</button>`).join('')}</nav>`:'';
+ dev.innerHTML=(portrait?'':rail())+`<main class="main"><div class="top"><h1>${brandMark(24)}${t[0]}</h1><span class="meta">${t[1]}</span><span class="gap"></span>
+  __YAKRI_LIVE_QUICK_ENTRY__
+  ${portrait?`<button class="recvpill${S.recv?'':' off'}" data-act="recv"><i></i>${S.recv?'문의 받는 중':'잠시 멈춤'}</button>`:''}
+  <button class="pos${S.sync.state==='syncing'?' warn':''}" data-go="inv"><i></i>POS ${S.sync.state==='syncing'?'동기화 중':'시연 연결 · '+hm(S.sync.last)}</button></div>
+  <div class="body">${S.view==='inbox'?vInbox():S.view==='inv'?vInv():S.view==='up'?vUp():vSet()}</div>${tabbar}
+  ${S.sheet==='inv'?sheetInv():S.sheet==='pos'?sheetPos():''}
+  ${S.modal==='pause'?`<div class="modal" data-close="1"><div role="dialog" aria-label="문의 잠시 멈추기"><h3>문의를 잠시 멈출까요?</h3><span class="sub">멈춘 동안 이용자 지도에 "지금 응답 어려움"으로 보이고 새 문의가 오지 않아요. 이미 받은 문의는 계속 응답할 수 있어요.</span>
+   <div style="display:flex;flex-direction:column;gap:8px">${[[30,'30분 동안'],[60,'1시간 동안'],[0,'다시 켤 때까지']].map(o=>`<button class="opt" data-pause="${o[0]}"><b>${o[1]}</b></button>`).join('')}</div><button class="btn" data-close="1">취소</button></div></div>`:''}
+  ${S.toast?`<div class="toast" role="status"><span class="ic">${I.bell}</span><div><b>${S.toast[0]}</b>${S.toast[1]}</div>${S.toast[2]?`<button data-sel="${S.toast[2]}">열기</button>`:''}</div>`:''}
+ </main>`;
+ if(entering) animate(detailOnly?'.idetail':'.body');
+ [...dev.querySelectorAll('.scroll,.tablewrap,.prevtab')].forEach((e,i)=>{if(keepScroll[i])e.scrollTop=keepScroll[i]});
+ const iq=$('#invq');if(iq){iq.oninput=e=>{S.invQ=e.target.value;const p=e.target.selectionStart;render();const n=$('#invq');n.focus();n.setSelectionRange(p,p)}}
+
+
+ const cf=$('#confirm');if(cf){cf.onchange=e=>{S.up.confirm=e.target.checked;render()}}
+ dev.querySelectorAll('select[data-map]').forEach(s=>s.onchange=e=>{S.up.map[+s.dataset.map]={f:e.target.value,c:0};render()});
+}
+
+dev.addEventListener('click',e=>{
+ const t=e.target.closest('[data-go],[data-act],[data-sel],[data-filter],[data-ans],[data-valid],[data-memo],[data-inv],[data-invf],[data-close],[data-adj],[data-safe],[data-mode],[data-sample],[data-rf],[data-fix],[data-skip],[data-set],[data-pause]');
+ if(!t)return;const d=t.dataset;
+ if(d.close){if(e.target!==t&&!t.matches('button'))return;S.sheet=null;S.modal=null;render();return}
+ if(d.go){S.view=d.go;S.sheet=null;render();return}
+ if(d.sel){const q=P(d.sel);S.view='inbox';S.sel=d.sel;S.pDetail=true;S.filter=q.status==='new'?'todo':q.status;S.toast=null;render();return}
+ if(d.filter){S.filter=d.filter;const f=INQ.filter(q=>(d.filter==='todo'?'new':d.filter)===q.status);S.sel=f[0]?.id||null;render();return}
+ if(d.ans){const [q,i,v]=d.ans.split(':');(S.drafts[q]||(S.drafts[q]={}))[i]=v;render();return}
+ if(d.valid){const [q,m]=d.valid.split(':');S.valid[q]=+m;render();return}
+ if(d.memo){const [q,k]=d.memo.split(':');const a=S.memo[q]||(S.memo[q]=[]);const n=+k;a.includes(n)?a.splice(a.indexOf(n),1):a.push(n);render();return}
+ if(d.inv){S.invSel=d.inv;S.adj={};S.sheet='inv';render();return}
+ if(d.invf){S.invF=S.invF===d.invf&&d.invf!=='all'?'all':d.invf;render();return}
+ if(d.adj){const r=invBy(S.invSel);S.adj[r.code]=Math.max(0,(S.adj[r.code]??r.qty)+(+d.adj));render();return}
+ if(d.safe){const r=invBy(S.invSel);r.safe=Math.max(0,r.safe+(+d.safe));render();return}
+ if(d.mode){if(d.mode==='api'){toast('업체 API는 아직 쓸 수 없어요','POS 업체와 계약·인증키 발급이 필요해요');return}S.sync.mode=d.mode;render();return}
+ if(d.sample){startUpload(d.sample==='xlsx'?sample():sampleCsv());return}
+ if(d.rf){S.up.rf=S.up.rf===d.rf?'all':d.rf;render();return}
+ if(d.fix){const r=S.up.res.find(x=>x.n===+d.fix);r.ok=true;render();return}
+ if(d.skip){const r=S.up.res.find(x=>x.n===+d.skip);r.kind='new';r.why='건너뛰었어요';render();return}
+ if(d.set){S.set[d.set]=!S.set[d.set];render();return}
+ if(d.pause!=null){S.recv=false;S.pauseUntil=+d.pause?Date.now()+(+d.pause)*60000:null;S.modal=null;toast('문의를 잠시 멈췄어요',S.pauseUntil?`${hm(S.pauseUntil)}에 다시 받아요`:'설정이나 왼쪽 위에서 다시 켤 수 있어요');return}
+ switch(d.act){
+  case 'workspace-live':window.webkit?.messageHandlers?.yakriCounter?.postMessage('openWorkspace');break;
+  case 'payment-demo':window.webkit?.messageHandlers?.yakriCounter?.postMessage('openPayment');break;
+  case 'recv':if(S.recv){S.modal='pause';render()}else{S.recv=true;S.pauseUntil=null;toast('다시 문의를 받아요','이용자 지도에 "문의 가능"으로 보여요')}break;
+  case 'send':{const q=P(d.q),dr=S.drafts[q.id];q.status='sent';q.ans=q.items.map((_,i)=>dr[i]);q.valid=S.valid[q.id]||30;q.sentAt=Date.now();q.memos=(S.memo[q.id]||[]).map(k=>MEMOS[k]);
+   const next=INQ.find(x=>x.status==='new');S.sel=next?next.id:q.id;S.filter=next?'todo':'sent';if(tabLayout())S.pDetail=false;toast('응답을 보냈어요',`${q.items[0].name}${q.items.length>1?' 외':''} · ${q.valid}분 동안 이용자 화면에 보여요`);break}
+  case 'skip':{const q=P(d.q);q.status='expired';const next=INQ.find(x=>x.status==='new');S.sel=next?.id||null;S.pDetail=false;toast('응답하지 않고 닫았어요','이용자에게는 "응답 없음"으로 보여요');break}
+  case 'extend':{const q=P(d.q);q.valid+=15;toast('유효시간을 늘렸어요',`이제 ${q.valid}분 동안 보여요`);break}
+  case 'retract':{const q=P(d.q);q.status='new';delete S.drafts[q.id];S.filter='todo';toast('응답을 철회했어요','다시 선택해서 보내 주세요');break}
+  case 'plist':S.pDetail=false;render();break;
+  case 'posconf':S.sheet='pos';render();break;
+  case 'syncnow':S.sync.state='syncing';render();setTimeout(()=>{S.sync.state='ok';S.sync.last=Date.now();INV.forEach(r=>{if(r.src==='pos')r.at=Date.now()});toast('POS와 동기화했어요',`${INV.length}품목 확인 · 바뀐 품목 3개`)},1600);break;
+  case 'saveadj':{const r=invBy(S.invSel);r.qty=S.adj[r.code];r.src='manual';r.at=Date.now();S.sheet=null;toast('재고를 보정했어요',`${r.name} ${r.qty}${r.unit} · ${$('#reason')?.value||'실사 수량 차이'}`);break}
+  case 'analyze':analyze();break;
+  case 'upback':S.up.step=0;render();break;
+  case 'upback1':S.up.step=1;render();break;
+  case 'upback2':S.up.step=2;render();break;
+  case 'toapply':S.up.step=3;S.up.confirm=false;S.up.progress=0;render();break;
+  case 'apply':{const apply=S.up.res.filter(r=>r.kind==='change'||(r.kind==='check'&&r.ok));S.up.undo=apply.map(r=>{const x=r.sug||invBy(r.code);return [x.code,x.qty,x.src,x.at]});
+   const tick=()=>{S.up.progress=Math.min(100,S.up.progress+20);render();if(S.up.progress<100)setTimeout(tick,180);else{apply.forEach(r=>{const x=r.sug||invBy(r.code);x.qty=r.qty;x.src='file';x.at=Date.now()})}};tick();break}
+  case 'undo':{(S.up.undo||[]).forEach(([c,q,s,a])=>{const x=invBy(c);x.qty=q;x.src=s;x.at=a});S.up={...S.up,step:0,progress:0,undo:null};toast('반영을 되돌렸어요','올리기 전 재고로 돌아갔어요');break}
+ }
+});
+dev.addEventListener('keydown',e=>{const r=e.target.closest('tr[data-inv]');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();r.click()}});
+/* 새 문의 도착 시뮬레이션 */
+setInterval(()=>{if(!S.recv||!incoming.length)return;const it=incoming.shift();const q={id:'q'+(INQ.length+1),at:Date.now(),dist:[350,760][incoming.length%2],items:[it],status:'new',via:'약 이름 검색'};INQ.push(q);
+ toast('새 문의가 왔어요',`${it.name} · ${km(q.dist)}${S.set.sound?' · 🔔':''}`,q.id)},25000);
+setInterval(()=>{dev.querySelectorAll('[data-due]').forEach(el=>{const q=P(el.dataset.due);const l=DUE-Math.floor((Date.now()-q.at)/60000);el.textContent=l<=0?'시간 지남':l+'분'})},15000);
+function fit(){
+ const w=document.documentElement.clientWidth;
+ const h=document.documentElement.clientHeight;
+ const portrait=w<900;
+ S.orient=portrait?'portrait':'landscape';
+ S.devW=portrait?w:h;
+ S.devH=portrait?h:w;
+ render();
+}
+addEventListener('resize',fit);
+fit();
+document.fonts.ready.then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+ window.webkit?.messageHandlers?.yakriCounter?.postMessage('terminalReady');
+})));
+})();
+</script>
+
+</body></html>

@@ -14,7 +14,7 @@ class FakeInventory implements PharmacyInventoryRepository {
   Completer<InventoryPreview?>? picked;
   final item = InventoryItem(
     code: '001',
-    name: '시험 약품',
+    name: '이지엔6애니연질캡슐(이부프로펜)_(0.2g/1캡슐)',
     quantity: 30,
     unit: '정',
     asOf: DateTime.utc(2026, 11, 17),
@@ -47,6 +47,14 @@ class FakeInventory implements PharmacyInventoryRepository {
 }
 
 void main() {
+  testWidgets('inventory name places package strength on a separate line', (tester) async {
+    final repo = FakeInventory()..commits = 1;
+    await tester.pumpWidget(MaterialApp(home: PharmacyInventoryScreen(repository: repo)));
+    await tester.pumpAndSettle();
+    expect(find.text('이지엔6애니연질캡슐(이부프로펜)\n(0.2g/1캡슐)'), findsOneWidget);
+    expect(find.text('30 정'), findsOneWidget);
+    expect(repo.item.name, '이지엔6애니연질캡슐(이부프로펜)_(0.2g/1캡슐)');
+  });
   testWidgets('preview does not write; only explicit confirm commits', (tester) async {
     final repo = FakeInventory();
     await tester.pumpWidget(MaterialApp(home: PharmacyInventoryScreen(repository: repo)));

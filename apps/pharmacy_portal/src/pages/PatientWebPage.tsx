@@ -9,7 +9,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { MedicinePhotos } from "../features/patient/MedicinePhotos";
 import { RoadLoader } from "../components/RoadLoader";
 import { PatientAccountPanel } from "../features/patient/PatientAccountPanel";
 import { createConfiguredPatientAccountRepository } from "../features/patient/patientAccountRepository";
@@ -736,10 +735,14 @@ function PatientSearchContent({
                       다시 검색
                     </button>
                   </div>
-                  <MedicinePhotos
-                    code={selected.productCode}
-                    name={selectedHeading.name}
-                  />
+                  <a
+                    className="smallButton officialMedicineLink"
+                    href="https://nedrug.mfds.go.kr/searchDrug"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    식약처에서 의약품 정보 확인
+                  </a>
                   {projectRepository && (
                     <ProjectInquiryPanel
                       key={selected.productCode}

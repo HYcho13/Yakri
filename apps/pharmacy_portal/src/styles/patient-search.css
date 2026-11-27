@@ -65,7 +65,7 @@
 .patientSearchPage .nearbyPharmacyList li:hover { background: var(--search-hover); transform: none; box-shadow: none; }
 .patientSearchPage .selectedMedicineText { border: 0; padding-left: 0; }
 .patientSearchPage .selectedMedicineText h2 { font-size: clamp(24px, 3vw, 36px); }
-.patientSearchPage .regionFallback, .patientSearchPage .medicinePhotoFrame { border-color: var(--search-rule); border-radius: 16px; background: transparent; }
+.patientSearchPage .regionFallback { border-color: var(--search-rule); border-radius: 16px; background: transparent; }
 .patientSearchPage .patientSearchNotice { border-top: 1px solid var(--search-rule); padding-top: 24px; color: var(--search-secondary); }
 .patientSearchPage .patientSearchNotice strong { font-size: 13px; }
 .patientSearchPage .patientSearchNotice p { font-size: 13px; max-width: 760px; }

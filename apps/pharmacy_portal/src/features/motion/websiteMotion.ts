@@ -14,7 +14,7 @@ export function prefersReducedMotion() {
   );
 }
 const incoming =
-  '.staffWorkspaceReady,article,li,.selectedMedicineHeader,.medicinePhotoGrid,.patientAccountGrid,.patientAccountSignedIn,.patientAccountConsent,.nearbyHome,.demoInboxItem,.emptyState,.applicationStatusSummary,[role="dialog"],[role="status"],[role="alert"]';
+  '.staffWorkspaceReady,article,li,.selectedMedicineHeader,.patientAccountGrid,.patientAccountSignedIn,.patientAccountConsent,.nearbyHome,.demoInboxItem,.emptyState,.applicationStatusSummary,[role="dialog"],[role="status"],[role="alert"]';
 const updated =
   '[role="status"],[role="alert"],.notice,.error,.staffSelectionCount,.demoInboxItem > p';
 /** Animate only current DOM. No outgoing copies, input values, timers delaying auth or typing. */

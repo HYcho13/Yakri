@@ -7,7 +7,7 @@ import 'package:yakri_patient/ui/features/search/widgets/project_pharmacy_action
 import 'package:yakri_patient/ui/features/search/widgets/medicine_catalog_name.dart';
 import 'package:yakri_patient/domain/models/inquiry.dart';
 import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
-import 'package:yakri_patient/ui/core/widgets/medicine_photo_reference.dart';
+import 'package:yakri_patient/ui/core/widgets/official_medicine_information_link.dart';
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_app_bar.dart';
 import 'package:yakri_patient/data/repositories/agreement_repository.dart';
@@ -278,10 +278,7 @@ class _MedicineSearchScreenState extends State<MedicineSearchScreen> {
                         const SizedBox(height: 16),
                         MedicineCatalogName(registeredName: _selectedMedicine!.displayName),
                         const SizedBox(height: 16),
-                        MedicinePhotoReference(
-                          name: _selectedMedicine!.displayName,
-                          productCode: _selectedMedicine!.productCode,
-                        ),
+                        const OfficialMedicineInformationLink(),
                         const SizedBox(height: 12),
                         if (_selectedMedicine!.ingredientName case final ingredient?)
                           Text('성분: $ingredient'),
@@ -570,10 +567,7 @@ class _CatalogResultTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     MedicineCatalogName(registeredName: medicine.displayName),
-                    MedicinePhotoReference(
-                      name: medicine.displayName,
-                      productCode: medicine.productCode,
-                    ),
+
                     if (medicine.supportingLabel.isNotEmpty) ...[
                       const SizedBox(height: 3),
                       Text(

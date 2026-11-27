@@ -287,11 +287,28 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: YakriAppBar(
         context: context,
-        title: Text(
-          context.l10n.appName,
-          style: TextStyle(fontWeight: FontWeight.w800),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(
+              Theme.of(context).brightness == Brightness.dark
+                  ? 'assets/images/app_icon_dark.png'
+                  : 'assets/images/app_icon_light.png',
+              width: 30,
+              height: 30,
+              excludeFromSemantics: true,
+            ),
+            const SizedBox(width: 8),
+            Text(context.l10n.appName, style: const TextStyle(fontWeight: FontWeight.w800)),
+          ],
         ),
         actions: [
+          IconButton(
+            key: const Key('home-search-tab'),
+            tooltip: context.l10n.searchTab,
+            icon: const Icon(LucideIcons.search),
+            onPressed: YakriButtonHaptics.tap(_openSearch),
+          ),
           IconButton(
             key: const Key('account-button'),
             onPressed: YakriButtonHaptics.tap(_openAccount),
@@ -444,7 +461,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
       bottomNavigationBar: _QuickDock(
-        onSearch: _openSearch,
+        onNearby: _openNearbyPharmacies,
         onHistory: _openHistory,
         onSettings: _openSettings,
       ),
@@ -604,12 +621,12 @@ class _ActivityTile extends StatelessWidget {
 
 class _QuickDock extends StatelessWidget {
   const _QuickDock({
-    required this.onSearch,
+    required this.onNearby,
     required this.onHistory,
     required this.onSettings,
   });
 
-  final VoidCallback onSearch;
+  final VoidCallback onNearby;
   final VoidCallback onHistory;
   final VoidCallback onSettings;
 
@@ -643,10 +660,10 @@ class _QuickDock extends StatelessWidget {
                       color: palette.accent,
                     ),
                     _DockItem(
-                      key: const Key('home-search-tab'),
-                      icon: LucideIcons.search,
-                      label: context.l10n.searchTab,
-                      onTap: onSearch,
+                      key: const Key('home-nearby-tab'),
+                      icon: LucideIcons.mapPin,
+                      label: context.l10n.homeNearbyTab,
+                      onTap: onNearby,
                     ),
                     _DockItem(
                       key: const Key('home-history-tab'),

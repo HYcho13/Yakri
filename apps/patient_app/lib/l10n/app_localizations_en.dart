@@ -772,4 +772,55 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get staffLiveTurnOn => 'Turn on Lock Screen status';
+
+  @override
+  String get setupLocationTitle => 'Location settings';
+
+  @override
+  String get setupLocationNotice =>
+      'Your location is used only to calculate distances and is not sent to pharmacies.';
+
+  @override
+  String get setupUseCurrent => 'Use current location';
+
+  @override
+  String get setupUseAddress => 'Set an address';
+
+  @override
+  String get setupChooseList => 'Choose from pharmacy list';
+
+  @override
+  String get setupChangeLocation => 'Change location';
+
+  @override
+  String get setupNearbyTitle => 'Explore nearby\npharmacies';
+
+  @override
+  String get setupNearby => 'Nearby pharmacies';
+
+  @override
+  String get setupSelectNearby => 'Choose a nearby pharmacy';
+
+  @override
+  String get setupMapNotice =>
+      'Your location is used to calculate distance and is not saved in pharmacies or inquiries.';
+
+  @override
+  String get setupLocating => 'Finding your current location';
+
+  @override
+  String get setupSetLocation => 'Set a location to find nearby pharmacies';
+
+  @override
+  String get setupRetryPharmacies => 'Retry pharmacy locations';
+
+  @override
+  String get homeNearbyTab => 'Pharmacies';
+
+  @override
+  String get officialMedicineInformationLink => 'Check official medicine information (MFDS)';
+
+  @override
+  String get officialMedicineInformationLinkFailure =>
+      'Could not open the MFDS website. Try again.';
 }

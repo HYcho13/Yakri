@@ -237,6 +237,24 @@ describe('PatientWebPage', () => {
     expect(screen.getByText(/16g\/500mL\(무색소\) · 정제 · 한국얀센/)).toBeTruthy();
   });
 
+  it('선택한 약품은 사진 대신 조회정보를 전달하지 않는 식약처 링크를 제공한다', async () => {
+    render(<PatientWebPage accountRepository={acceptedAccountRepository()} repository={new FakePatientRepository()} />);
+    const label = '식약처에서 의약품 정보 확인';
+    expect(screen.queryByRole('link', { name: label })).toBeNull();
+
+    fireEvent.change(await screen.findByLabelText('처방전에서 확인한 약품명'), {
+      target: { value: '타이레놀' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '약품 찾기' }));
+    fireEvent.click(await screen.findByRole('button', { name: '선택' }));
+
+    const link = screen.getByRole('link', { name: label });
+    expect(link.getAttribute('href')).toBe('https://nedrug.mfds.go.kr/searchDrug');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toContain('noreferrer');
+    expect(screen.queryByRole('img', { name: /타이레놀/ })).toBeNull();
+  });
+
   it('약품을 고른 뒤 위치를 허용하면 주변 약국을 서버 순서 그대로 보여준다', async () => {
     stubGeolocationSuccess(37.4979, 127.0276);
     const repository = new FakePatientRepository();

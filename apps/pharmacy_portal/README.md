@@ -30,7 +30,7 @@ VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
 ## 현재 제공 범위 (2026-10-05 문서 대조)
 
 - 환자 웹은 로그인과 최신 필수 약관 동의 확인 후 검색·결과·주변 약국 영역을 표시합니다. 로그아웃·계정 변경 시 이전 검색과 위치를 초기화합니다.
-- 낱알 사진은 공식 코드로 연결합니다. 포장 사진 표시 구조는 있지만 승인된 포장 manifest는 현재 0품목입니다.
+- 공식 품목 정보는 [약품 사진과 공식 품목 정보 정책](../../docs/LEGAL_COMPLIANCE.md#54-약품-사진과-공식-품목-정보)에 따라 제공합니다.
 - 주변 약국 목록은 공개 디렉터리이며 YakRi 가입·문의 응답·영업·재고를 보증하지 않습니다.
 - 이용약관·개인정보처리방침은 `#/legal/terms`·`#/legal/privacy`에서 서버 JSON으로 표시합니다. 원문은 `backend/supabase/functions/legal/documents.ts`에서 관리합니다.
 - 증상 기반 제품 검색은 잠정 중단 상태입니다. 최신 배포·기기 검증 기록은 [인계 보드](../../docs/AI_HANDOFF.md)를 확인합니다.

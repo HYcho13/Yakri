@@ -1502,6 +1502,102 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'잠금 화면 현황 켜기'**
   String get staffLiveTurnOn;
+
+  /// No description provided for @setupLocationTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'위치 설정'**
+  String get setupLocationTitle;
+
+  /// No description provided for @setupLocationNotice.
+  ///
+  /// In ko, this message translates to:
+  /// **'위치는 주변 약국 거리 계산에만 사용하고 약국에는 전달하지 않아요.'**
+  String get setupLocationNotice;
+
+  /// No description provided for @setupUseCurrent.
+  ///
+  /// In ko, this message translates to:
+  /// **'현재 위치 사용'**
+  String get setupUseCurrent;
+
+  /// No description provided for @setupUseAddress.
+  ///
+  /// In ko, this message translates to:
+  /// **'주소로 직접 설정'**
+  String get setupUseAddress;
+
+  /// No description provided for @setupChooseList.
+  ///
+  /// In ko, this message translates to:
+  /// **'약국 목록으로 선택'**
+  String get setupChooseList;
+
+  /// No description provided for @setupChangeLocation.
+  ///
+  /// In ko, this message translates to:
+  /// **'위치 다시 설정'**
+  String get setupChangeLocation;
+
+  /// No description provided for @setupNearbyTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'주변 약국을\n확인해 보세요'**
+  String get setupNearbyTitle;
+
+  /// No description provided for @setupNearby.
+  ///
+  /// In ko, this message translates to:
+  /// **'주변 약국'**
+  String get setupNearby;
+
+  /// No description provided for @setupSelectNearby.
+  ///
+  /// In ko, this message translates to:
+  /// **'주변 약국 선택'**
+  String get setupSelectNearby;
+
+  /// No description provided for @setupMapNotice.
+  ///
+  /// In ko, this message translates to:
+  /// **'위치는 거리 계산에만 사용하며 약국·문의에 저장하지 않아요.'**
+  String get setupMapNotice;
+
+  /// No description provided for @setupLocating.
+  ///
+  /// In ko, this message translates to:
+  /// **'현재 위치를 확인하고 있어요'**
+  String get setupLocating;
+
+  /// No description provided for @setupSetLocation.
+  ///
+  /// In ko, this message translates to:
+  /// **'주변 약국을 찾을 위치를 설정해 주세요'**
+  String get setupSetLocation;
+
+  /// No description provided for @setupRetryPharmacies.
+  ///
+  /// In ko, this message translates to:
+  /// **'약국 위치 다시 확인'**
+  String get setupRetryPharmacies;
+
+  /// No description provided for @homeNearbyTab.
+  ///
+  /// In ko, this message translates to:
+  /// **'약국 찾기'**
+  String get homeNearbyTab;
+
+  /// No description provided for @officialMedicineInformationLink.
+  ///
+  /// In ko, this message translates to:
+  /// **'식약처에서 의약품 정보 확인'**
+  String get officialMedicineInformationLink;
+
+  /// No description provided for @officialMedicineInformationLinkFailure.
+  ///
+  /// In ko, this message translates to:
+  /// **'식약처 페이지를 열지 못했어요. 다시 시도해 주세요.'**
+  String get officialMedicineInformationLinkFailure;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -1,5 +1,5 @@
 import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
-import 'package:yakri_patient/ui/core/widgets/medicine_photo_reference.dart';
+import 'package:yakri_patient/ui/core/widgets/official_medicine_information_link.dart';
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_app_bar.dart';
 import 'package:yakri_patient/data/repositories/agreement_repository.dart';
@@ -72,7 +72,7 @@ class PrescriptionReviewScreen extends StatelessWidget {
                 medicineName: medicineName,
                 onEdit: () => _editMedicine(context),
               ),
-              MedicinePhotoReference(name: medicineName),
+              const OfficialMedicineInformationLink(),
               const SizedBox(height: 24),
               FilledButton.icon(
                 key: const Key('confirm-prescription-button'),

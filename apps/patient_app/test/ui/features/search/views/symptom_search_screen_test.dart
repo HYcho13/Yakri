@@ -41,7 +41,7 @@ SymptomSearchResult _result(String name, {bool empty = false, int count = 1}) =>
     });
 
 void main() {
-  testWidgets('source sheet shows full attribution and missing photos remain explicit', (
+  testWidgets('source sheet shows full attribution and results contain no image widgets', (
     tester,
   ) async {
     final repository = _Repository();
@@ -53,7 +53,7 @@ void main() {
     );
     repository.operations.single.complete(_result('검증 제품'));
     await tester.pumpAndSettle();
-    expect(find.text('제공된 낱알사진 없음'), findsOneWidget);
+    expect(find.byType(Image), findsNothing);
     await tester.ensureVisible(find.text('출처 보기'));
     await tester.tap(find.text('출처 보기'));
     await tester.pumpAndSettle();
@@ -127,12 +127,15 @@ void main() {
     await tester.tap(find.text('선택할 제품'));
     await tester.pumpAndSettle();
     expect(find.text('효능'), findsOneWidget);
+    expect(find.text('식약처에서 의약품 정보 확인'), findsOneWidget);
     expect(chosen, isNull);
     await tester.scrollUntilVisible(
       find.text('이 약품명으로 검색하기'),
       250,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.text('이 약품명으로 검색하기'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('이 약품명으로 검색하기'));
     await tester.pumpAndSettle();
     expect(chosen?.name, '선택할 제품');

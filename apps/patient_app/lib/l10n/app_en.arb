@@ -250,5 +250,21 @@
   "staffLiveChecking": "Checking device support",
   "staffLiveTurnOff": "Turn off Lock Screen status",
   "staffLiveUnavailable": "Live Activity unavailable",
-  "staffLiveTurnOn": "Turn on Lock Screen status"
+  "staffLiveTurnOn": "Turn on Lock Screen status",
+  "setupLocationTitle": "Location settings",
+  "setupLocationNotice": "Your location is used only to calculate distances and is not sent to pharmacies.",
+  "setupUseCurrent": "Use current location",
+  "setupUseAddress": "Set an address",
+  "setupChooseList": "Choose from pharmacy list",
+  "setupChangeLocation": "Change location",
+  "setupNearbyTitle": "Explore nearby\npharmacies",
+  "setupNearby": "Nearby pharmacies",
+  "setupSelectNearby": "Choose a nearby pharmacy",
+  "setupMapNotice": "Your location is used to calculate distance and is not saved in pharmacies or inquiries.",
+  "setupLocating": "Finding your current location",
+  "setupSetLocation": "Set a location to find nearby pharmacies",
+  "setupRetryPharmacies": "Retry pharmacy locations",
+  "homeNearbyTab": "Pharmacies",
+  "officialMedicineInformationLink": "Check official medicine information (MFDS)",
+  "officialMedicineInformationLinkFailure": "Could not open the MFDS website. Try again."
 }

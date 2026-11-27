@@ -170,6 +170,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+  testWidgets('terminal filters expired requests in the landscape layout', (tester) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final repo = TwoMedicineStaff();
+    repo.pendingInquiries = Completer<List<StaffInquiry>>()
+      ..complete([
+        repo.row,
+        StaffInquiry(
+          record: DemoInquiry(
+            id: 'expired-request',
+            pharmacyName: '테스트 약국',
+            status: 'queued',
+            expiresAt: DateTime(2020),
+          ),
+          medicineNames: const ['만료된 약품'],
+        ),
+      ]);
+    await mountTablet(tester, repo, size: const Size(940, 850));
+    expect(find.byKey(const Key('staff-workspace-split')), findsOneWidget);
+    expect(find.textContaining('만료된 약품'), findsNothing);
+    final expired = find.byKey(const ValueKey('staff-filter-expired'));
+    await tester.scrollUntilVisible(expired, 180, scrollable: queueScroll(true));
+    await tester.ensureVisible(expired);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(expired.hitTestable(), 160, scrollable: queueScroll(true));
+    await tester.tap(expired.hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.textContaining('만료된 약품'), findsWidgets);
+    expect(find.byKey(const ValueKey('staff-send-expired-request')), findsNothing);
+  });
   testWidgets(
     'wide screen separates overview and queue and sends only explicitly completed responses',
     (tester) async {

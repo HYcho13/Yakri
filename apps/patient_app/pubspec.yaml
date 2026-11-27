@@ -91,10 +91,10 @@ flutter:
   uses-material-design: true
 
   assets:
+    - tool/counter_showcase/assets/terminal.html
+    - tool/counter_showcase/assets/terminal_live.js
     - assets/fonts/GowunBatang-OFL.txt
     - assets/fonts/Pretendard-OFL.txt
-    - assets/data/medicine_photos.json
-    - assets/data/medicine_package_photos.json
     - assets/images/mfds-source-logo.gif
     - assets/images/yakri-brandmark.png
     - assets/images/app_icon_light.png

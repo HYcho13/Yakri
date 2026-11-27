@@ -461,20 +461,23 @@ class _StaffWorkspaceScreenState extends State<StaffWorkspaceScreen> with Widget
     return phase == DemoInquiryPhase.waitingReceipt || phase == DemoInquiryPhase.waitingResponse;
   }
 
+  bool _isExpired(StaffInquiry inquiry) =>
+      inquiry.record.phaseAt(DateTime.now()) == DemoInquiryPhase.expired;
+
+  bool _matchesFilter(StaffInquiry inquiry, String filter) => switch (filter) {
+    'waiting' => _needsResponse(inquiry),
+    'responded' => inquiry.record.status == 'responded',
+    'expired' => _isExpired(inquiry),
+    _ => true,
+  };
+
   @override
   Widget build(BuildContext context) {
-    final visible =
-        _inquiries
-            .where(
-              (i) =>
-                  _filter == 'all' ||
-                  (_filter == 'waiting' ? _needsResponse(i) : i.record.status == 'responded'),
-            )
-            .toList()
-          ..sort((a, b) {
-            if (_needsResponse(a) != _needsResponse(b)) return _needsResponse(a) ? -1 : 1;
-            return a.record.expiresAt.compareTo(b.record.expiresAt);
-          });
+    final visible = _inquiries.where((inquiry) => _matchesFilter(inquiry, _filter)).toList()
+      ..sort((a, b) {
+        if (_needsResponse(a) != _needsResponse(b)) return _needsResponse(a) ? -1 : 1;
+        return a.record.expiresAt.compareTo(b.record.expiresAt);
+      });
     final selectedInquiry =
         visible.where((i) => i.record.id == _selectedInquiry).firstOrNull ??
         (visible.isEmpty ? null : visible.first);
@@ -545,7 +548,7 @@ class _StaffWorkspaceScreenState extends State<StaffWorkspaceScreen> with Widget
           builder: (context, viewport) {
             final split =
                 _authorized &&
-                viewport.maxWidth >= 1000 &&
+                viewport.maxWidth >= 900 &&
                 MediaQuery.textScalerOf(context).scale(16) <= 21;
             return AdaptiveBody(
               maxWidth: split ? 1280 : 720,
@@ -556,7 +559,7 @@ class _StaffWorkspaceScreenState extends State<StaffWorkspaceScreen> with Widget
                       children: [
                         SizedBox(
                           key: const Key('staff-overview-pane'),
-                          width: 340,
+                          width: viewport.maxWidth >= 1050 ? 340 : 300,
                           child: _queueList(
                             visible: visible,
                             lead: [
@@ -887,11 +890,22 @@ class _StaffWorkspaceScreenState extends State<StaffWorkspaceScreen> with Widget
             'waiting': context.l10n.staffNeedsReply,
             'all': context.l10n.staffAll,
             'responded': context.l10n.staffCompleted,
+            'expired': context.l10n.staffPhaseExpired,
           }.entries)
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: ChoiceChip(
-                label: Text(filter.value),
+                key: ValueKey('staff-filter-${filter.key}'),
+                label: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(filter.value),
+                    const SizedBox(width: 6),
+                    Text(
+                      '${_inquiries.where((inquiry) => _matchesFilter(inquiry, filter.key)).length}',
+                    ),
+                  ],
+                ),
                 selected: _filter == filter.key,
                 onSelected: (_) => setState(() => _filter = filter.key),
               ),

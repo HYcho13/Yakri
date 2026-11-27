@@ -6,7 +6,7 @@ import 'package:yakri_patient/domain/models/medicine_catalog_item.dart';
 import 'package:yakri_patient/ui/features/search/views/prescription_batch_search_screen.dart';
 import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_content_switcher.dart';
-import 'package:yakri_patient/ui/core/widgets/medicine_photo_reference.dart';
+import 'package:yakri_patient/ui/core/widgets/official_medicine_information_link.dart';
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_app_bar.dart';
 import 'package:yakri_patient/data/repositories/agreement_repository.dart';
@@ -589,7 +589,7 @@ class _Review extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text('사용자 확인 필요'),
-                  MedicinePhotoReference(name: medicines[index]),
+                  const OfficialMedicineInformationLink(),
                 ],
               ),
               trailing: PopupMenuButton<String>(

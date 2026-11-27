@@ -319,16 +319,6 @@
 .patientSearchPage .searchRow .primaryButton:focus-visible { outline: 2px solid var(--intro-green); outline-offset: 4px; }
 @media (prefers-reduced-motion: reduce) { .patientSearchPage .searchRow .primaryButton { transition: none; } .patientSearchPage .searchRow .primaryButton:hover:not(:disabled) { transform: none; } }
 
-.medicinePhotos { margin-block: 28px; }
-.medicinePhotoGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-.medicinePhotoCard { min-width: 0; margin: 0; }
-.medicinePhotoCard figcaption { margin-bottom: 12px; font-size: 16px; font-weight: 700; color: var(--intro-ink); }
-.medicinePhotoFrame { display: grid; place-items: center; min-height: 200px; padding: 20px; border: 1px solid var(--intro-line); background: var(--intro-bg); }
-.medicinePhotoFrame p { color: var(--muted); text-align: center; line-height: 1.7; }
-.medicinePhotoCrop { position: relative; width: 100%; max-width: 340px; overflow: hidden; }
-.medicinePhotoCrop img { position: absolute; height: auto; max-width: none; }
-.medicinePhotoNote { color: var(--muted); font-size: 13px; line-height: 1.75; }
-@media (max-width: 660px) { .medicinePhotoGrid { grid-template-columns: 1fr; } }
 
 /* Isolated graduation demo receiver uses existing portal theme tokens. */
 .demoInboxList { display: grid; gap: 1.5rem; margin-top: 2rem; text-align: left; }
@@ -394,3 +384,5 @@
 
 .inquiryOwnerActions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
 .inquiryOwnerActions p { flex-basis: 100%; }
+
+.officialMedicineLink { display: inline-block; margin-block: 12px; }

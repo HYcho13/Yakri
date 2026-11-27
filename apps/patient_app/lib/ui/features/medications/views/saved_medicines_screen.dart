@@ -1,5 +1,5 @@
 import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
-import 'package:yakri_patient/ui/core/widgets/medicine_photo_reference.dart';
+import 'package:yakri_patient/ui/core/widgets/official_medicine_information_link.dart';
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_app_bar.dart';
 import 'package:yakri_patient/data/repositories/saved_medicine_repository.dart';
@@ -346,7 +346,7 @@ class _SavedMedicinesScreenState extends State<SavedMedicinesScreen> {
                                   medicine.dosageForm,
                                 ].whereType<String>().join(' · '),
                               ),
-                              MedicinePhotoReference(name: medicine.displayName),
+                              const OfficialMedicineInformationLink(),
                             ],
                           ),
                           trailing: PopupMenuButton<String>(
