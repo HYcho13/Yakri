@@ -1,5 +1,14 @@
 # YakRi (약리)
 
+## 디자인 목업
+
+<p align="center">
+  <img src="docs/images/mockup-patient-app.png" alt="YakRi 환자 앱 시작 화면 목업" height="520">
+  <img src="docs/images/mockup-pharmacy-terminal.png" alt="YakRi 약국 단말기 문의 응답 화면 목업" height="520">
+</p>
+
+<p align="center">환자 앱 · 약국 단말기 (화면의 데이터는 예시입니다)</p>
+
 ## 현재 상태 (2026-10-14 인계 보드 기준)
 
 - 졸업 프로젝트 YakRi 저장소입니다. GWDC AgentGuard와 별도 프로젝트입니다.
