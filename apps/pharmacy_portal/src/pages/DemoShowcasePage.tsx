@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { LocalizedContent } from "../features/localization/LocalizedContent";
 import type { ResponseStatus } from "../features/pharmacy/staffWorkspaceRepository";
 import "./demo-showcase-page.css";
@@ -10,7 +10,7 @@ const flutterDemoApps = [
 
 type FlutterDemoApp = (typeof flutterDemoApps)[number]["id"];
 
-function FlutterDemoStage() {
+function FlutterDemoStage({ modeChoice }: { modeChoice: ReactNode }) {
   const [activeApp, setActiveApp] = useState<FlutterDemoApp>("patient");
   const [terminalOpened, setTerminalOpened] = useState(false);
 
@@ -21,21 +21,25 @@ function FlutterDemoStage() {
 
   return (
     <section aria-label="서버 연동 앱" className="demoFlutterStage">
-      <div className="demoModeSwitch" role="group" aria-label="앱 화면 선택">
-        {flutterDemoApps.map(({ id, title }) => (
-          <button
-            key={id}
-            type="button"
-            className="demoModeBtn"
-            aria-pressed={activeApp === id}
-            onClick={() => selectApp(id)}
-          >
-            {title}
-          </button>
-        ))}
+      <div className="demoFlutterToolbar">
+        <div className="demoModeSwitch demoDeviceSwitch" role="group" aria-label="앱 화면 선택">
+          {flutterDemoApps.map(({ id, title }) => (
+            <button
+              key={id}
+              type="button"
+              className="demoModeBtn"
+              aria-pressed={activeApp === id}
+              onClick={() => selectApp(id)}
+            >
+              {title}
+            </button>
+          ))}
+        </div>
+        {modeChoice}
       </div>
       {flutterDemoApps.map(({ id, title, href }) => {
         if (id === "terminal" && !terminalOpened) return null;
+        const patient = id === "patient";
         return (
           <article
             key={id}
@@ -43,16 +47,30 @@ function FlutterDemoStage() {
             aria-label={title}
             hidden={activeApp !== id}
           >
-            <header>
-              <h2>{title}</h2>
-              <a href={href} target="_blank" rel="noopener noreferrer">
-                새 탭에서 열기
-              </a>
+            <header className="demoFlutterGuide">
+              <h2>{patient ? "찾는 약을 약국에 문의하세요" : "도착한 문의에 응답하세요"}</h2>
+              <p>
+                {patient
+                  ? "품목을 선택해 약국에 문의하고, 도착한 답변을 앱에서 확인하세요."
+                  : "시연용 담당자 계정으로 로그인해 승인된 QA 약국의 문의를 확인하세요."}
+              </p>
+              {patient && (
+                <ol className="demoFlutterSteps">
+                  <li>약품명과 함량 확인</li>
+                  <li>QA 약국에 문의 보내기</li>
+                  <li>약국이 보낸 답변 확인</li>
+                </ol>
+              )}
+              <div className="demoFlutterLinks">
+                <a href={href} target="_blank" rel="noopener noreferrer">
+                  새 탭에서 열기 <span aria-hidden="true">↗</span>
+                </a>
+                {!patient && <a href="#/pharmacy-workspace">약국 설정 · 재고 관리</a>}
+              </div>
             </header>
-            <iframe src={href} title={title} />
-            {id === "terminal" && (
-              <a href="#/pharmacy-workspace">약국 설정 · 재고 관리 열기</a>
-            )}
+            <div className="demoFlutterFrame">
+              <iframe src={href} title={title} />
+            </div>
           </article>
         );
       })}
@@ -1352,12 +1370,12 @@ export function DemoShowcasePage() {
   if (liveMode) {
     return (
       <LocalizedContent>
-        <main className="portalPage contentWidth demoShowcasePage">
-          <header className="demoHeroBar">
-            <h1>약리 통합 시연 스테이지</h1>
+        <main className="portalPage contentWidth demoShowcasePage demoLivePage">
+          <header className="demoLiveHeading">
+            <h1>약리 서비스 시연</h1>
+            <p>환자가 보낸 문의가 약국의 답변으로 돌아오는 과정을 확인하세요.</p>
           </header>
-          {modeChoice}
-          <FlutterDemoStage />
+          <FlutterDemoStage modeChoice={modeChoice} />
         </main>
       </LocalizedContent>
     );
