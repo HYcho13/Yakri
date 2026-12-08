@@ -11,7 +11,7 @@ const flutterDemoApps = [
 
 type FlutterDemoApp = (typeof flutterDemoApps)[number]["id"];
 
-function FlutterDemoStage({ modeChoice }: { modeChoice: ReactNode }) {
+function FlutterDemoStage({ modeChoice, hidden }: { modeChoice: ReactNode; hidden: boolean }) {
   const { language } = useWebsiteLanguage();
   const [activeApp, setActiveApp] = useState<FlutterDemoApp>("patient");
   const [terminalOpened, setTerminalOpened] = useState(false);
@@ -22,7 +22,7 @@ function FlutterDemoStage({ modeChoice }: { modeChoice: ReactNode }) {
   }
 
   return (
-    <section aria-label="서버 연동 앱" className="demoFlutterStage">
+    <section aria-label="서버 연동 앱" className="demoFlutterStage" hidden={hidden}>
       <div className="demoFlutterToolbar">
         <div className="demoModeSwitch demoDeviceSwitch" role="group" aria-label="앱 화면 선택">
           {flutterDemoApps.map(({ id, title }) => (
@@ -377,6 +377,13 @@ function evaluateShadowTrial(
 export function DemoShowcasePage() {
   const hasFlutterApps = import.meta.env.VITE_YAKRI_FLUTTER_PREVIEWS === "true";
   const [liveMode, setLiveMode] = useState(hasFlutterApps);
+  const [modeChanged, setModeChanged] = useState(false);
+
+  function chooseMode(next: boolean) {
+    if (next === liveMode) return;
+    setModeChanged(true);
+    setLiveMode(next);
+  }
   const [view, setView] = useState<DemoView>("split");
 
   // Shared live browser state across Phone <-> Terminal <-> Pharmacy Settings
@@ -1354,7 +1361,7 @@ export function DemoShowcasePage() {
         className="demoModeBtn"
         aria-pressed={liveMode}
         onClick={() =>
-          setLiveMode(true)}
+          chooseMode(true)}
       >
         서버 연동 앱
       </button>
@@ -1363,81 +1370,75 @@ export function DemoShowcasePage() {
         className="demoModeBtn"
         aria-pressed={!liveMode}
         onClick={() =>
-          setLiveMode(false)}
+          chooseMode(false)}
       >
         합성 데이터 시연
       </button>
     </nav>
   );
 
-  if (liveMode) {
-    return (
-      <LocalizedContent>
-        <main className="portalPage contentWidth demoShowcasePage demoLivePage">
-          <header className="demoLiveHeading">
-            <h1>약리 서비스 시연</h1>
-            <p>환자가 보낸 문의가 약국의 답변으로 돌아오는 과정을 확인하세요.</p>
-          </header>
-          <FlutterDemoStage modeChoice={modeChoice} />
-        </main>
-      </LocalizedContent>
-    );
-  }
-
   return (
     <LocalizedContent>
-      <main className="portalPage contentWidth demoShowcasePage demoLivePage">
+      <main className="portalPage contentWidth demoShowcasePage demoLivePage"
+        data-mode-transition={modeChanged ? "true" : undefined}>
         <header className="demoLiveHeading">
           <h1>약리 서비스 시연</h1>
-          <p>발표·평가용 인터랙티브 시연 · 합성 데이터</p>
+          <p>
+            {liveMode
+              ? "환자가 보낸 문의가 약국의 답변으로 돌아오는 과정을 확인하세요."
+              : "발표·평가용 인터랙티브 시연 · 합성 데이터"}
+          </p>
         </header>
-        <section className="demoFlutterStage" aria-label="합성 데이터 시연">
-          <div className="demoFlutterToolbar demoSyntheticModes">
-            {modeChoice}
-            <button type="button" className="demoSecondaryBtn" onClick={resetDemo}>
-              시연 초기화
-            </button>
-          </div>
-          <nav className="demoModeSwitch demoDeviceSwitch demoSyntheticSwitch" aria-label="시연 화면 선택">
-            {([
-              ["split", "동시 시연 (핸드폰 + 약사 단말기)"],
-              ["phone", "핸드폰 (사용자)"],
-              ["terminal", "약사 응답 단말기"],
-              ["settings", "약국 설정 (약사)"],
-            ] as const).map(([id, label]) => (
-              <button key={id} type="button" className="demoModeBtn"
-                aria-pressed={view === id} onClick={() => setView(id)}>
-                {label}
+        {hasFlutterApps && <FlutterDemoStage modeChoice={modeChoice} hidden={!liveMode} />}
+        {!liveMode && (
+          <section className="demoFlutterStage" aria-label="합성 데이터 시연">
+            <div className="demoFlutterToolbar demoSyntheticModes">
+              {modeChoice}
+              <button type="button" className="demoSecondaryBtn" onClick={resetDemo}>
+                시연 초기화
               </button>
-            ))}
-          </nav>
-          <div className="demoSyntheticWorkspace">
-            {view === "split" && (
-              <div className="demoSplitStage">
-                {renderPhonePanel()}
-                {renderTerminalPanel()}
-              </div>
-            )}
-            {view === "phone" && (
-              <div className="demoSingleStage demoSinglePhone">
-                <header className="demoFlutterGuide">
-                  <h2>품목을 고르고 문의를 보내세요</h2>
-                  <p>합성 약품과 약국으로 흐름을 연습할 수 있어요.</p>
-                  <ol className="demoFlutterSteps">
-                    <li>약품명과 함량 확인</li>
-                    <li>약국 선택 후 문의 보내기</li>
-                    <li>약사 단말기로 전환해 답변하기</li>
-                  </ol>
-                </header>
-                {renderPhonePanel()}
-              </div>
-            )}
-            {view === "terminal" && (
-              <div className="demoSingleStage demoSingleTerminal">{renderTerminalPanel()}</div>
-            )}
-            {view === "settings" && renderSettingsPanel()}
-          </div>
-        </section>
+            </div>
+            <nav className="demoModeSwitch demoDeviceSwitch demoSyntheticSwitch" aria-label="시연 화면 선택">
+              {([
+                ["split", "동시 시연 (핸드폰 + 약사 단말기)"],
+                ["phone", "핸드폰 (사용자)"],
+                ["terminal", "약사 응답 단말기"],
+                ["settings", "약국 설정 (약사)"],
+              ] as const).map(([id, label]) => (
+                <button key={id} type="button" className="demoModeBtn"
+                  aria-pressed={view === id} onClick={() => setView(id)}>
+                  {label}
+                </button>
+              ))}
+            </nav>
+            <div className="demoSyntheticWorkspace">
+              {view === "split" && (
+                <div className="demoSplitStage">
+                  {renderPhonePanel()}
+                  {renderTerminalPanel()}
+                </div>
+              )}
+              {view === "phone" && (
+                <div className="demoSingleStage demoSinglePhone">
+                  <header className="demoFlutterGuide">
+                    <h2>품목을 고르고 문의를 보내세요</h2>
+                    <p>합성 약품과 약국으로 흐름을 연습할 수 있어요.</p>
+                    <ol className="demoFlutterSteps">
+                      <li>약품명과 함량 확인</li>
+                      <li>약국 선택 후 문의 보내기</li>
+                      <li>약사 단말기로 전환해 답변하기</li>
+                    </ol>
+                  </header>
+                  {renderPhonePanel()}
+                </div>
+              )}
+              {view === "terminal" && (
+                <div className="demoSingleStage demoSingleTerminal">{renderTerminalPanel()}</div>
+              )}
+              {view === "settings" && renderSettingsPanel()}
+            </div>
+          </section>
+        )}
       </main>
     </LocalizedContent>
   );

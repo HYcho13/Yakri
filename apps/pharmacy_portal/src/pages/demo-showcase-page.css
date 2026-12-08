@@ -1235,3 +1235,28 @@
     text-align: center;
   }
 }
+
+.demoSyntheticModes > nav {
+  order: 1;
+  margin-inline-start: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .demoLivePage[data-mode-transition="true"] :is(
+    .demoFlutterPanel:not([hidden]),
+    .demoSyntheticWorkspace
+  ) {
+    animation: demoModeAppear 180ms ease-out both;
+  }
+}
+
+@keyframes demoModeAppear {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
