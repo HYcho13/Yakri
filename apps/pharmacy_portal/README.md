@@ -60,3 +60,16 @@ npm run build
 ## 약국 업무 연결
 
 `#/pharmacy-workspace`는 프로젝트 운영 담당자가 사용자 앱의 문의를 확인하고 품목별 응답을 보내는 화면입니다. 서버에 등록된 담당자 권한이 필요하며 일반 로그인으로는 문의함을 조회할 수 없습니다. 같은 Flutter 앱에서도 담당자 로그인·증빙 신청·문의함을 제공합니다. 번호 입력은 검토 신청이며 권한 자동 승인이나 실제 면허 인증이 아닙니다. 데이터/권한 경계는 [아키텍처](../../docs/ARCHITECTURE.md#같은-앱의-약국-담당자-계정과-응답-연결)를 따릅니다.
+
+
+## Render 발표용 Flutter Web
+
+Render Blueprint의 루트 빌드 명령은 `bash scripts/build-render-web.sh`입니다.
+같은 배포에서 환자 앱(`/app/`), 카운터 단말기(`/terminal/`), React 포털을 제공합니다.
+`#/demo`에서 서버 연동 앱과 합성 데이터 시연을 전환할 수 있습니다.
+카운터 단말기는 담당자 로그인 후 기존 Flutter 약국 업무 화면을 엽니다.
+발표에서는 기존 QA 계정과 승인된 QA 약국을 사용합니다.
+
+Render 환경 변수 `VITE_SUPABASE_URL`과 `VITE_SUPABASE_PUBLISHABLE_KEY`는
+양쪽 Flutter 앱과 포털에서 사용하는 공개 연결 설정입니다.
+로컬에 Flutter SDK가 있으면 `FLUTTER_BIN`에 실행 파일 경로를 지정할 수 있습니다.

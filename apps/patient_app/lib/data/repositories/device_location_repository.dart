@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:yakri_patient/data/repositories/location_repository.dart';
@@ -7,10 +8,9 @@ import 'package:yakri_patient/domain/models/inquiry.dart';
 
 class DeviceLocationRepository
     implements LocationRepository, LocationPermissionReader, LocationPermissionPromptReader {
-  DeviceLocationRepository({Geocoding? geocoding})
-    : _geocoding = geocoding ?? Geocoding(locale: const Locale('ko', 'KR'));
+  DeviceLocationRepository({Geocoding? geocoding}) : _geocoding = geocoding;
 
-  final Geocoding _geocoding;
+  Geocoding? _geocoding;
 
   @override
   Future<bool> needsLocationPermissionPrompt() async =>
@@ -84,8 +84,15 @@ class DeviceLocationRepository
         '도로명이나 동 이름을 입력해 주세요.',
       );
     }
+    if (kIsWeb && _geocoding == null) {
+      throw const LocationRepositoryException(
+        LocationFailureReason.unavailable,
+        '웹에서는 검색 결과에서 장소를 선택해 주세요.',
+      );
+    }
     try {
-      final matches = await _geocoding.locationFromAddress(normalized);
+      final geocoding = _geocoding ??= Geocoding(locale: const Locale('ko', 'KR'));
+      final matches = await geocoding.locationFromAddress(normalized);
       if (matches.isEmpty) throw const FormatException('empty geocoding result');
       final first = matches.first;
       return EphemeralLocation(

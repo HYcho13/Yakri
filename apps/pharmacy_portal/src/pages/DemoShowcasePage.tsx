@@ -3,6 +3,35 @@ import { LocalizedContent } from "../features/localization/LocalizedContent";
 import type { ResponseStatus } from "../features/pharmacy/staffWorkspaceRepository";
 import "./demo-showcase-page.css";
 
+const hasFlutterApps = import.meta.env.VITE_YAKRI_FLUTTER_PREVIEWS === "true";
+
+function FlutterDemoStage() {
+  return (
+    <section aria-label="서버 연동 앱" className="demoFlutterStage">
+      <p className="demoHeroDesc">
+        시연용 계정으로 로그인하고 승인된 QA 약국에서 문의와 응답을 확인하세요.
+      </p>
+      <div className="demoFlutterApps">
+        {([
+          ["환자 앱", "/app/", "demoFlutterPhone"],
+          ["약국 단말기 앱", "/terminal/", "demoFlutterTerminal"],
+        ] as const).map(([title, href, className]) => (
+          <article key={href} className={className}>
+            <header>
+              <h2>{title}</h2>
+              <a href={href} target="_blank" rel="noopener noreferrer">
+                새 탭에서 열기
+              </a>
+            </header>
+            <iframe src={href} title={title} loading="lazy" />
+          </article>
+        ))}
+      </div>
+      <a href="#/pharmacy-workspace">약국 설정 · 재고 관리 열기</a>
+    </section>
+  );
+}
+
 type DemoView = "split" | "phone" | "terminal" | "settings";
 
 type DemoMedicine = {
@@ -297,6 +326,7 @@ function evaluateShadowTrial(
 }
 
 export function DemoShowcasePage() {
+  const [liveMode, setLiveMode] = useState(hasFlutterApps);
   const [view, setView] = useState<DemoView>("split");
 
   // Shared live browser state across Phone <-> Terminal <-> Pharmacy Settings
@@ -401,7 +431,7 @@ export function DemoShowcasePage() {
 
   // Keyboard shortcuts 1/2/3/4 on pharmacist terminal (assigns next unanswered item, never auto-sends)
   useEffect(() => {
-    if (view !== "split" && view !== "terminal") return;
+    if (liveMode || (view !== "split" && view !== "terminal")) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (
         event.target instanceof HTMLInputElement ||
@@ -435,7 +465,7 @@ export function DemoShowcasePage() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [view, selectedInquiry, terminalDrafts]);
+  }, [liveMode, view, selectedInquiry, terminalDrafts]);
 
   function toggleMedicine(code: string) {
     setSelectedCodes((prev) =>
@@ -1267,9 +1297,47 @@ export function DemoShowcasePage() {
     </section>
   );
 
+  const modeChoice = hasFlutterApps && (
+    <nav className="demoModeSwitch" aria-label="시연 환경">
+      <button
+        type="button"
+        className="demoModeBtn"
+        aria-pressed={liveMode}
+        onClick={() =>
+          setLiveMode(true)}
+      >
+        서버 연동 앱
+      </button>
+      <button
+        type="button"
+        className="demoModeBtn"
+        aria-pressed={!liveMode}
+        onClick={() =>
+          setLiveMode(false)}
+      >
+        합성 데이터 시연
+      </button>
+    </nav>
+  );
+
+  if (liveMode) {
+    return (
+      <LocalizedContent>
+        <main className="portalPage contentWidth demoShowcasePage">
+          <header className="demoHeroBar">
+            <h1>약리 통합 시연 스테이지</h1>
+          </header>
+          {modeChoice}
+          <FlutterDemoStage />
+        </main>
+      </LocalizedContent>
+    );
+  }
+
   return (
     <LocalizedContent>
       <main className="portalPage contentWidth demoShowcasePage">
+        {modeChoice}
         <header className="demoHeroBar">
           <div>
             <p className="demoEyebrow">
