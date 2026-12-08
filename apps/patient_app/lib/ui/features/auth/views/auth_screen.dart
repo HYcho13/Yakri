@@ -327,30 +327,14 @@ class _AuthScreenState extends State<AuthScreen> {
                           _AuthHeading(isSignUp: isSignUp, brandAnchor: _brandAnchor),
                           const SizedBox(height: 20),
                           if (widget.repository is StaffAccountProvider) ...[
-                            Wrap(
-                              spacing: 12,
-                              children: [
-                                ChoiceChip(
-                                  label: const Text('일반 사용자'),
-                                  selected: !_staffMode,
-                                  onSelected: _viewModel.isSubmitting || _preparingStaffSignup
-                                      ? null
-                                      : (_) => setState(() {
-                                          _staffMode = false;
-                                          _businessVerifiedUntil = null;
-                                        }),
-                                ),
-                                ChoiceChip(
-                                  label: const Text('약국 담당자'),
-                                  selected: _staffMode,
-                                  onSelected: _viewModel.isSubmitting || _preparingStaffSignup
-                                      ? null
-                                      : (_) => setState(() {
-                                          _staffMode = true;
-                                          _businessVerifiedUntil = null;
-                                        }),
-                                ),
-                              ],
+                            _AuthRoleSegmentBar(
+                              key: const Key('auth-role-segment'),
+                              staffMode: _staffMode,
+                              enabled: !_viewModel.isSubmitting && !_preparingStaffSignup,
+                              onChanged: (next) => setState(() {
+                                _staffMode = next;
+                                _businessVerifiedUntil = null;
+                              }),
                             ),
                             YakriExpandablePanel(
                               key: const Key('auth-role-notice'),
@@ -676,6 +660,219 @@ class _ConfigurationNotice extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _AuthRoleSegmentBar extends StatefulWidget {
+  const _AuthRoleSegmentBar({
+    required this.staffMode,
+    required this.enabled,
+    required this.onChanged,
+    super.key,
+  });
+
+  final bool staffMode;
+  final bool enabled;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  State<_AuthRoleSegmentBar> createState() => _AuthRoleSegmentBarState();
+}
+
+class _AuthRoleSegmentBarState extends State<_AuthRoleSegmentBar> {
+  double? _dragFraction;
+
+  double get _fraction => _dragFraction ?? (widget.staffMode ? 1.0 : 0.0);
+
+  void _select(bool next) {
+    if (!widget.enabled) return;
+    YakriButtonHaptics.tap(() => widget.onChanged(next))?.call();
+  }
+
+  void _handleDragStart(DragStartDetails _) {
+    if (!widget.enabled) return;
+    setState(() => _dragFraction = widget.staffMode ? 1.0 : 0.0);
+  }
+
+  void _handleDragUpdate(DragUpdateDetails details, double trackWidth) {
+    if (!widget.enabled || trackWidth <= 0) return;
+    final halfWidth = trackWidth / 2;
+    if (halfWidth <= 0) return;
+    setState(() {
+      _dragFraction = (_fraction + details.delta.dx / halfWidth).clamp(0.0, 1.0);
+    });
+  }
+
+  void _handleDragEnd(DragEndDetails details) {
+    if (!widget.enabled) return;
+    final velocity = details.primaryVelocity ?? 0;
+    final next = velocity > 150
+        ? true
+        : velocity < -150
+        ? false
+        : _fraction >= 0.5;
+    setState(() => _dragFraction = null);
+    if (next != widget.staffMode) {
+      _select(next);
+    }
+  }
+
+  void _handleDragCancel() {
+    if (_dragFraction != null) {
+      setState(() => _dragFraction = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final duration = (_dragFraction != null || reduceMotion) ? Duration.zero : YakriMotion.normal;
+    final alignmentX = (_fraction * 2 - 1).clamp(-1.0, 1.0);
+    final outerRadius = BorderRadius.circular(YakriRadius.md);
+    final innerRadius = BorderRadius.circular(YakriRadius.md - 4);
+
+    return AnimatedOpacity(
+      opacity: widget.enabled ? 1 : 0.6,
+      duration: reduceMotion ? Duration.zero : YakriMotion.fast,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final innerWidth = (constraints.maxWidth - 8).clamp(0.0, double.infinity);
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragStart: widget.enabled ? _handleDragStart : null,
+            onHorizontalDragUpdate: widget.enabled
+                ? (details) => _handleDragUpdate(details, innerWidth)
+                : null,
+            onHorizontalDragEnd: widget.enabled ? _handleDragEnd : null,
+            onHorizontalDragCancel: widget.enabled ? _handleDragCancel : null,
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: palette.surfaceMuted,
+                borderRadius: outerRadius,
+                border: Border.all(color: palette.border),
+              ),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: AnimatedAlign(
+                      key: const Key('auth-role-thumb'),
+                      alignment: Alignment(alignmentX, 0),
+                      duration: duration,
+                      curve: Curves.easeOutCubic,
+                      child: FractionallySizedBox(
+                        widthFactor: 0.5,
+                        heightFactor: 1,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: palette.surface,
+                            borderRadius: innerRadius,
+                            border: Border.all(
+                              color: isDark
+                                  ? palette.border
+                                  : palette.border.withValues(alpha: 0.7),
+                            ),
+                            boxShadow: isDark
+                                ? null
+                                : [
+                                    BoxShadow(
+                                      color: palette.textPrimary.withValues(alpha: 0.08),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _RoleSegmentOption(
+                          label: '일반 사용자',
+                          selected: _fraction < 0.5,
+                          enabled: widget.enabled,
+                          radius: innerRadius,
+                          onTap: () => _select(false),
+                        ),
+                      ),
+                      Expanded(
+                        child: _RoleSegmentOption(
+                          label: '약국 담당자',
+                          selected: _fraction >= 0.5,
+                          enabled: widget.enabled,
+                          radius: innerRadius,
+                          onTap: () => _select(true),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _RoleSegmentOption extends StatelessWidget {
+  const _RoleSegmentOption({
+    required this.label,
+    required this.selected,
+    required this.enabled,
+    required this.radius,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final bool enabled;
+  final BorderRadius radius;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: enabled,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: enabled ? onTap : null,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+              child: Center(
+                child: AnimatedDefaultTextStyle(
+                  duration: reduceMotion ? Duration.zero : YakriMotion.fast,
+                  style: (Theme.of(context).textTheme.labelLarge ?? const TextStyle(fontSize: 14))
+                      .copyWith(
+                        color: selected ? palette.textPrimary : palette.textSecondary,
+                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

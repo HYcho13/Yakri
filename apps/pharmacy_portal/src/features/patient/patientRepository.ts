@@ -45,11 +45,24 @@ export function createConfiguredPatientRepository(): PatientRepository | null {
 type Row = Record<string, unknown>;
 
 class SupabasePatientRepository implements PatientRepository {
+  private readonly searches = new Map<string, Promise<MedicineResult[]>>();
   constructor(private readonly client: SupabaseClient) {}
 
   async searchMedicines(query: string): Promise<MedicineResult[]> {
     const trimmed = query.trim();
     if (trimmed.length < 2) return [];
+    const existing = this.searches.get(trimmed);
+    if (existing) return existing;
+    const pending = this.fetchMedicines(trimmed);
+    this.searches.set(trimmed, pending);
+    try {
+      return await pending;
+    } finally {
+      this.searches.delete(trimmed);
+    }
+  }
+
+  private async fetchMedicines(trimmed: string): Promise<MedicineResult[]> {
     const { data, error } = await this.client.rpc('search_medicines', {
       search_query: trimmed,
       result_limit: 20,

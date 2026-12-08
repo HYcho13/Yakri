@@ -1,0 +1,32 @@
+# Render Blueprint for YakRi Web Portal & Live Presentation Demo (#/demo)
+# Docs: https://render.com/docs/blueprint-spec
+# Note: Never commit Supabase keys or secrets here. Set sync: false env vars in Render Dashboard.
+services:
+  - type: web
+    name: yakri-web-demo
+    runtime: static
+    rootDir: apps/pharmacy_portal
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    pullRequestPreviewsEnabled: true
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: SAMEORIGIN
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_PUBLISHABLE_KEY
+        sync: false

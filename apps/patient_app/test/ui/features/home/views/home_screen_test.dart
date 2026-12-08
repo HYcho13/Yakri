@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yakri_patient/data/repositories/symptom_search_repository.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_theme.dart';
 import 'package:yakri_patient/ui/features/home/views/home_screen.dart';
+import 'package:yakri_patient/ui/features/search/views/medicine_search_screen.dart';
 
 import '../../../../support/fakes.dart';
 
@@ -16,6 +17,56 @@ class DelayedProfileAuth extends FakeAuthRepository {
 }
 
 void main() {
+  testWidgets('opens mobile guide and wellness collections from the home screen', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 568));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final auth = FakeAuthRepository();
+    addTearDown(auth.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: YakriTheme.light,
+        home: HomeScreen(
+          authRepository: auth,
+          agreementRepository: FakeAgreementRepository(),
+          medicineCatalogRepository: FakeMedicineCatalogRepository(),
+          symptomSearchRepository: const UnavailableSymptomSearchRepository(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final guide = find.byKey(const Key('home-yakri-guide'));
+    await tester.ensureVisible(guide);
+    await tester.tap(guide);
+    await tester.pumpAndSettle();
+    expect(find.text('약리 길잡이'), findsOneWidget);
+    expect(find.byKey(const Key('yakri-guide-input')), findsOneWidget);
+    await tester.tap(find.widgetWithText(OutlinedButton, '약품 찾기'));
+    await tester.pumpAndSettle();
+    final search = find.text('약품 검색 열기');
+    await tester.ensureVisible(search);
+    await tester.tap(search);
+    await tester.pumpAndSettle();
+    expect(find.byType(MedicineSearchScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    final wellness = find.byKey(const Key('home-wellness-products'));
+    await tester.ensureVisible(wellness);
+    await tester.tap(wellness);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, '피부케어'));
+    await tester.tap(find.widgetWithText(ChoiceChip, '피부케어'));
+    await tester.pumpAndSettle();
+    expect(find.text('에너지젤'), findsNothing);
+    final prescription = find.text('처방받은 약 찾아보기');
+    await tester.scrollUntilVisible(prescription, 120);
+    await tester.tap(prescription);
+    await tester.pumpAndSettle();
+    expect(find.byType(MedicineSearchScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'nearby entry opens map with location actions without medicine or symptom selection',
     (tester) async {

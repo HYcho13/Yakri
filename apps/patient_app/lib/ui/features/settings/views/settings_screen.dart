@@ -33,10 +33,14 @@ class SettingsScreen extends StatefulWidget {
     this.locationRepository,
     this.savedMedicineRepository,
     this.onSwitchToPatient,
+    this.onOpenInquiryHistory,
+    this.onFindPharmacy,
   });
 
   final AuthRepository authRepository;
   final VoidCallback? onSwitchToPatient;
+  final VoidCallback? onOpenInquiryHistory;
+  final VoidCallback? onFindPharmacy;
   final AgreementRepository agreementRepository;
   final LocationRepository? locationRepository;
   final SavedMedicineRepository? savedMedicineRepository;
@@ -211,7 +215,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ? 'On-device guide to using YakRi'
                       : '기기 안에서 확인하는 사용 방법 안내',
                   onTap: () => Navigator.of(context).push(
-                    YakriRoute<void>(builder: (_) => const ServiceHelpScreen()),
+                    YakriRoute<void>(
+                      builder: (_) => ServiceHelpScreen(
+                        onOpenHistory: widget.onOpenInquiryHistory,
+                        onFindPharmacy: widget.onFindPharmacy,
+                      ),
+                    ),
                   ),
                 ),
                 if (widget.authRepository.currentUser != null)

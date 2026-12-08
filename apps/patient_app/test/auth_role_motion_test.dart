@@ -92,4 +92,43 @@ void main() {
     expect(tester.getSize(notice).height, greaterThan(0));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('dragging the role segment bar right and left switches role and preserves input', (
+    tester,
+  ) async {
+    final auth = StaffAuth(Verifier());
+    addTearDown(auth.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: YakriTheme.light,
+        home: AuthScreen(repository: auth, agreementRepository: FakeAgreementRepository()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final email = find.byKey(const Key('auth-email-field'));
+    final password = find.byKey(const Key('auth-password-field'));
+    await tester.enterText(email, 'slide@example.com');
+    await tester.enterText(password, 'slide-password');
+    FocusManager.instance.primaryFocus?.unfocus();
+
+    final segment = find.byKey(const Key('auth-role-segment'));
+    final notice = find.byKey(const Key('auth-role-notice'));
+    await tester.ensureVisible(segment);
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<YakriExpandablePanel>(notice).expanded, false);
+    await tester.drag(segment, const Offset(160, 0));
+    await tester.pumpAndSettle();
+    expect(tester.widget<YakriExpandablePanel>(notice).expanded, true);
+    expect(tester.getSize(notice).height, greaterThan(0));
+
+    await tester.drag(segment, const Offset(-160, 0));
+    await tester.pumpAndSettle();
+    expect(tester.widget<YakriExpandablePanel>(notice).expanded, false);
+    expect(tester.getSize(notice).height, 0);
+    expect(tester.widget<TextField>(email).controller!.text, 'slide@example.com');
+    expect(tester.widget<TextField>(password).controller!.text, 'slide-password');
+    expect(tester.takeException(), isNull);
+  });
 }

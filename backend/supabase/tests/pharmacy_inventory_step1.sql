@@ -1,6 +1,6 @@
 begin;
 do $$
-declare actor uuid:=gen_random_uuid(); outsider uuid:=gen_random_uuid(); sid uuid:=gen_random_uuid(); osid uuid:=gen_random_uuid();ph uuid:=gen_random_uuid();otherph uuid:=gen_random_uuid();req uuid:=gen_random_uuid();code text;items jsonb;bad jsonb;p jsonb;a jsonb;b jsonb;batch uuid;stamp text;failed boolean;
+declare actor uuid:=gen_random_uuid(); outsider uuid:=gen_random_uuid(); sid uuid:=gen_random_uuid(); osid uuid:=gen_random_uuid();ph uuid:=gen_random_uuid();otherph uuid:=gen_random_uuid();req uuid:=gen_random_uuid();qid uuid:=gen_random_uuid();code text;items jsonb;bad jsonb;p jsonb;a jsonb;b jsonb;batch uuid;stamp text;failed boolean;
 begin
  insert into auth.users(id,email,email_confirmed_at) values(actor,'stock-'||actor||'@yakri.invalid',now()),(outsider,'stock-'||outsider||'@yakri.invalid',now());
  insert into public.profiles(id) values(actor),(outsider) on conflict do nothing;
@@ -27,10 +27,37 @@ begin
  if batch is null or (public.inventory_list(ph)->>'total')::int<>0 then raise exception 'preview_mutated_stock';end if;
  perform public.inventory_commit(batch);perform public.inventory_commit(batch);
  if not exists(select 1 from yakri_private.pharmacy_inventory where pharmacy_id=ph and product_code=code and quantity=12 and version=1) then raise exception 'commit_or_idempotency_failed';end if;
+ insert into public.demo_inquiries(id,patient_id,pharmacy_id,pharmacy_name,medicine_items,radius_meters)
+ values(qid,outsider,ph,'Synthetic stock pharmacy',
+   jsonb_build_array(jsonb_build_object('productCode',code,'displayName','Synthetic stock product')),1000);
+ if (public.inventory_shadow_status(ph)->>'enabled')::boolean then
+   raise exception 'shadow_not_off_by_default';
+ end if;
+ failed:=false;
+ begin perform public.inventory_shadow_trial(ph,qid,array[0],3);
+ exception when insufficient_privilege then failed:=true;end;
+ if not failed then raise exception 'shadow_disabled_bypassed';end if;
+ perform public.inventory_shadow_status(ph,true);
+ if public.inventory_shadow_trial(ph,qid,array[]::integer[],3)->>'outcome'<>'notAllowed'
+    or public.inventory_shadow_trial(ph,qid,array[0],3)->>'outcome'<>'allAtOrAboveThreshold' then
+   raise exception 'shadow_stock_decision_wrong';
+ end if;
+ if (select status from public.demo_inquiries where id=qid)<>'queued'
+    or (public.inventory_shadow_status(ph)->>'trials')::int<>1 then
+   raise exception 'shadow_mutated_inquiry_or_duplicated_trial';
+ end if;
+ perform public.receive_demo_operator_inquiry(qid);
+ perform public.respond_demo_inquiry(qid,'[{"item_position":0,"status":"available"}]');
+ -- Separate HTTP calls use separate transactions. Reproduce their timestamp order in this rolled-back fixture.
+ update public.demo_inquiries set responded_at=clock_timestamp() where id=qid;
+ if (public.inventory_shadow_status(ph)->>'matches')::int<>1 then
+   raise exception 'shadow_manual_comparison_missing';
+ end if;
+
  a:=public.inventory_prepare(ph,jsonb_build_array((items->0)||jsonb_build_object('quantity','13')));
  b:=public.inventory_prepare(ph,jsonb_build_array((items->0)||jsonb_build_object('quantity','14')));
  perform public.inventory_commit((a->>'batch_id')::uuid);
- failed:=false;begin perform public.inventory_commit((b->>'batch_id')::uuid);exception when serialization_failure then failed:=true;end;if not failed then raise exception 'concurrent_overwrite';end if;
+ failed:=false;begin perform public.inventory_commit((b->>'batch_id')::uuid);exception when sqlstate 'PT409' then failed:=true;end;if not failed then raise exception 'concurrent_overwrite';end if;
  if public.inventory_prepare(ph,jsonb_build_array((items->0)||jsonb_build_object('as_of','2000-01-01T00:00:00Z')))->'batch_id'<>'null'::jsonb then raise exception 'stale_overwrite_allowed';end if;
 
  a:=public.inventory_prepare(ph,jsonb_build_array((items->0)||jsonb_build_object('quantity','15')));
@@ -45,6 +72,12 @@ begin
  if jsonb_array_length(public.inventory_pharmacies())<>0 then raise exception 'demo_operator_gained_inventory';end if;
  failed:=false;begin perform public.inventory_list(ph);exception when insufficient_privilege then failed:=true;end;if not failed then raise exception 'global_demo_read';end if;
  failed:=false;begin perform public.inventory_commit(batch);exception when insufficient_privilege then failed:=true;end;if not failed then raise exception 'foreign_batch_commit';end if;
+ failed:=false;begin perform public.inventory_shadow_status(ph,true);exception when insufficient_privilege then failed:=true;end;
+ if not failed then raise exception 'foreign_shadow_settings';end if;
+ if has_table_privilege('authenticated','yakri_private.inventory_shadow_trials','select')
+    or has_function_privilege('anon','public.inventory_shadow_status(uuid,boolean)','execute') then
+   raise exception 'direct_shadow_access_leak';
+ end if;
  if has_table_privilege('authenticated','yakri_private.pharmacy_inventory','select') or has_function_privilege('anon','public.inventory_commit(uuid)','execute') then raise exception 'direct_access_leak';end if;
  delete from auth.users where id=actor;
  if not exists(select 1 from yakri_private.pharmacy_inventory where pharmacy_id=ph) then raise exception 'operational_stock_deleted_with_actor';end if;

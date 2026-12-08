@@ -23,6 +23,8 @@ import 'package:yakri_patient/ui/core/widgets/adaptive_body.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_route.dart';
 import 'package:yakri_patient/ui/features/history/views/inquiry_history_screen.dart';
 import 'package:yakri_patient/ui/features/home/widgets/service_scope_dialog.dart';
+import 'package:yakri_patient/ui/features/help/views/service_help_screen.dart';
+import 'package:yakri_patient/ui/features/wellness/views/wellness_screen.dart';
 import 'package:yakri_patient/ui/features/medications/views/saved_medicines_screen.dart';
 import 'package:yakri_patient/ui/features/search/views/medicine_search_screen.dart';
 import 'package:yakri_patient/ui/features/search/views/prescription_flow_screen.dart';
@@ -206,11 +208,28 @@ class _HomeScreenState extends State<HomeScreen> {
     YakriRoute<void>(
       builder: (_) => SettingsScreen(
         authRepository: widget.authRepository,
+        onOpenInquiryHistory: _openHistory,
+        onFindPharmacy: _openNearbyPharmacies,
         agreementRepository: widget.agreementRepository,
         locationRepository: widget.locationRepository,
         savedMedicineRepository: widget.savedMedicineRepository,
       ),
     ),
+  );
+
+  void _openGuide() => Navigator.of(context).push<void>(
+    YakriRoute<void>(
+      builder: (_) => ServiceHelpScreen(
+        guideMode: true,
+        onSearchMedicine: _openSearch,
+        onOpenHistory: _openHistory,
+        onFindPharmacy: _openNearbyPharmacies,
+      ),
+    ),
+  );
+
+  void _openWellness() => Navigator.of(context).push<void>(
+    YakriRoute<void>(builder: (_) => WellnessScreen(onSearchPrescription: _openSearch)),
   );
 
   Future<void> _openSavedMedicines() async {
@@ -284,6 +303,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final en = context.l10n.localeName.startsWith('en');
     return Scaffold(
       appBar: YakriAppBar(
         context: context,
@@ -448,6 +468,25 @@ class _HomeScreenState extends State<HomeScreen> {
                                   ],
                                 );
                               },
+                            ),
+                            const SizedBox(height: 12),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                OutlinedButton.icon(
+                                  key: const Key('home-yakri-guide'),
+                                  onPressed: _openGuide,
+                                  icon: const Icon(Icons.chat_bubble_outline),
+                                  label: Text(en ? 'YakRi Guide' : '약리 길잡이'),
+                                ),
+                                OutlinedButton.icon(
+                                  key: const Key('home-wellness-products'),
+                                  onPressed: _openWellness,
+                                  icon: const Icon(Icons.shopping_bag_outlined),
+                                  label: Text(en ? 'Wellness products' : '생활케어 상품'),
+                                ),
+                              ],
                             ),
                           ],
                         ),

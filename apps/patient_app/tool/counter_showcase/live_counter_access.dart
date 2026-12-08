@@ -5,17 +5,20 @@ import 'package:yakri_patient/domain/models/auth_user.dart';
 import 'package:yakri_patient/ui/features/pharmacy/views/staff_workspace_screen.dart';
 
 import 'counter_live_session.dart';
+import 'counter_shadow_repository.dart';
 
 class LiveCounterAccess extends StatefulWidget {
   const LiveCounterAccess({
     required this.auth,
     required this.staff,
     this.authorizedWorkspace,
+    this.shadow,
     super.key,
   });
 
   final AuthRepository auth;
   final StaffAccountRepository staff;
+  final CounterShadowRepository? shadow;
   final Widget Function(CounterLiveSession session)? authorizedWorkspace;
 
   @override
@@ -63,7 +66,13 @@ class _LiveCounterAccessState extends State<LiveCounterAccess> {
       }
       setState(() {
         _authorizedUserId = result.user.id;
-        _session = CounterLiveSession(widget.auth, widget.staff, result.user.id, _releaseSession);
+        _session = CounterLiveSession(
+          widget.auth,
+          widget.staff,
+          result.user.id,
+          _releaseSession,
+          shadow: widget.shadow,
+        );
         _email.clear();
       });
     } catch (_) {

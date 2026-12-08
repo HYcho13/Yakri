@@ -76,7 +76,7 @@ begin
         returning d.* into saved;
     end if;
     if not found then
-      raise exception 'setup_draft_changed' using errcode = '40001';
+      raise exception 'setup_draft_changed' using errcode = 'PT409';
     end if;
   else
     select d.* into saved from yakri_private.pharmacy_setup_drafts d

@@ -120,7 +120,9 @@ export function StaffWorkspacePage({
       window.clearInterval(timer);
     };
   }, [allowed, email, inventoryRepo]);
-  const [chosenFilter, setFilter] = useState<"all" | "waiting" | "responded">();
+  const [chosenFilter, setFilter] = useState<
+    "all" | "waiting" | "responded" | "closed"
+  >();
   useEffect(() => {
     active.current = true;
     return () => {
@@ -330,22 +332,29 @@ export function StaffWorkspacePage({
   const needsResponse = (row: DemoInquiry) =>
     (row.status === "queued" || row.status === "received") &&
     Date.parse(row.expires_at) > Date.now();
+  const isClosed = (row: DemoInquiry) =>
+    row.status !== "responded" && !needsResponse(row);
   const pending = rows.filter(needsResponse).length;
-  const filter = chosenFilter ?? (pending > 0 ? "waiting" : "all");
+  const responded = rows.filter((row) => row.status === "responded").length;
+  const closed = rows.filter(isClosed).length;
+  const filter = chosenFilter === "closed" && closed === 0
+    ? "all"
+    : (chosenFilter ?? (pending > 0 ? "waiting" : "all"));
   const visibleRows = rows
     .filter(
       (row) =>
         filter === "all" ||
         (filter === "waiting"
           ? needsResponse(row)
-          : row.status === "responded"),
+          : filter === "responded"
+          ? row.status === "responded"
+          : isClosed(row)),
     )
     .sort(
       (a, b) =>
         Number(needsResponse(b)) - Number(needsResponse(a)) ||
         Date.parse(a.expires_at) - Date.parse(b.expires_at),
     );
-  const responded = rows.filter((row) => row.status === "responded").length;
   if (loading && repo) return <StaffWorkspaceLoading />;
   const inventoryAction = inventoryAllowed && (
     <button
@@ -487,11 +496,14 @@ export function StaffWorkspacePage({
                 >
                   {(
                     [
-                      ["all", "전체"],
-                      ["waiting", "응답 필요"],
-                      ["responded", "응답 완료"],
+                      ["all", "전체", rows.length],
+                      ["waiting", "응답 필요", pending],
+                      ["responded", "응답 완료", responded],
+                      ...(closed > 0
+                        ? ([["closed", "만료·취소", closed]] as const)
+                        : []),
                     ] as const
-                  ).map(([value, label]) => (
+                  ).map(([value, label, count]) => (
                     <button
                       type="button"
                       className="staffQueueFilter"
@@ -501,11 +513,7 @@ export function StaffWorkspacePage({
                     >
                       {label}
                       <span className="staffFilterCount" aria-hidden="true">
-                        {value === "all"
-                          ? rows.length
-                          : value === "waiting"
-                          ? pending
-                          : responded}
+                        {count}
                       </span>
                     </button>
                   ))}
@@ -541,112 +549,197 @@ export function StaffWorkspacePage({
                     ).length;
                     const complete = row.medicine_items.length > 0 &&
                       selectedCount === row.medicine_items.length;
+                    const cardState = enabled
+                      ? "waiting"
+                      : row.status === "responded"
+                      ? "responded"
+                      : row.status === "cancelled"
+                      ? "cancelled"
+                      : "expired";
+                    const multiItem = row.medicine_items.length > 1;
                     return (
                       <article
                         className="demoInboxItem staffInquiryCard"
+                        data-state={cardState}
                         key={row.id}
                       >
                         <header className="staffInquiryHeading">
-                          <div>
-                            <h3>
-                              <MedicineLabel
-                                name={row.medicine_items[0]?.displayName ??
-                                  row.pharmacy_name}
-                              />
-                            </h3>
-                            <p className="staffInquiryMeta">
-                              접수{" "}
-                              {new Date(row.created_at).toLocaleString("ko-KR")}
-                              {enabled &&
-                                ` · 문의 유효 ${
-                                  new Date(row.expires_at).toLocaleTimeString(
-                                    "ko-KR",
-                                  )
-                                }`}
-                            </p>
-                          </div>
-                          <span
-                            className="staffInquiryStatus"
-                            data-status={enabled ? "waiting" : row.status}
-                          >
-                            {row.status === "responded"
-                              ? "응답 완료"
-                              : row.status === "cancelled"
-                              ? "취소된 문의"
-                              : enabled
-                              ? "응답 대기"
-                              : "만료된 문의"}
-                          </span>
-                        </header>
-                        {row.medicine_items.map((item, i) => (
-                          (enabled || row.status === "responded" || i > 0) && (
-                            <fieldset
-                              key={i}
-                              className="staffQuickResponse"
-                              data-readonly={!enabled}
-                              data-unanswered={enabled && !draft[i]
-                                ? "true"
-                                : undefined}
-                              disabled={!enabled || busy}
+                          <div className="staffInquiryBadges">
+                            <span
+                              className="staffInquiryStatus"
+                              data-status={cardState}
                             >
-                              <legend
-                                className={i === 0
-                                  ? "staffVisuallyHidden"
-                                  : undefined}
-                              >
-                                <MedicineLabel name={item.displayName} />
-                              </legend>
-                              {enabled && !draft[i] && (
-                                <span className="staffUnansweredLabel">
-                                  응답 미선택
-                                </span>
+                              {row.status === "responded"
+                                ? "응답 완료"
+                                : row.status === "cancelled"
+                                ? "취소된 문의"
+                                : enabled
+                                ? "응답 대기"
+                                : "만료된 문의"}
+                            </span>
+                            {row.medicine_items.length > 0 && (
+                              <span className="staffItemCountPill">
+                                {row.medicine_items.length}품목
+                              </span>
+                            )}
+                          </div>
+                          <p className="staffInquiryMeta">
+                            접수{" "}
+                            {new Date(row.created_at).toLocaleString("ko-KR")}
+                            {enabled &&
+                              ` · 문의 유효 ${
+                                new Date(row.expires_at).toLocaleTimeString(
+                                  "ko-KR",
+                                )
+                              }`}
+                          </p>
+                        </header>
+                        {row.medicine_items.length === 0 && (
+                          <h3 className="staffMedicineTitle">
+                            {row.pharmacy_name}
+                          </h3>
+                        )}
+                        {row.medicine_items.length > 0 && (
+                          <div
+                            className="staffMedicineList"
+                            data-readonly={!enabled}
+                          >
+                            {row.medicine_items.map((item, i) => {
+                              const savedStatus = draft[i];
+                              const savedLabel = responseChoices.find((
+                                [value],
+                              ) => value === savedStatus)?.[1];
+                              return (
+                                <fieldset
+                                  key={i}
+                                  className="staffQuickResponse"
+                                  data-readonly={!enabled}
+                                  data-unanswered={enabled && !draft[i]
+                                    ? "true"
+                                    : undefined}
+                                  disabled={!enabled || busy}
+                                >
+                                  <legend className="staffVisuallyHidden">
+                                    {item.displayName}
+                                  </legend>
+                                  <div className="staffMedicineRow">
+                                    <div className="staffMedicineIdentity">
+                                      {multiItem && (
+                                        <span
+                                          className="staffMedicineIndex"
+                                          aria-hidden="true"
+                                        >
+                                          {i + 1}
+                                        </span>
+                                      )}
+                                      {i === 0
+                                        ? (
+                                          <h3 className="staffMedicineTitle">
+                                            <MedicineLabel
+                                              name={item.displayName}
+                                            />
+                                          </h3>
+                                        )
+                                        : (
+                                          <span className="staffMedicineTitle">
+                                            <MedicineLabel
+                                              name={item.displayName}
+                                            />
+                                          </span>
+                                        )}
+                                    </div>
+                                    {(enabled || row.status === "responded") &&
+                                      (
+                                        <div className="staffMedicineControl">
+                                          {enabled && !draft[i] && (
+                                            <span className="staffUnansweredLabel">
+                                              응답 미선택
+                                            </span>
+                                          )}
+                                          <div
+                                            role="group"
+                                            aria-label={`${item.displayName} 상태`}
+                                          >
+                                            {enabled
+                                              ? responseChoices.map((
+                                                [value, label],
+                                              ) => (
+                                                <button
+                                                  type="button"
+                                                  className="staffResponseChoice"
+                                                  data-choice={value}
+                                                  key={value}
+                                                  aria-pressed={draft[i] ===
+                                                    value}
+                                                  disabled={!enabled || busy}
+                                                  onClick={() =>
+                                                    setDrafts((current) => ({
+                                                      ...current,
+                                                      [row.id]: {
+                                                        ...current[row.id],
+                                                        [i]: value,
+                                                      },
+                                                    }))}
+                                                >
+                                                  {label}
+                                                </button>
+                                              ))
+                                              : (
+                                                <span
+                                                  className="staffSavedResponse"
+                                                  data-response={savedStatus ??
+                                                    "none"}
+                                                >
+                                                  {savedLabel ??
+                                                    "저장된 품목 응답 없음"}
+                                                </span>
+                                              )}
+                                          </div>
+                                        </div>
+                                      )}
+                                  </div>
+                                </fieldset>
+                              );
+                            })}
+                          </div>
+                        )}
+                        <div className="staffInquiryFooter">
+                          <p className="staffSelectionCount">
+                            {row.status === "responded"
+                              ? `저장된 응답 ${selectedCount}/${row.medicine_items.length}개 · 응답 완료`
+                              : row.status === "cancelled"
+                              ? "취소되어 응답할 수 없어요."
+                              : !enabled
+                              ? "만료되어 응답할 수 없어요."
+                              : `${selectedCount}/${row.medicine_items.length}개 품목 상태 선택 · 전체 선택 후 전송`}
+                          </p>
+                          <details className="staffInquiryDetails">
+                            <summary>문의 정보</summary>
+                            <div className="staffInquiryDetailsBody">
+                              <p>문의 번호: {row.id}</p>
+                              {row.medicine_items.some((item) =>
+                                item.displayName.includes("_(")
+                              ) && (
+                                <div>
+                                  <p>공식 품목명</p>
+                                  <ul>
+                                    {row.medicine_items.map((item, i) => (
+                                      <li key={i}>{item.displayName}</li>
+                                    ))}
+                                  </ul>
+                                </div>
                               )}
-                              <div
-                                role="group"
-                                aria-label={`${item.displayName} 상태`}
-                              >
-                                {enabled
-                                  ? responseChoices.map(([value, label]) => (
-                                    <button
-                                      type="button"
-                                      className="staffResponseChoice"
-                                      key={value}
-                                      aria-pressed={draft[i] === value}
-                                      disabled={!enabled || busy}
-                                      onClick={() =>
-                                        setDrafts((current) => ({
-                                          ...current,
-                                          [row.id]: {
-                                            ...current[row.id],
-                                            [i]: value,
-                                          },
-                                        }))}
-                                    >
-                                      {label}
-                                    </button>
-                                  ))
-                                  : row.status === "responded"
-                                  ? (
-                                    <span className="staffSavedResponse">
-                                      {responseChoices.find(([value]) =>
-                                        value === draft[i]
-                                      )?.[1] ?? "저장된 품목 응답 없음"}
-                                    </span>
-                                  )
-                                  : null}
-                              </div>
-                            </fieldset>
-                          )
-                        ))}
-                        <p className="staffSelectionCount">
-                          {row.status === "responded"
-                            ? `저장된 응답 ${selectedCount}/${row.medicine_items.length}개 · 응답 완료`
-                            : row.status === "cancelled"
-                            ? "취소되어 응답할 수 없어요."
-                            : !enabled
-                            ? "만료되어 응답할 수 없어요."
-                            : `${selectedCount}/${row.medicine_items.length}개 품목 상태 선택 · 전체 선택 후 전송`}
-                        </p>
+                              {row.responded_at && (
+                                <p>
+                                  응답 시각:{" "}
+                                  {new Date(row.responded_at).toLocaleString(
+                                    "ko-KR",
+                                  )}
+                                </p>
+                              )}
+                            </div>
+                          </details>
+                        </div>
                         {enabled && (
                           <div className="staffInquiryActions">
                             {row.status === "queued" && (
@@ -695,30 +788,6 @@ export function StaffWorkspacePage({
                             </button>
                           </div>
                         )}
-                        <details className="staffInquiryDetails">
-                          <summary>문의 정보</summary>
-                          <p>문의 번호: {row.id}</p>
-                          {row.medicine_items.some((item) =>
-                            item.displayName.includes("_(")
-                          ) && (
-                            <div>
-                              <p>공식 품목명</p>
-                              <ul>
-                                {row.medicine_items.map((item, i) => (
-                                  <li key={i}>{item.displayName}</li>
-                                ))}
-                              </ul>
-                            </div>
-                          )}
-                          {row.responded_at && (
-                            <p>
-                              응답 시각:{" "}
-                              {new Date(row.responded_at).toLocaleString(
-                                "ko-KR",
-                              )}
-                            </p>
-                          )}
-                        </details>
                       </article>
                     );
                   })}

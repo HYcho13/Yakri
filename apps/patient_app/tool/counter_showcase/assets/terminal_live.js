@@ -30,6 +30,8 @@
     reference: null, confirmCsv: false, applied: false, canRetryResponse: true,
     pollFailed: false, accessChanged: false, checkingCsv: false,
   };
+  const shadowStatuses = new Map();
+  let trialResult = null;
   let poll = null;
   let sequence = 0;
   const pending = new Map();
@@ -53,6 +55,8 @@
       send({requestId: id, action, ...fields});
     });
     if (result.accessChanged) {
+      shadowStatuses.clear();
+      trialResult = null;
       Object.assign(state, {scopes: null, inquiries: [], stock: [], preview: null, reference: null,
         detail: false, draft: [], selected: null, accessChanged: true, error: result.error});
       render();
@@ -78,6 +82,35 @@
     return `<div class="stock"><span>참고 재고</span><b>${escape(row.quantity)} ${escape(row.unit)}</b>
       <span class="src">${escape(date(row.asOf))} 기준${row.stale ? ' · 재확인 필요' : ''}</span></div>`;
   }
+  function trialPanel(details) {
+    if (!shadowStatuses.get(state.inquiryPharmacy)?.enabled || group(details) !== 'pending') return '';
+    const options = {
+      allAtOrAboveThreshold: '모든 품목의 기록 수량이 기준 이상이에요.',
+      allZero: '모든 품목의 기록 수량이 0이에요.',
+      notAllowed: '확인 필요 · 시험에 포함하지 않은 품목',
+      missing: '확인 필요 · 코드와 이름이 일치하는 재고 기록 없음',
+      unverified: '확인 필요 · 검증된 CSV 재고 기록 필요',
+      stale: '확인 필요 · 오래된 재고 기록',
+      borderline: '확인 필요 · 기준 미만 수량',
+      mixed: '확인 필요 · 0과 기준 이상 기록이 섞여 있음',
+      tooMany: '확인 필요 · 5품목 초과',
+    };
+    const result = trialResult?.id === details.id ? options[trialResult.outcome] : null;
+    const supported = details.medicines.length > 0 && details.medicines.length <= 5;
+    return `<div class="card"><h3>재고 규칙 시험 판정</h3>
+      <p class="sub">담당자만 볼 수 있어요. 현재 재고와 의료 문의는 담당자가 확인해 주세요.</p>
+      ${supported ? `<form id="live-trial" data-inquiry="${escape(details.id)}">
+        <fieldset><legend>시험에 포함할 품목</legend>
+          ${details.medicines.map((name, index) => `<label class="lbl">
+            <input type="checkbox" name="trial-item" value="${index}"> ${escape(name)}</label>`).join('')}
+        </fieldset>
+        <p><label>기준 수량 <input name="threshold" type="number" min="1" max="1000"
+          value="1" required></label></p>
+        <button class="btn" type="submit">시험 판정 보기</button></form>`
+      : '<p class="sub">확인 필요 · 한 번에 최대 5품목을 시험할 수 있어요.</p>'}
+      ${result ? `<p class="tag t-teal" role="status">${result}</p>${trialResult.evaluatedAt ? `<p class="sub">판정 시각 · ${escape(new Date(trialResult.evaluatedAt).toLocaleString('ko-KR'))}</p>` : ''}` : ''}
+    </div>`;
+  }
   function inquiryBody() {
     const details = selected();
     const rows = state.inquiries.filter(row => group(row) === state.filter);
@@ -96,6 +129,7 @@
           ? `<span class="sub">응답 유효 기한 · ${escape(new Date(details.responseExpires).toLocaleString('ko-KR'))}</span>`
           : group(details) === 'pending' && details.expires
             ? `<span class="sub">문의 마감 · ${escape(new Date(details.expires).toLocaleString('ko-KR'))}</span>` : ''}
+        ${trialPanel(details)}
         ${details.medicines.map((medicine, index) => `<div class="item">
           <div class="h"><b>${escape(medicine)}</b></div>
           ${referenceLine(index)}
@@ -104,7 +138,7 @@
         </div>`).join('')}
       </div>
       ${details.phase === 'waitingReceipt' ? '<div class="sendbar"><button class="btn pri lg" data-action="receive">문의 접수</button></div>'
-        : details.phase === 'waitingResponse' ? `<div class="sendbar"><span class="msg">${state.draft.filter(Boolean).length} / ${details.medicines.length}품목 선택</span><button class="btn pri lg" data-action="respond" ${state.draft.filter(Boolean).length === details.medicines.length && details.medicines.length && state.canRetryResponse ? '' : 'disabled'}>응답 보내기</button></div>` : ''}
+        : details.phase === 'waitingResponse' ? `<div class="sendbar"><span class="msg">${state.draft.filter(Boolean).length} / ${details.medicines.length}품목 선택 · 키 1 보유 / 2 미보유 / 3 확인 필요</span><button class="btn pri lg" data-action="respond" ${state.draft.filter(Boolean).length === details.medicines.length && details.medicines.length && state.canRetryResponse ? '' : 'disabled'}>응답 보내기</button></div>` : ''}
     </section>` : '<section class="empty"><b>문의 선택</b><span>목록에서 문의를 열어 주세요.</span></section>';
     return wide() ? list + detail : state.detail && details ? detail : list;
   }
@@ -146,14 +180,27 @@
       </section>`;
   }
   function settingsBody() {
+    const shadow = shadowStatuses.get(state.inquiryPharmacy);
     return `<section class="inv scroll"><div class="card"><h3>약국 업무 세션</h3>
       <div class="srow"><span class="t"><b>로그아웃</b><span>다음 근무자는 담당자 계정으로 다시 로그인해 주세요.</span></span>
         <button class="btn danger" data-action="exit">로그아웃</button></div>
+    </div><div class="card"><h3>재고 규칙 시험 운영</h3>
+      <p class="sub">약국별로 시험 설정을 저장해요. 문의 상세에서 직접 판정하며 환자에게 자동으로 보내지 않아요.</p>
+      <button class="btn" data-action="toggle-trial" ${shadow?.available ? '' : 'disabled'}
+        aria-pressed="${Boolean(shadow?.enabled)}">${shadowStatuses.get(state.inquiryPharmacy)?.enabled
+          ? '이 약국 시험 운영 끄기' : '이 약국 시험 운영 켜기'}</button>
+      ${shadow?.available ? `<p class="sub">최근 7일 · 시험 ${escape(shadow.trials)}건 · 비교 ${escape(shadow.compared)}건 · 일치 ${escape(shadow.matches)}건</p>`
+        : '<p class="sub">이 약국에서 시험 운영 설정을 불러올 수 없어요.</p>'}
     </div><div class="card"><h3>기기 연결</h3><p class="sub">외부 POS · 연결 설정 필요</p>
       <button class="btn" data-action="payment">결제 시연 열기</button></div></section>`;
   }
   let lastScene = '';
   function render() {
+    const previousTrial = device.querySelector('#live-trial');
+    const previousId = previousTrial?.dataset.inquiry;
+    const previousChoices = [...device.querySelectorAll('#live-trial [name="trial-item"]:checked')]
+      .map(input => input.value);
+    const previousThreshold = previousTrial?.querySelector('[name="threshold"]')?.value;
     const isWide = wide();
     const listPositions = [...device.querySelectorAll('.scroll,.tablewrap')].map(node => node.scrollTop);
     const scene = [state.tab, state.detail && state.selected, Boolean(state.preview)].join(':');
@@ -175,6 +222,13 @@
       <div class="live-message" aria-live="polite">${escape(state.error || state.busy || state.notice || (state.pollFailed ? '문의 자동 갱신이 지연되고 있어요.' : ''))}</div>
       <div class="body" aria-busy="${Boolean(state.busy)}">${visibleBody}</div>
       ${isWide ? '' : `<nav class="tabbar">${nav}</nav>`}</main>`;
+    const trialForm = device.querySelector('#live-trial');
+    if (previousTrial && trialForm && previousId === trialForm.dataset.inquiry) {
+      trialForm.querySelectorAll('[name="trial-item"]').forEach(input => {
+        input.checked = previousChoices.includes(input.value);
+      });
+      trialForm.querySelector('[name="threshold"]').value = previousThreshold ?? '1';
+    }
     if (lastScene && scene !== lastScene) device.querySelector('.body').classList.add('yakri-enter');
     if (scene === lastScene) {
       [...device.querySelectorAll('.scroll,.tablewrap')].forEach((node, index) => {
@@ -192,11 +246,21 @@
     state.stockPharmacy = state.scopes.inventory.find(row => row.id === state.inquiryPharmacy)?.id
       ?? state.scopes.inventory[0]?.id ?? '';
   }
+  async function refreshShadow(pharmacy) {
+    if (!pharmacy) return;
+    try {
+      shadowStatuses.set(pharmacy, await request('shadowStatus', {pharmacy}));
+    } catch (_) {
+      shadowStatuses.set(pharmacy, {available:false});
+    }
+  }
   async function refresh() {
     if (!state.scopes) await loadScopes();
     if (state.tab === 'inbox' && state.inquiryPharmacy) {
       await refreshInquiries(state.inquiryPharmacy);
+      await refreshShadow(state.inquiryPharmacy);
     }
+    if (state.tab === 'settings') await refreshShadow(state.inquiryPharmacy);
     if (state.tab === 'stock' && state.stockPharmacy) {
       const {rows, total} = await request('inventory', {
         pharmacy: state.stockPharmacy, search: state.search, offset: state.offset,
@@ -253,6 +317,16 @@
       case 'next':
         state.offset += action === 'next' ? pageSize : -pageSize;
         return perform('재고를 불러오는 중', refresh);
+      case 'toggle-trial': {
+        const pharmacy = state.inquiryPharmacy;
+        const current = shadowStatuses.get(pharmacy);
+        if (!current?.available) return;
+        return perform('시험 운영 설정을 저장하는 중', async () => {
+          const next = await request('setShadow', {pharmacy, enabled: !current.enabled});
+          shadowStatuses.set(pharmacy, next);
+          trialResult = null;
+        });
+      }
       case 'reference':
         if (!inquiry) return;
         return perform('참고 재고를 불러오는 중', async () => {
@@ -302,11 +376,12 @@
     const button = event.target.closest('button');
     if (!button || button.disabled || state.busy) return;
     const {tab, action, inquiry, filter, index, choice} = button.dataset;
+    if (!tab && !action && !inquiry && !filter && !choice) return;
     if (action) return handle(action);
     if (tab) {
       if (tab === state.tab) return;
       state.tab = tab;
-      if (tab === 'stock' || tab === 'inbox') return perform('업무 정보를 불러오는 중', refresh);
+      if (tab === 'stock' || tab === 'inbox' || tab === 'settings') return perform('업무 정보를 불러오는 중', refresh);
       state.error = '';
       state.notice = '';
     }
@@ -321,6 +396,7 @@
       state.selected = inquiry;
       state.detail = true;
       state.reference = null;
+      trialResult = null;
       return handle('reference');
     }
     if (choice) state.draft[Number(index)] = choice;
@@ -345,10 +421,40 @@
   });
   device.addEventListener('submit', event => {
     event.preventDefault();
-    if (state.busy || event.target.id !== 'live-search') return;
-    state.search = new FormData(event.target).get('search').trim();
+    if (state.busy) return;
+    const form = new FormData(event.target);
+    if (event.target.id === 'live-trial') {
+      const inquiry = selected();
+      if (!inquiry || !shadowStatuses.get(state.inquiryPharmacy)?.enabled) return;
+      const positions = form.getAll('trial-item').map(Number);
+      const threshold = Number(form.get('threshold'));
+      trialResult = null;
+      return perform('시험 판정 중', async () => {
+        const {outcome, evaluatedAt} = await request('trialStock', {pharmacy: state.inquiryPharmacy,
+          id: inquiry.id, positions, threshold});
+        if (!outcome) throw new Error('시험 판정 결과를 확인하지 못했어요.');
+        trialResult = {id: inquiry.id, outcome, evaluatedAt};
+      });
+    }
+    if (event.target.id !== 'live-search') return;
+    state.search = form.get('search').trim();
     state.offset = 0;
     perform('재고를 검색하는 중', refresh);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
+        state.busy || state.tab !== 'inbox' ||
+        event.target.closest?.('input,select,textarea,[contenteditable]')) return;
+    const shortcuts = {'1': 'available', '2': 'unavailable', '3': 'checking'};
+    const choice = shortcuts[event.key];
+    const inquiry = selected();
+    if (!choice || inquiry?.phase !== 'waitingResponse' ||
+        (!wide() && !state.detail)) return;
+    const index = inquiry.medicines.findIndex((_, position) => !state.draft[position]);
+    if (index < 0) return;
+    event.preventDefault();
+    state.draft[index] = choice;
+    render();
   });
   addEventListener('resize', render);
   setInterval(pollInquiries, 5000);

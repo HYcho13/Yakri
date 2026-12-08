@@ -4,14 +4,17 @@ import 'package:yakri_patient/data/repositories/staff_account_repository.dart';
 import 'package:yakri_patient/domain/models/demo_inquiry.dart';
 import 'package:yakri_patient/domain/models/pharmacy_inventory.dart';
 
+import 'counter_shadow_repository.dart';
+
 /// Bridges the signed-in terminal to the existing staff repositories.
 class CounterLiveSession {
-  CounterLiveSession(this.auth, this.staff, this.userId, this.onExit);
+  CounterLiveSession(this.auth, this.staff, this.userId, this.onExit, {this.shadow});
 
   final AuthRepository auth;
   final StaffAccountRepository staff;
   final String userId;
   final Future<void> Function() onExit;
+  final CounterShadowRepository? shadow;
   final Map<String, InventoryPreview> _previews = {};
   bool _busy = false;
   bool _closed = false;
@@ -47,6 +50,7 @@ class CounterLiveSession {
       return {
         'error': switch (action) {
           'respond' || 'receive' => '처리 결과를 확인하지 못했어요. 문의 목록을 새로고침해 주세요.',
+          'shadowStatus' || 'setShadow' || 'trialStock' => '시험 운영 서버 설정과 약국 권한을 확인해 주세요.',
           'commit' => '반영 결과를 확인하지 못했어요. 최신 재고를 다시 조회해 주세요.',
           _ => '업무 정보를 불러오지 못했어요. 다시 시도해 주세요.',
         },
@@ -76,6 +80,36 @@ class CounterLiveSession {
       };
     }
     if (pharmacyId is! String || pharmacyId.isEmpty) throw StateError('Missing pharmacy');
+    if (action == 'shadowStatus' || action == 'setShadow' || action == 'trialStock') {
+      final repository = shadow;
+      if (repository == null) return {'available': false};
+      final pharmacies = await inventory?.pharmacies() ?? [];
+      _requireActive();
+      if (!pharmacies.any((pharmacy) => pharmacy.id == pharmacyId)) {
+        return {'available': false};
+      }
+      if (action == 'shadowStatus') {
+        return {'available': true, ...await repository.status(pharmacyId)};
+      }
+      final enabled = request['enabled'];
+      if (action == 'setShadow' && enabled is bool) {
+        return {'available': true, ...await repository.status(pharmacyId, enabled: enabled)};
+      }
+      final id = request['id'];
+      final positions = request['positions'];
+      final threshold = request['threshold'];
+      if (action == 'trialStock' &&
+          id is String &&
+          positions is List &&
+          positions.length <= 5 &&
+          positions.every((value) => value is int) &&
+          threshold is int &&
+          threshold >= 1 &&
+          threshold <= 1000) {
+        return repository.evaluate(pharmacyId, id, positions.cast<int>(), threshold);
+      }
+      return {'error': '시험 판정 설정을 다시 확인해 주세요.'};
+    }
     if (action == 'inquiries' ||
         action == 'receive' ||
         action == 'respond' ||
@@ -126,16 +160,17 @@ class CounterLiveSession {
             for (final item in snapshots[index].rows)
               if (item.code == code) code: item,
         };
+        final matched = [
+          for (final index in Iterable<int>.generate(inquiry.medicineNames.length))
+            if (byCode[index < inquiry.medicineCodes.length ? inquiry.medicineCodes[index] : null]
+                case final item? when item.name == inquiry.medicineNames[index])
+              item
+            else
+              null,
+        ];
         return {
           'allowed': true,
-          'rows': [
-            for (final index in Iterable<int>.generate(inquiry.medicineNames.length))
-              if (byCode[index < inquiry.medicineCodes.length ? inquiry.medicineCodes[index] : null]
-                  case final item? when item.name == inquiry.medicineNames[index])
-                _item(item)
-              else
-                null,
-          ],
+          'rows': [for (final item in matched) item == null ? null : _item(item)],
         };
       }
       if (action == 'receive' && phase == DemoInquiryPhase.waitingReceipt) {

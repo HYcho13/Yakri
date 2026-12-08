@@ -611,3 +611,49 @@ it("shows the official specification on a separate line and focuses the next una
     }) as HTMLButtonElement).disabled,
   ).toBe(false);
 });
+
+it("shows a closed filter when expired inquiries exist and renders semantic response badges for multi-item cards", async () => {
+  const fake = new FakeStaff();
+  const respondedRow: DemoInquiry = {
+    id: "inq-multi",
+    pharmacy_name: "선택 약국",
+    medicine_items: [
+      { displayName: "타이레놀8시간이알서방정_(0.65g/1정)" },
+      { displayName: "어린이타이레놀현탁액_(16g/500mL)" },
+      { displayName: "아스피린프로텍트정_(0.1g/1정)" },
+    ],
+    status: "responded",
+    created_at: "2026-10-10T13:37:18Z",
+    expires_at: "2026-10-10T13:47:18Z",
+    received_at: "2026-10-10T13:37:30Z",
+    responded_at: "2026-10-10T13:38:00Z",
+    response_items: [
+      { displayName: "타이레놀8시간이알서방정_(0.65g/1정)", status: "available" },
+      { displayName: "어린이타이레놀현탁액_(16g/500mL)", status: "checking" },
+      { displayName: "아스피린프로텍트정_(0.1g/1정)", status: "unavailable" },
+    ],
+  };
+  const expiredRow: DemoInquiry = {
+    id: "inq-expired",
+    pharmacy_name: "선택 약국",
+    medicine_items: [{ displayName: "만료 테스트 약" }],
+    status: "queued",
+    created_at: "2026-10-09T00:00:00Z",
+    expires_at: "2000-01-01T00:00:00Z",
+    received_at: null,
+  };
+  fake.inquiries = async () => [respondedRow, expiredRow];
+  render(<StaffWorkspacePage repository={fake} />);
+  await screen.findByText("3품목");
+  const filters = within(screen.getByRole("group", { name: "문의 보기" }));
+  const closedButton = filters.getByRole("button", { name: "만료·취소" });
+  expect(closedButton).toBeTruthy();
+  const badges = Array.from(document.querySelectorAll(".staffSavedResponse"))
+    .map((el) => el.getAttribute("data-response"));
+  expect(badges).toEqual(["available", "checking", "unavailable"]);
+  fireEvent.click(closedButton);
+  expect(
+    screen.getByRole("heading", { level: 3, name: "만료 테스트 약" }),
+  ).toBeTruthy();
+  expect(screen.queryByText("3품목")).toBeNull();
+});

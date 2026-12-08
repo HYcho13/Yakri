@@ -146,6 +146,9 @@ export function IntroPage() {
                 현재 주변 약국 목록은 해커톤 시연용입니다. 실제 참여·응답을
                 보증하지 않습니다.
               </div>
+              <a href="#/products" className="introScrollLink">
+                {language === "en" ? "Explore wellness products" : "생활케어 상품 둘러보기"} <span aria-hidden="true">↗</span>
+              </a>
               <a href="#intro-problem" className="introScrollLink">
                 아래로 살펴보기 <span aria-hidden="true">↓</span>
               </a>

@@ -36,7 +36,44 @@ paths:
         '200': {description: Official pharmacy name and draft fields with version, update time and the number of imported inventory records}
         '400': {description: Invalid draft}
         '403': {description: Review admin or active pharmacy-scoped assignment required}
-        default: {description: A stale version returns SQLSTATE 40001 and requires refreshing the draft}
+        '409': {description: A stale version returns HTTP 409 (SQLSTATE PT409) immediately and requires refreshing the draft}
+  /rpc/inventory_shadow_status:
+    post:
+      summary: Read or update pharmacy-scoped shadow mode
+      description: Requires an active assigned staff session with both inquiry and inventory access. Returns enabled, trials, compared and matches for the last seven days. A null or omitted enabled_value reads without writing. Comparisons count only eligible stock outcomes followed by an explicit staff_manual reply.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [selected_pharmacy_id]
+              properties:
+                selected_pharmacy_id: {type: string, format: uuid}
+                enabled_value: {type: boolean, nullable: true}
+      responses:
+        '200': {description: Current shadow mode and comparison counts}
+        '403': {description: Assigned scope or active session required}
+  /rpc/inventory_shadow_trial:
+    post:
+      summary: Evaluate and save the latest shadow trial for an open inquiry
+      description: Requires the same scope and enabled shadow mode. Matches official code and exact display name in the pharmacy's CSV stock records, at most five items and six hours of freshness. Stores the outcome without changing the inquiry, inventory, or notifications.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [selected_pharmacy_id, target_inquiry_id, allowed_positions, threshold]
+              properties:
+                selected_pharmacy_id: {type: string, format: uuid}
+                target_inquiry_id: {type: string, format: uuid}
+                allowed_positions: {type: array, maxItems: 5, items: {type: integer, minimum: 0, maximum: 4}}
+                threshold: {type: integer, minimum: 1, maximum: 1000}
+      responses:
+        '200': {description: Trial outcome code and server evaluation timestamp}
+        '400': {description: Invalid trial arguments}
+        '403': {description: Scope required, shadow disabled, or inquiry inactive}
   /rpc/inventory_access:
     servers:
       - url: https://PROJECT_REF.supabase.co/rest/v1
@@ -142,6 +179,7 @@ paths:
                 target_batch: {type: string, format: uuid}
       responses:
         '200': {description: 'applied_count and already_applied. Clients must distinguish a new write from an idempotent no-op and reload the latest inventory; a timeout does not prove a write failed.'}
+        '409': {description: Concurrent or stale baseline version conflict returns HTTP 409 (SQLSTATE PT409) immediately and requires re-validating the file}
   # Server-to-server upstream only (not a new public client endpoint):
   # GET configured-origin/v1/pharmacies/{configured-pharmacy-id}/inventory
   # Response: {source: mysql_demo, pharmacy_id: UUID, rows: canonical-five-field-array}.

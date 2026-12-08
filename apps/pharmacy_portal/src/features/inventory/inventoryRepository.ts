@@ -125,7 +125,7 @@ export class SupabaseInventoryRepository implements InventoryRepository {
       throw Error(
         error.code === "42501"
           ? "이 약국의 재고 관리 권한과 로그인 상태를 확인해 주세요."
-          : error.code === "40001"
+          : error.code === "PT409" || error.code === "40001"
           ? "다른 작업에서 재고가 바뀌었어요. 다시 검증해 주세요."
           : "재고를 처리하지 못했어요. 파일·기준정보·연결을 확인해 주세요.",
       );

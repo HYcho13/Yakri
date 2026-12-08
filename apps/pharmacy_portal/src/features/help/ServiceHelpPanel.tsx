@@ -16,16 +16,22 @@ import {
 
 type HelpMessage = { id: number; key: HelpIntent };
 export function ServiceHelpPanel(
-  { open, onClose, language = "ko" }: {
+  { open, onClose, language = "ko", mode = "modal" }: {
     open: boolean;
     onClose: () => void;
     language?: ServiceHelpLanguage;
+    mode?: "modal" | "docked";
   },
 ) {
   const copy = serviceHelpCopy[language === "en" ? "en" : "ko"];
+  const docked = mode === "docked";
+  const title = docked
+    ? (language === "en" ? "YakRi Guide" : "약리 길잡이")
+    : copy.title;
   const titleId = useId(), scopeId = useId();
   const panel = useRef<HTMLDivElement>(null),
     closeButton = useRef<HTMLButtonElement>(null),
+    scroll = useRef<HTMLDivElement>(null),
     lastAnswer = useRef<HTMLDivElement>(null);
   const close = useRef(onClose), sequence = useRef(0);
   const [present, setPresent] = useState(open);
@@ -51,12 +57,10 @@ export function ServiceHelpPanel(
     close.current = onClose;
   }, [onClose]);
   useEffect(() => {
-    if (!open) {
-      setMessages([]);
-      setQuestion("");
-      sequence.current = 0;
-      return;
-    }
+    if (!open) return;
+    setMessages([]);
+    setQuestion("");
+    sequence.current = 0;
   }, [open]);
   useLayoutEffect(() => {
     if (!visible) return;
@@ -64,16 +68,17 @@ export function ServiceHelpPanel(
       ? document.activeElement
       : null;
     const oldOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    if (!docked) document.body.style.overflow = "hidden";
+    const openedPanel = panel.current;
     closeButton.current?.focus();
     const handleKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && (!docked || openedPanel?.contains(document.activeElement))) {
         event.preventDefault();
         event.stopPropagation();
         close.current();
         return;
       }
-      if (event.key !== "Tab" || !panel.current) return;
+      if (docked || event.key !== "Tab" || !panel.current) return;
       const controls = Array.from(
         panel.current.querySelectorAll<HTMLElement>(
           'button:not(:disabled),input:not(:disabled),a[href], [tabindex="0"]',
@@ -95,44 +100,113 @@ export function ServiceHelpPanel(
     document.addEventListener("keydown", handleKey, true);
     return () => {
       document.removeEventListener("keydown", handleKey, true);
-      document.body.style.overflow = oldOverflow;
-      if (previous?.isConnected) previous.focus();
+      if (!docked) document.body.style.overflow = oldOverflow;
+      const active = document.activeElement;
+      if (previous?.isConnected &&
+        (!docked || active === document.body || openedPanel?.contains(active))
+      ) previous.focus();
     };
-  }, [visible]);
+  }, [visible, docked]);
   useEffect(() => {
-    if (open && messages.length) {
-      lastAnswer.current?.scrollIntoView?.({
-        block: "nearest",
-        behavior: "auto",
+    if (!open) return;
+    if (docked && scroll.current) {
+      const scroller = scroll.current;
+      const answer = lastAnswer.current;
+      scroller.scrollTo?.({
+        top: answer ? scroller.scrollTop + answer.getBoundingClientRect().top -
+          scroller.getBoundingClientRect().top - 16 : 0,
+        behavior: answer && !prefersReducedMotion() ? "smooth" : "auto",
       });
+    } else if (messages.length) {
+      lastAnswer.current?.scrollIntoView?.({ block: "nearest", behavior: "auto" });
     }
-  }, [open, messages]);
+  }, [open, docked, messages]);
   if (!visible) return null;
+  const addTopic = (key: HelpIntent) => {
+    const message = { id: ++sequence.current, key };
+    setMessages(old => [...old, message].slice(-8));
+  };
+  const topics = serviceHelpTopics(language);
+  const starterTopics = [
+    { key: "medicine-search", ko: "약품 찾기", en: "Find a medicine" },
+    { key: "inquiry-records", ko: "내 문의 확인", en: "Check my inquiries" },
+    { key: "location", ko: "주변 약국 찾기", en: "Find pharmacies" },
+  ] as const;
+
+  const composer = (
+    <form
+      className="serviceHelpComposer"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!question.trim()) return;
+        addTopic(classifyServiceHelp(question));
+        setQuestion("");
+      }}
+    >
+      <label className={docked ? "serviceHelpSrOnly" : undefined} htmlFor={`${titleId}-question`}>
+        {language === "en"
+          ? "Ask about using YakRi"
+          : "서비스 사용 방법 질문"}
+      </label>
+      <div>
+        <input
+          id={`${titleId}-question`}
+          value={question}
+          maxLength={200}
+          autoComplete="off"
+          spellCheck={false}
+          placeholder={docked
+            ? (language === "en" ? "Type a question…" : "질문을 입력해 주세요")
+            : (language === "en" ? "How do I import CSV?" : "예: 재고 CSV는 어디서 올려요?")}
+          aria-describedby={`${titleId}-privacy`}
+          onChange={(event) => setQuestion(event.target.value)}
+        />
+        <button type="submit" disabled={!question.trim()}>
+          {language === "en" ? "Send" : "보내기"}
+        </button>
+      </div>
+      <small className={docked ? "serviceHelpSrOnly" : undefined} id={`${titleId}-privacy`}>
+        {language === "en"
+          ? "Local service guide · no generative AI. Original questions are not kept in the conversation. Leave out personal details."
+          : "기기 내 사용 안내 · 생성형 AI가 아닙니다. 질문 원문은 대화에 남기지 않아요. 개인정보는 제외해 주세요."}
+      </small>
+      {docked && <p className="serviceHelpDockPrivacy">
+        {language === "en" ? "Leave out personal details and prescription text." : "개인정보와 처방전 내용은 입력하지 마세요."}
+      </p>}
+    </form>
+  );
   return createPortal(
     <div
-      className="serviceHelpOverlay"
+      className={docked ? "serviceHelpDock" : "serviceHelpOverlay"}
       data-state={open ? "open" : "closing"}
       style={{
         "--help-enter": `${websiteMotion.helpEnter}ms`,
         "--help-exit": `${websiteMotion.helpExit}ms`,
       } as React.CSSProperties}
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) close.current();
+        if (!docked && event.target === event.currentTarget) close.current();
       }}
     >
       <div
         className="serviceHelpPanel"
         ref={panel}
         role="dialog"
-        aria-modal="true"
+        aria-modal={docked ? undefined : true}
         aria-labelledby={titleId}
         aria-describedby={scopeId}
       >
         <header className="serviceHelpHeader">
-          <div>
-            <h2 id={titleId}>{copy.title}</h2>
-            <p>{copy.subtitle}</p>
+          <div className={docked ? "serviceHelpDockIdentity" : undefined}>
+            {docked && <img src="/yakri-brandmark.png" alt="" width="32" height="32" />}
+            <div>
+              <h2 id={titleId}>{title}</h2>
+              <p>{docked ? (language === "en" ? "Using YakRi" : "서비스 이용 안내") : copy.subtitle}</p>
+            </div>
           </div>
+          {docked && messages.length > 0 && <button type="button" className="serviceHelpDockReset"
+            onClick={() => { closeButton.current?.focus(); setMessages([]); setQuestion(""); }}>
+            {copy.reset}
+          </button>}
           <button
             type="button"
             ref={closeButton}
@@ -143,8 +217,8 @@ export function ServiceHelpPanel(
             ×
           </button>
         </header>
-        <p className="serviceHelpScope" id={scopeId}>{copy.scope}</p>
-        <div className="serviceHelpScroll">
+        <p className={docked ? "serviceHelpSrOnly" : "serviceHelpScope"} id={scopeId}>{copy.scope}</p>
+        <div className="serviceHelpScroll" ref={scroll}>
           <div
             className="serviceHelpConversation"
             role="log"
@@ -152,7 +226,9 @@ export function ServiceHelpPanel(
             aria-live="polite"
             aria-relevant="additions"
           >
-            <div className="serviceHelpAnswer">{copy.welcome}</div>
+            {(!docked || !messages.length) && <div className={docked ? "serviceHelpAnswer serviceHelpWelcome" : "serviceHelpAnswer"}>{docked
+              ? (language === "en" ? "Hi! How can I help you use YakRi?" : "안녕하세요! 약리에서 무엇을 도와드릴까요?")
+              : copy.welcome}</div>}
             {messages.map((message, index) => {
               const topic = serviceHelpResponse(message.key, language);
               if (!topic) return null;
@@ -184,66 +260,45 @@ export function ServiceHelpPanel(
               );
             })}
           </div>
-          <form
-            className="serviceHelpComposer"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (!question.trim()) return;
-              const message = {
-                id: ++sequence.current,
-                key: classifyServiceHelp(question),
-              };
-              setMessages((old) => [...old, message].slice(-8));
-              setQuestion("");
-            }}
-          >
-            <label htmlFor={`${titleId}-question`}>
-              {language === "en"
-                ? "Ask about using YakRi"
-                : "서비스 사용 방법 질문"}
-            </label>
-            <div>
-              <input
-                id={`${titleId}-question`}
-                value={question}
-                maxLength={200}
-                autoComplete="off"
-                spellCheck={false}
-                placeholder={language === "en"
-                  ? "How do I import CSV?"
-                  : "예: 재고 CSV는 어디서 올려요?"}
-                aria-describedby={`${titleId}-privacy`}
-                onChange={(event) => setQuestion(event.target.value)}
-              />
-              <button type="submit" disabled={!question.trim()}>
-                {language === "en" ? "Send" : "보내기"}
-              </button>
+          {!docked && composer}
+          {docked ? (
+            <div className="serviceHelpDockPrompts">
+              {!messages.length && <div className="serviceHelpDockChips">
+                {starterTopics.map(topic => <button key={topic.key} type="button" onClick={() => {
+                  closeButton.current?.focus({ preventScroll: true });
+                  addTopic(topic.key);
+                }}>
+                  {language === "en" ? topic.en : topic.ko}
+                  <span aria-hidden="true">↗</span>
+                </button>)}
+              </div>}
+              <details>
+                <summary>{language === "en" ? "Frequently asked questions" : "자주 묻는 질문"}<span aria-hidden="true" /></summary>
+                <div className="serviceHelpDockTopicList">
+                  {topics.map(topic => <button key={topic.key} type="button" onClick={event => {
+                    addTopic(topic.key);
+                    const list = event.currentTarget.closest("details");
+                    if (list) {
+                      list.open = false;
+                      list.querySelector("summary")?.focus({preventScroll: true});
+                    }
+                  }}>{topic.question}</button>)}
+                </div>
+              </details>
             </div>
-            <small id={`${titleId}-privacy`}>
-              {language === "en"
-                ? "Local service guide · no generative AI. Original questions are not kept in the conversation. Leave out personal details."
-                : "기기 내 사용 안내 · 생성형 AI가 아닙니다. 질문 원문은 대화에 남기지 않아요. 개인정보는 제외해 주세요."}
-            </small>
-          </form>
-          <section className="serviceHelpTopics" aria-label={copy.topics}>
-            <h3>{copy.topics}</h3>
-            <div>
-              {serviceHelpTopics(language).map((topic) => (
-                <button
-                  key={topic.key}
-                  type="button"
-                  onClick={() => {
-                    const message = { id: ++sequence.current, key: topic.key };
-                    setMessages((old) => [...old, message].slice(-8));
-                  }}
-                >
+          ) : (
+            <section className="serviceHelpTopics" aria-label={copy.topics}>
+              <h3>{copy.topics}</h3>
+              <div>
+                {topics.map(topic => <button key={topic.key} type="button" onClick={() => addTopic(topic.key)}>
                   {topic.question}
-                </button>
-              ))}
-            </div>
-          </section>
+                </button>)}
+              </div>
+            </section>
+          )}
         </div>
-        <footer className="serviceHelpFooter">
+        {docked && composer}
+        {!docked && <footer className="serviceHelpFooter">
           <small>{copy.version} {SERVICE_HELP_CONTENT_VERSION}</small>
           <button
             type="button"
@@ -252,7 +307,7 @@ export function ServiceHelpPanel(
           >
             {copy.reset}
           </button>
-        </footer>
+        </footer>}
       </div>
     </div>,
     document.body,

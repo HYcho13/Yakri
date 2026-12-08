@@ -75,7 +75,7 @@ button:disabled {
   height: 44px;
   min-height: 44px;
   margin: 0;
-  padding: 10px;
+  padding: 8px;
   border: 0;
   border-radius: 10px;
   color: var(--muted);
@@ -91,6 +91,9 @@ button:disabled {
   background: color-mix(in srgb, var(--accent) 9%, transparent);
 }
 .passwordVisibilityToggle svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
   transition:
     transform var(--motion-input) ease,
     opacity var(--motion-input) ease;

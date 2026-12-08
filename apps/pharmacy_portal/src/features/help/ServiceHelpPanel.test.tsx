@@ -246,3 +246,25 @@ it("does not echo personal details and refuses medical or live-stock answers", (
     ),
   ).toBeTruthy();
 });
+
+it("keeps the page interactive while the user assistant is docked", () => {
+  const dismiss = vi.fn();
+  const outsideClick = vi.fn();
+  render(<>
+    <button type="button" onClick={outsideClick}>페이지 버튼</button>
+    <ServiceHelpPanel open mode="docked" onClose={dismiss} />
+  </>);
+  const dialog = screen.getByRole("dialog", { name: "약리 길잡이" });
+  expect(dialog.hasAttribute("aria-modal")).toBe(false);
+  expect(document.body.style.overflow).not.toBe("hidden");
+  const outside = screen.getByRole("button", { name: "페이지 버튼" });
+  outside.focus();
+  fireEvent.click(outside);
+  fireEvent.keyDown(outside, { key: "Escape" });
+  expect(outsideClick).toHaveBeenCalledOnce();
+  expect(dismiss).not.toHaveBeenCalled();
+  const closeButton = screen.getByRole("button", { name: "도움말 닫기" });
+  closeButton.focus();
+  fireEvent.keyDown(closeButton, { key: "Escape" });
+  expect(dismiss).toHaveBeenCalledOnce();
+});

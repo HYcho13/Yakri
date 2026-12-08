@@ -8,7 +8,18 @@ import 'package:yakri_patient/ui/core/widgets/yakri_app_bar.dart';
 import 'package:yakri_patient/ui/features/help/models/service_help.dart';
 
 class ServiceHelpScreen extends StatefulWidget {
-  const ServiceHelpScreen({super.key});
+  const ServiceHelpScreen({
+    super.key,
+    this.onOpenHistory,
+    this.onFindPharmacy,
+    this.onSearchMedicine,
+    this.guideMode = false,
+  });
+
+  final VoidCallback? onOpenHistory;
+  final VoidCallback? onFindPharmacy;
+  final VoidCallback? onSearchMedicine;
+  final bool guideMode;
 
   @override
   State<ServiceHelpScreen> createState() => _ServiceHelpScreenState();
@@ -37,7 +48,7 @@ class _ServiceHelpScreenState extends State<ServiceHelpScreen> {
       if (!mounted || !_scroll.hasClients) return;
       // The answers are above the FAQ and composer. Keep the newest answer visible
       // without a delayed animation that competes with keyboard/layout changes.
-      _scroll.jumpTo(0);
+      _scroll.jumpTo(widget.guideMode ? _scroll.position.maxScrollExtent : 0);
     });
   }
 
@@ -49,9 +60,181 @@ class _ServiceHelpScreenState extends State<ServiceHelpScreen> {
     _answer(intent);
   }
 
+  Widget _answerCard(
+    BuildContext context,
+    ServiceHelpIntent intent,
+    bool english, {
+    required bool latest,
+  }) => Semantics(
+    liveRegion: latest,
+    child: Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: context.palette.surface,
+        borderRadius: BorderRadius.circular(YakriRadius.lg),
+        border: Border.all(color: context.palette.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            english ? 'Service guidance' : '이용 안내',
+            style: Theme.of(context).textTheme.labelLarge,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            serviceHelpAnswer(intent, english: english),
+            style: const TextStyle(height: 1.7),
+          ),
+          if (intent == ServiceHelpIntent.medicineSearch && widget.onSearchMedicine != null)
+            TextButton.icon(
+              onPressed: widget.onSearchMedicine,
+              icon: const Icon(Icons.search),
+              label: Text(english ? 'Open medicine search' : '약품 검색 열기'),
+            ),
+          if ((intent == ServiceHelpIntent.inquiryRecords || intent == ServiceHelpIntent.live) &&
+              widget.onOpenHistory != null)
+            TextButton.icon(
+              onPressed: widget.onOpenHistory,
+              icon: const Icon(Icons.history),
+              label: Text(english ? 'Open inquiry history' : '내 문의 기록 열기'),
+            ),
+          if ((intent == ServiceHelpIntent.medical || intent == ServiceHelpIntent.location) &&
+              widget.onFindPharmacy != null)
+            TextButton.icon(
+              onPressed: widget.onFindPharmacy,
+              icon: const Icon(Icons.location_on_outlined),
+              label: Text(english ? 'Find a nearby pharmacy' : '주변 약국 찾기'),
+            ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _guideBody(BuildContext context, bool en) {
+    final suggestions = [
+      (ServiceHelpIntent.medicineSearch, en ? 'Find a medicine' : '약품 찾기'),
+      (ServiceHelpIntent.inquiryRecords, en ? 'My inquiries' : '내 문의 확인'),
+      (ServiceHelpIntent.location, en ? 'Find pharmacies' : '주변 약국 찾기'),
+    ];
+    return AdaptiveBody(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: ListView(
+              controller: _scroll,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              children: [
+                if (_messages.isEmpty) ...[
+                  Text(en ? 'How can I help you use YakRi?' : '안녕하세요! 약리에서 무엇을 도와드릴까요?'),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final (intent, label) in suggestions)
+                        OutlinedButton(onPressed: () => _answer(intent), child: Text(label)),
+                    ],
+                  ),
+                  ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    title: Text(en ? 'Frequently asked questions' : '자주 묻는 질문'),
+                    children: [
+                      for (final topic in serviceHelpTopics)
+                        ListTile(
+                          title: Text(topic.question(en)),
+                          onTap: () => _answer(topic.intent),
+                        ),
+                    ],
+                  ),
+                ],
+                for (final (index, intent) in _messages.indexed) ...[
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Chip(
+                        label: Text(
+                          serviceHelpTopics
+                                  .where((topic) => topic.intent == intent)
+                                  .firstOrNull
+                                  ?.question(en) ??
+                              (en ? 'Service question' : '이용 질문'),
+                        ),
+                      ),
+                    ),
+                  ),
+                  _answerCard(context, intent, en, latest: index == _messages.length - 1),
+                ],
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('yakri-guide-input'),
+                  controller: _input,
+                  inputFormatters: [LengthLimitingTextInputFormatter(200)],
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  enableIMEPersonalizedLearning: false,
+                  autofillHints: const [],
+                  textInputAction: TextInputAction.send,
+                  decoration: InputDecoration(
+                    labelText: en ? 'Type a question' : '질문을 입력해 주세요',
+                  ),
+                  onSubmitted: (_) => _submit(),
+                ),
+              ),
+              IconButton(
+                tooltip: en ? 'Send' : '보내기',
+                onPressed: _submit,
+                icon: const Icon(Icons.send_outlined),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 6, bottom: 8),
+            child: Text(
+              en ? 'Leave out personal details and prescription text.' : '개인정보와 처방전 내용은 입력하지 마세요.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final english = context.l10n.localeName.startsWith('en');
+    if (widget.guideMode) {
+      return Scaffold(
+        appBar: YakriAppBar(
+          context: context,
+          title: Text(english ? 'YakRi Guide' : '약리 길잡이'),
+          actions: [
+            if (_messages.isNotEmpty)
+              IconButton(
+                tooltip: english ? 'Clear conversation' : '대화 지우기',
+                onPressed: () {
+                  _input.clear();
+                  setState(_messages.clear);
+                },
+                icon: const Icon(Icons.restart_alt),
+              ),
+          ],
+        ),
+        body: SafeArea(child: _guideBody(context, english)),
+      );
+    }
     return Scaffold(
       appBar: YakriAppBar(
         context: context,
@@ -95,32 +278,7 @@ class _ServiceHelpScreenState extends State<ServiceHelpScreen> {
                       : '사용 방법을 입력하거나 아래 질문을 선택해 주세요.',
                 ),
               ..._messages.reversed.indexed.map(
-                (entry) => Semantics(
-                  liveRegion: entry.$1 == 0,
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: context.palette.surface,
-                      borderRadius: BorderRadius.circular(YakriRadius.lg),
-                      border: Border.all(color: context.palette.border),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          english ? 'Service guidance' : '이용 안내',
-                          style: Theme.of(context).textTheme.labelLarge,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          serviceHelpAnswer(entry.$2, english: english),
-                          style: const TextStyle(height: 1.7),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                (entry) => _answerCard(context, entry.$2, english, latest: entry.$1 == 0),
               ),
               if (_messages.isNotEmpty)
                 Align(

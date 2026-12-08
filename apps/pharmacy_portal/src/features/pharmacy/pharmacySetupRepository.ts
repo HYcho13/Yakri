@@ -42,7 +42,9 @@ export function createPharmacySetupRepository():
     const { data, error } = await withDeadline(
       Promise.resolve(client.rpc(name, params)),
     );
-    if (error?.code === "40001") throw new SetupDraftConflict();
+    if (error?.code === "PT409" || error?.code === "40001") {
+      throw new SetupDraftConflict();
+    }
     if (error) {
       throw new Error(
         "약국 초기 설정에 연결하지 못했어요. 권한이나 서버 상태를 확인해 주세요.",

@@ -42,6 +42,21 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('inquiry guidance opens history only after an explicit tap', (tester) async {
+    var opened = 0;
+    await tester.pumpWidget(host(child: ServiceHelpScreen(onOpenHistory: () => opened++)));
+    final topic = find.byKey(const ValueKey('service-help-topic-inquiryRecords'));
+    await tester.scrollUntilVisible(topic, 180, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(topic);
+    await tester.tap(topic);
+    await tester.pumpAndSettle();
+    expect(opened, 0);
+    final action = find.text('내 문의 기록 열기');
+    await tester.ensureVisible(action);
+    await tester.tap(action);
+    expect(opened, 1);
+  });
+
   test('Korean and English route to the eight curated identities', () {
     final questions = <String, ServiceHelpIntent>{
       '약품명 검색하는 방법': ServiceHelpIntent.medicineSearch,

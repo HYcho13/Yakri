@@ -26,7 +26,7 @@ class SupabasePharmacyInventoryRepository implements PharmacyInventoryRepository
       throw InventoryException(
         e.code == '42501'
             ? '이 약국의 재고 관리 권한과 로그인 상태를 확인해 주세요.'
-            : e.code == '40001'
+            : e.code == 'PT409' || e.code == '40001'
             ? '다른 작업에서 재고가 바뀌었어요. 파일을 다시 검증해 주세요.'
             : '재고를 처리하지 못했어요. 기준정보·파일·연결을 확인해 주세요.',
       );

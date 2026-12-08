@@ -1,0 +1,72 @@
+.shopExperience { --shop-space: clamp(30px, 6vw, 90px); }
+.shopExperience .shopHero { min-height: auto; }
+.shopHeroGrid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  align-items: center;
+  gap: clamp(24px, 5vw, 72px);
+  padding-block: var(--shop-space);
+}
+.shopExperience .shopHero h1 {
+  margin: 0;
+  font-size: clamp(3.2rem, 7.3vw, 7.5rem);
+  line-height: 1.04;
+  letter-spacing: -.075em;
+}
+.shopHero .shopHeroCopy p { margin-top: 23px; max-width: 34ch; font-size: clamp(1rem, 1.7vw, 1.3rem); line-height: 1.6; word-break: keep-all; }
+.shopHeroImage { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; background: var(--intro-soft); }
+.shopCategories { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 24px; }
+.shopCategories a { display: inline-flex; align-items: center; min-height: 44px; border-bottom: 2px solid transparent; font-weight: 750; }
+.shopCategories [aria-current="page"] { color: var(--intro-green); border-color: currentColor; }
+.shopExperience .shopCollection { min-height: auto; padding-block: clamp(32px, 5vw, 72px); border-top: 1px solid var(--intro-line); }
+.shopCollectionHeader { display: grid; gap: 16px; align-items: end; margin-bottom: 28px; }
+.shopCollectionHeader h2 { font-size: clamp(2.125rem, 5vw, 5.25rem); line-height: 1.05; letter-spacing: -.065em; }
+.shopCollectionHeader p, .shopProductRows p, .shopCollectionNote { line-height: 1.6; word-break: keep-all; }
+.shopProductRows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--intro-line); }
+.shopProductRows article { padding: 24px; color: var(--text-primary); background: var(--surface); }
+.shopProductRows article + article { border-inline-start: 1px solid var(--intro-line); }
+.shopProductRows h3 { font-size: clamp(1.2rem, 2.1vw, 1.8rem); margin: 0 0 8px; }
+.shopExperience .shopCollectionNote { margin-top: 18px; }
+.shopExperience .shopPrescriptionLink { margin-top: 20px; border-color: currentColor; }
+@media (max-width: 760px) {
+  .shopHeroGrid { grid-template-columns: 1fr; }
+  .shopProductRows { grid-template-columns: 1fr; }
+  .shopProductRows article + article { border-inline-start: 0; border-top: 1px solid var(--intro-line); }
+}
+
+.shopCheckout ul { list-style: none; padding: 0; margin: 0; }
+.shopCheckoutProducts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px; }
+.shopCheckoutProducts li, .shopOrder {
+  padding: 20px;
+  border: 1px solid var(--intro-line);
+  background: var(--surface);
+  border-radius: 16px;
+}
+.shopCheckoutProducts li, .shopOrder li, .shopOrderActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  justify-content: space-between;
+}
+.shopCheckout h3 { margin: 0 0 6px; font-size: 1.125rem; }
+.shopCheckout button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--intro-line);
+  border-radius: 10px;
+  color: var(--text-primary);
+  background: var(--intro-soft);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.shopCheckout button:disabled { opacity: .5; cursor: default; }
+.shopCheckout button:focus-visible { outline: 2px solid var(--intro-green); outline-offset: 3px; }
+.shopCheckout .shopPrimary { color: var(--surface); background: var(--intro-green); border-color: var(--intro-green); }
+.shopOrder { margin-top: 16px; display: grid; gap: 12px; }
+.shopOrder li + li { border-top: 1px solid var(--intro-line); }
+.shopOrder li { min-height: 44px; padding-block: 5px; }
+.shopOrder .shopTotal { font-size: 1.125rem; font-weight: 750; }
+.shopOrderActions { justify-content: flex-start; }
+.shopOrder > button { justify-self: start; }

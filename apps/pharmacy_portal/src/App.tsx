@@ -23,6 +23,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { WellnessPage } from "./pages/WellnessPage";
 import { ServiceHelpPanel } from "./features/help/ServiceHelpPanel";
 import "./components/service-help-trigger.css";
 import { RoadLoader } from "./components/RoadLoader";
@@ -58,6 +59,11 @@ const DemoInboxPage = lazy(async () => {
   return { default: module.DemoInboxPage };
 });
 
+const DemoShowcasePage = lazy(async () => {
+  const module = await import("./pages/DemoShowcasePage");
+  return { default: module.DemoShowcasePage };
+});
+
 const PharmacyPortalPage = lazy(async () => {
   const module = await import("./pages/PharmacyPortalPage");
   return { default: module.PharmacyPortalPage };
@@ -74,15 +80,22 @@ type Route =
   | "pharmacy-signup"
   | "pharmacy-workspace"
   | "demo-inbox"
+  | "demo"
   | "intro"
   | "nearby"
   | "web"
+  | "products"
+  | "exam"
+  | "skin-care"
   | "pharmacy"
   | "delete-account"
   | "terms"
   | "privacy";
 
 function routeFromHash(): Route {
+  if (window.location.hash === "#/products") return "products";
+  if (window.location.hash === "#/exam") return "exam";
+  if (window.location.hash === "#/skin-care") return "skin-care";
   if (window.location.hash === "#/admin") return "admin";
   if (window.location.hash === "#/pharmacy-signup") return "pharmacy-signup";
   if (window.location.hash === "#/pharmacy-workspace") {
@@ -93,6 +106,12 @@ function routeFromHash(): Route {
     window.location.hash === "#/demo-inbox"
   ) {
     return "demo-inbox";
+  }
+  if (
+    window.location.hash === "#/demo" ||
+    window.location.hash.startsWith("#/demo?")
+  ) {
+    return "demo";
   }
   if (window.location.hash === "#/legal/terms") return "terms";
   if (window.location.hash === "#/legal/privacy") return "privacy";
@@ -115,9 +134,13 @@ const titles: Record<Route, string> = {
   "pharmacy-signup": "YakRi 약국 담당자 회원가입",
   "pharmacy-workspace": "YakRi 약국 업무",
   "demo-inbox": "YakRi 문의 수신함",
+  demo: "YakRi 통합 시연",
   intro: "YakRi | 약 찾는 길을 잇다",
   nearby: "YakRi 주변 약국 찾기",
   web: "YakRi 웹",
+  products: "YakRi 생활케어 상품",
+  exam: "YakRi 수험생",
+  "skin-care": "YakRi 피부케어",
   pharmacy: "약국포털",
   "delete-account": "YakRi 계정 삭제",
   terms: "YakRi 서비스 이용약관",
@@ -129,6 +152,7 @@ export function App() {
   const websiteLanguage = useWebsiteLanguage();
   const [staffAccess, setStaffAccess] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [helpMode, setHelpMode] = useState<"modal" | "docked">("modal");
   const [route, setRoute] = useState<Route>(routeFromHash);
   const [displayedRoute, setDisplayedRoute] = useState<Route>(routeFromHash);
   const [transitionState, setTransitionState] = useState<
@@ -251,11 +275,25 @@ export function App() {
             staffAccess={staffAccess}
             websiteTheme={websiteTheme}
             websiteLanguage={websiteLanguage}
-            helpOpen={helpOpen}
-            onOpenHelp={() => setHelpOpen(true)}
+            helpOpen={helpOpen && helpMode === "modal"}
+            onOpenHelp={() => {
+              setHelpMode("modal");
+              setHelpOpen(true);
+            }}
           />
+          {["intro", "web", "nearby", "demo-inbox", "products", "exam", "skin-care"].includes(displayedRoute) && (
+            <button type="button" className="patientAssistantTrigger" aria-haspopup="dialog" aria-expanded={helpOpen && helpMode === "docked"}
+              onClick={() => {
+                setHelpMode("docked");
+                setHelpOpen(!helpOpen || helpMode !== "docked");
+              }}>
+              <span aria-hidden="true">✦</span>
+              {websiteLanguage.language === "en" ? "YakRi Guide" : "약리 길잡이"}
+            </button>
+          )}
           <ServiceHelpPanel
             open={helpOpen}
+            mode={helpMode}
             onClose={() => setHelpOpen(false)}
             language={websiteLanguage.language}
           />
@@ -274,6 +312,11 @@ export function App() {
               </Suspense>
             )}
             {displayedRoute === "intro" && <IntroPage />}
+            {(displayedRoute === "products" || displayedRoute === "exam" ||
+              displayedRoute === "skin-care") && (
+              <WellnessPage track={displayedRoute === "exam" ? "exam" :
+                displayedRoute === "skin-care" ? "skin" : undefined} />
+            )}
             {displayedRoute === "pharmacy-signup" && (
               <Suspense fallback={<StaffWorkspaceLoading />}>
                 <StaffWorkspacePage
@@ -290,6 +333,11 @@ export function App() {
             {displayedRoute === "demo-inbox" && (
               <Suspense fallback={<PortalLoadingState />}>
                 <DemoInboxPage />
+              </Suspense>
+            )}
+            {displayedRoute === "demo" && (
+              <Suspense fallback={<PortalLoadingState />}>
+                <DemoShowcasePage />
               </Suspense>
             )}
             {(displayedRoute === "nearby" || displayedRoute === "web") && (
@@ -391,6 +439,15 @@ function Header({
               href="#/inbox"
             >
               내 문의
+            </a>
+            <a href="#/products" className={activeRoute === "products" || activeRoute === "exam" || activeRoute === "skin-care" ? "active" : ""}>
+              {websiteLanguage.language === "en" ? "Wellness" : "생활케어"}
+            </a>
+            <a
+              className={activeRoute === "demo" ? "active" : ""}
+              href="#/demo"
+            >
+              {websiteLanguage.language === "en" ? "Demo" : "시연"}
             </a>
             <SiteAccountMenu
               staffAccess={staffAccess}

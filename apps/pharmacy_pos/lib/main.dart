@@ -1,3 +1,4 @@
+import 'demo_stock_ledger.dart';
 import 'live_workspace.dart';
 
 import 'package:flutter/material.dart';
@@ -28,6 +29,35 @@ class _PosHomeState extends State<PosHome> {
   int page = 0;
   String? selected;
   bool sent = false;
+  final _ledger = DemoStockLedger();
+  final _quantity = TextEditingController();
+  static const _movementLabels = {
+    StockMovement.opening: '초기 재고 등록',
+    StockMovement.inbound: '입고 기록',
+    StockMovement.sale: '판매 기록',
+    StockMovement.count: '마감 실사',
+  };
+
+  @override
+  void dispose() {
+    _quantity.dispose();
+    super.dispose();
+  }
+
+  void _recordMovement(StockMovement movement) {
+    final quantity = int.tryParse(_quantity.text.trim());
+    if (quantity == null || !_ledger.record(movement, quantity)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('유효한 수량을 입력해 주세요. 판매 수량은 현재 재고를 넘을 수 없어요.'),
+        ),
+      );
+      return;
+    }
+    _quantity.clear();
+    setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
@@ -169,14 +199,44 @@ class _PosHomeState extends State<PosHome> {
       const SizedBox(height: 8),
       const Text('가상 재고 · 실제 보유 또는 조제 가능 여부를 뜻하지 않습니다.'),
       const SizedBox(height: 24),
-      const Card(
+      Card(
         child: ListTile(
-          leading: Icon(Icons.inventory_2_outlined),
-          title: Text('가상 약품 A'),
-          subtitle: Text('시연 데이터 · 자동 응답 연결 전'),
-          trailing: Text('10개'),
+          leading: const Icon(Icons.inventory_2_outlined),
+          title: const Text('가상 약품 A'),
+          subtitle: const Text('초기 재고 등록은 이 시연 원장을 새로 시작해요.'),
+          trailing: Text('${_ledger.balance}개'),
         ),
       ),
+      const SizedBox(height: 16),
+      TextField(
+        key: const Key('demo-stock-quantity'),
+        controller: _quantity,
+        keyboardType: TextInputType.number,
+        decoration: const InputDecoration(
+          labelText: '수량',
+          border: OutlineInputBorder(),
+        ),
+      ),
+      const SizedBox(height: 12),
+      Wrap(
+        spacing: 10,
+        runSpacing: 8,
+        children: [
+          for (final entry in _movementLabels.entries)
+            OutlinedButton(
+              onPressed: () => _recordMovement(entry.key),
+              child: Text(entry.value),
+            ),
+        ],
+      ),
+      const Divider(height: 36),
+      Text('재고 변동 내역', style: Theme.of(context).textTheme.titleMedium),
+      for (final entry in _ledger.entries.reversed)
+        ListTile(
+          title: Text(_movementLabels[entry.movement]!),
+          subtitle: Text('입력 수량 ${entry.quantity}개'),
+          trailing: Text('${entry.delta > 0 ? '+' : ''}${entry.delta}개'),
+        ),
     ],
   );
 }

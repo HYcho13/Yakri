@@ -5,6 +5,7 @@ import 'package:yakri_patient/domain/models/demo_inquiry.dart';
 import 'package:yakri_patient/domain/models/pharmacy_inventory.dart';
 
 import '../tool/counter_showcase/counter_live_session.dart';
+import '../tool/counter_showcase/counter_shadow_repository.dart';
 import 'staff_account_test.dart' show FakeStaff;
 import 'support/fakes.dart';
 import 'ui/features/pharmacy/pharmacy_inventory_test.dart' show FakeInventory;
@@ -54,15 +55,39 @@ class _CounterStaff extends FakeStaff implements PharmacyInventoryProvider {
   }
 }
 
+class _Shadow implements CounterShadowRepository {
+  bool enabled = false;
+  int evaluations = 0;
+
+  @override
+  Future<Map<String, Object?>> status(String pharmacyId, {bool? enabled}) async {
+    if (enabled != null) this.enabled = enabled;
+    return {'enabled': this.enabled, 'trials': evaluations};
+  }
+
+  @override
+  Future<Map<String, Object?>> evaluate(
+    String pharmacyId,
+    String inquiryId,
+    List<int> positions,
+    int threshold,
+  ) async {
+    evaluations++;
+    return {'outcome': 'stale'};
+  }
+}
+
 void main() {
   late FakeAuthRepository auth;
   late _CounterStaff staff;
   late CounterLiveSession session;
+  late _Shadow shadow;
 
   setUp(() {
     auth = FakeAuthRepository(signedIn: true);
     staff = _CounterStaff()..approved = true;
-    session = CounterLiveSession(auth, staff, auth.currentUser!.id, auth.signOut);
+    shadow = _Shadow();
+    session = CounterLiveSession(auth, staff, auth.currentUser!.id, auth.signOut, shadow: shadow);
   });
   tearDown(() => auth.dispose());
 
@@ -104,6 +129,26 @@ void main() {
     expect(rows.last, isNull);
     staff.approved = false;
     expect(await session.handle(request), containsPair('accessChanged', true));
+  });
+
+  test('trial reuses scoped reads and never sends or acknowledges an inquiry', () async {
+    final setting = {'action': 'setShadow', 'pharmacy': 'clinic', 'enabled': true};
+    expect(await session.handle(setting), containsPair('available', false));
+    expect(shadow.enabled, isFalse);
+    staff.inventory.canReadInquiryPharmacy = true;
+    expect(await session.handle(setting), containsPair('enabled', true));
+    final reply = await session.handle({
+      'action': 'trialStock',
+      'pharmacy': 'clinic',
+      'id': 'inquiry',
+      'threshold': 1,
+      'positions': [0, 1],
+    });
+    expect(reply['outcome'], 'stale');
+    expect(shadow.evaluations, 1);
+    expect(staff.sent, isNull);
+    expect(staff.phase, 'queued');
+    expect(staff.inventory.commits, 0);
   });
 
   test('CSV writes require an authorized preview and an active user', () async {

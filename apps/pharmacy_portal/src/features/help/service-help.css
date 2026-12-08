@@ -317,3 +317,236 @@
   outline: 2px solid var(--accent-text);
   outline-offset: 3px;
 }
+
+.patientAssistantTrigger {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 8;
+  display: inline-flex;
+  align-items: center;
+  gap: .55em;
+  min-height: 44px;
+  padding: 10px 17px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-success, #e8f4eb);
+  color: var(--accent-text, #145b43);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 15%);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.patientAssistantTrigger:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+.serviceHelpDock {
+  position: fixed;
+  z-index: 105;
+  inset-inline-end: max(18px, env(safe-area-inset-right));
+  inset-block-end: calc(74px + env(safe-area-inset-bottom, 0px));
+  inline-size: min(350px, calc(100vw - 36px));
+  transform-origin: bottom right;
+}
+
+.serviceHelpDock .serviceHelpPanel {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  block-size: min(540px, calc(100dvh - 98px - env(safe-area-inset-bottom, 0px)));
+  max-block-size: none;
+  overflow: hidden;
+  box-shadow: 0 14px 44px rgb(6 20 38 / 16%);
+}
+
+.serviceHelpDock .serviceHelpHeader {
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 11px 10px 11px 14px;
+  background: var(--surface-accent);
+  border-bottom: 1px solid var(--border);
+}
+.serviceHelpDockIdentity {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 9px;
+}
+.serviceHelpDockIdentity img {
+  flex: none;
+  box-sizing: content-box;
+  padding: 3px;
+  background: var(--surface);
+  border-radius: var(--r-sm);
+}
+.serviceHelpDock .serviceHelpHeader h2 { font-size: 16px; line-height: 1.35; }
+.serviceHelpDock .serviceHelpHeader p { margin: 2px 0 0; font-size: 12px; }
+.serviceHelpDock .serviceHelpClose {
+  flex-basis: 44px;
+  border-color: transparent;
+  background: transparent;
+}
+.serviceHelpDock .serviceHelpDockReset {
+  padding: 0 5px;
+  border: 0;
+  border-radius: var(--r-sm);
+  color: var(--muted);
+  background: transparent;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.serviceHelpDock .serviceHelpScroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 14px;
+  scrollbar-width: thin;
+}
+.serviceHelpDock .serviceHelpConversation { min-block-size: 0; gap: 14px; }
+.serviceHelpDock .serviceHelpExchange { gap: 8px; }
+.serviceHelpDock .serviceHelpAnswer {
+  max-inline-size: 94%;
+  padding: 10px 13px;
+  border: 0;
+  background: var(--surface-muted);
+  font-size: 14px;
+  line-height: 1.65;
+  word-break: keep-all;
+}
+.serviceHelpDock .serviceHelpWelcome { background: var(--surface-accent); }
+.serviceHelpDock .serviceHelpQuestion {
+  padding: 8px 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+.serviceHelpDock .serviceHelpAnswer a { margin-top: 3px; }
+.serviceHelpDockPrompts { margin-top: 16px; }
+.serviceHelpDockChips, .serviceHelpDockTopicList { display: grid; gap: 6px; }
+.serviceHelpDockChips button,
+.serviceHelpDockTopicList button {
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  font-size: 13px;
+  text-align: start;
+}
+.serviceHelpDockChips button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: var(--weight-control);
+}
+.serviceHelpDockChips span { color: var(--accent-text); font-size: 16px; }
+.serviceHelpDockPrompts details { margin-top: 8px; border-block-start: 1px solid var(--border); }
+.serviceHelpDockPrompts summary {
+  display: flex;
+  min-block-size: 44px;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 10px;
+  border-radius: var(--r-sm);
+  font-size: 13px;
+  font-weight: var(--weight-control);
+  color: var(--accent-text);
+  cursor: pointer;
+  list-style: none;
+}
+.serviceHelpDockPrompts summary::-webkit-details-marker { display: none; }
+.serviceHelpDockPrompts summary span {
+  inline-size: 7px;
+  block-size: 7px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg) translate(-2px, -2px);
+  transition: transform 180ms ease-out;
+}
+.serviceHelpDockPrompts details[open] summary span { transform: rotate(225deg); }
+.serviceHelpDock .serviceHelpComposer {
+  flex: none;
+  gap: 7px;
+  margin: 0;
+  padding: 11px 14px 13px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.serviceHelpDock .serviceHelpComposer input {
+  border-radius: var(--r-pill);
+  font-size: 16px;
+  padding-inline: 12px;
+}
+.serviceHelpDock .serviceHelpComposer button {
+  border-radius: var(--r-pill);
+  font-size: 13px;
+  font-weight: var(--weight-control);
+  white-space: nowrap;
+}
+.serviceHelpDockPrivacy { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+
+.patientAssistantTrigger,
+.serviceHelpPanel button,
+.serviceHelpPanel a,
+.serviceHelpDockPrompts summary {
+  transition: transform 160ms cubic-bezier(.2,.7,.3,1), background-color 160ms ease, color 160ms ease;
+}
+.patientAssistantTrigger:active,
+.serviceHelpPanel button:not(:disabled):active,
+.serviceHelpPanel a:active,
+.serviceHelpDockPrompts summary:active { transform: scale(.96); }
+.serviceHelpDockPrompts summary:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
+
+@media (hover: hover) {
+  .patientAssistantTrigger:hover,
+  .serviceHelpDock .serviceHelpClose:hover,
+  .serviceHelpDock .serviceHelpDockReset:hover,
+  .serviceHelpDockPrompts summary:hover,
+  .serviceHelpDockChips button:hover,
+  .serviceHelpDockTopicList button:hover { background: var(--surface-muted); }
+}
+.patientAssistantTrigger[aria-expanded="true"] {
+  background: var(--band);
+  color: var(--on-band);
+}
+
+.serviceHelpDock[data-state="open"] { animation: helpDockIn var(--help-enter) cubic-bezier(.16,1,.3,1) both; }
+.serviceHelpDock[data-state="closing"] { pointer-events: none; animation: helpDockOut var(--help-exit) ease-in both; }
+.serviceHelpDock .serviceHelpQuestion,
+.serviceHelpDock .serviceHelpAnswer:not(.serviceHelpWelcome),
+.serviceHelpDockPrompts details[open] .serviceHelpDockTopicList {
+  animation: helpMessageIn 220ms ease-out both;
+}
+.serviceHelpDock .serviceHelpAnswer:not(.serviceHelpWelcome) { animation-delay: 40ms; }
+
+@keyframes helpDockIn {
+  from { opacity: 0; transform: translateY(12px) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes helpDockOut {
+  to { opacity: 0; transform: translateY(8px) scale(.98); }
+}
+@keyframes helpMessageIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 480px) {
+  .serviceHelpDock { inset-inline-end: max(10px, env(safe-area-inset-right)); inline-size: min(350px, calc(100vw - 20px)); }
+  .patientAssistantTrigger { right: max(10px, env(safe-area-inset-right)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .serviceHelpDock[data-state],
+  .serviceHelpDock .serviceHelpQuestion,
+  .serviceHelpDock .serviceHelpAnswer:not(.serviceHelpWelcome),
+  .serviceHelpDockPrompts details[open] .serviceHelpDockTopicList { animation: none; }
+  .patientAssistantTrigger,
+  .serviceHelpPanel button,
+  .serviceHelpPanel a,
+  .serviceHelpDockPrompts summary,
+  .serviceHelpDockPrompts summary span { transition: none; }
+  .patientAssistantTrigger:active,
+  .serviceHelpPanel button:not(:disabled):active,
+  .serviceHelpPanel a:active,
+  .serviceHelpDockPrompts summary:active { transform: none; }
+}

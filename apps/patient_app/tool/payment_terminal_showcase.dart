@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:yakri_patient/data/repositories/staff_account_repository.dart';
 import 'package:yakri_patient/data/repositories/supabase_auth_repository.dart';
 
+import 'counter_showcase/counter_shadow_repository.dart';
 import 'counter_showcase/live_counter_access.dart';
 import 'counter_showcase/terminal_mockup_view.dart';
 
@@ -31,6 +32,7 @@ Future<void> main() async {
         liveWorkspace = (_) => LiveCounterAccess(
           auth: SupabaseAuthRepository(client),
           staff: SupabaseStaffAccountRepository(client),
+          shadow: SupabaseCounterShadowRepository(client),
           authorizedWorkspace: const bool.fromEnvironment('YAKRI_NATIVE_COUNTER_MOCKUP')
               ? (session) => TerminalMockupView(
                   payment: const CounterPayment(),
