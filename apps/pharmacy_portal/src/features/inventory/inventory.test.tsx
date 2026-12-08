@@ -160,7 +160,8 @@ it("keeps the selected filename when a file is rejected and supports selecting t
   const repo = fileRepo(true);
   render(<InventoryPanel repository={repo} />);
   await screen.findByText("시험약국");
-  const input = screen.getByLabelText("재고 CSV");
+  const input = screen.getByLabelText<HTMLInputElement>("재고 CSV");
+  await waitFor(() => expect(input.disabled).toBe(false));
   const file = selectedCsv("branch_1.demo.csv");
   fireEvent.change(input, { target: { files: [file] } });
   await screen.findByText("1행을 확인해 주세요");
