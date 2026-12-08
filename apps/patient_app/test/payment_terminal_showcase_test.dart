@@ -5,6 +5,18 @@ import '../tool/payment_terminal_showcase.dart';
 import '../tool/counter_showcase/counter_controls.dart';
 
 void main() {
+  testWidgets('counter without a native WebView can open its real sign-in route', (tester) async {
+    await tester.pumpWidget(
+      PaymentTerminalShowcase(
+        liveWorkspace: (_) => const Scaffold(body: Text('QA live workspace route')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('약국 담당자 로그인'));
+    await tester.pumpAndSettle();
+    expect(find.text('QA live workspace route'), findsOneWidget);
+  });
+
   for (final size in [
     const Size(744, 1133),
     const Size(1133, 744),

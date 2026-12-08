@@ -5,9 +5,9 @@ services:
   - type: web
     name: yakri-web-demo
     runtime: static
-    rootDir: apps/pharmacy_portal
-    buildCommand: npm ci && npm run build
-    staticPublishPath: dist
+    rootDir: .
+    buildCommand: bash scripts/build-render-web.sh
+    staticPublishPath: apps/pharmacy_portal/dist
     pullRequestPreviewsEnabled: true
     headers:
       - path: /*
@@ -21,11 +21,17 @@ services:
         value: strict-origin-when-cross-origin
     routes:
       - type: rewrite
+        source: /app/
+        destination: /app/index.html
+      - type: rewrite
+        source: /terminal/
+        destination: /terminal/index.html
+      - type: rewrite
         source: /*
         destination: /index.html
     envVars:
       - key: NODE_VERSION
-        value: "22"
+        value: "24"
       - key: VITE_SUPABASE_URL
         sync: false
       - key: VITE_SUPABASE_PUBLISHABLE_KEY

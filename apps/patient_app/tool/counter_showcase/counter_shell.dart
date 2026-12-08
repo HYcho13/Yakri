@@ -4,6 +4,7 @@ import 'counter_controls.dart';
 import 'counter_startup.dart';
 import 'terminal_mockup_view.dart';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/data/services/inventory_csv_parser.dart';
 import 'package:yakri_patient/l10n/app_localizations.dart';
@@ -48,6 +49,8 @@ class _CounterShowcaseAppState extends State<CounterShowcaseApp> {
     theme: _terminalTheme(YakriTheme.light),
     darkTheme: _terminalTheme(YakriTheme.dark),
     themeMode: _theme,
+    initialRoute: kIsWeb && widget.liveWorkspace != null ? '/staff' : null,
+    routes: {if (widget.liveWorkspace case final workspace?) '/staff': workspace},
     home: CounterStartup(
       ready: !const bool.fromEnvironment('YAKRI_NATIVE_COUNTER_MOCKUP') || _terminalReady,
       child: const bool.fromEnvironment('YAKRI_NATIVE_COUNTER_MOCKUP')
@@ -60,6 +63,9 @@ class _CounterShowcaseAppState extends State<CounterShowcaseApp> {
             )
           : _CounterShell(
               payment: widget.payment,
+              openWorkspace: widget.liveWorkspace == null
+                  ? null
+                  : (context) => Navigator.of(context).pushNamed('/staff'),
               darkMode: _theme == ThemeMode.system ? null : _theme == ThemeMode.dark,
               onTheme: (isDark) =>
                   setState(() => _theme = isDark ? ThemeMode.dark : ThemeMode.light),
@@ -69,10 +75,16 @@ class _CounterShowcaseAppState extends State<CounterShowcaseApp> {
 }
 
 class _CounterShell extends StatefulWidget {
-  const _CounterShell({required this.payment, required this.darkMode, required this.onTheme});
+  const _CounterShell({
+    required this.payment,
+    required this.darkMode,
+    required this.onTheme,
+    this.openWorkspace,
+  });
   final Widget payment;
   final bool? darkMode;
   final ValueChanged<bool> onTheme;
+  final ValueChanged<BuildContext>? openWorkspace;
 
   @override
   State<_CounterShell> createState() => _CounterShellState();
@@ -211,6 +223,17 @@ class _CounterShellState extends State<_CounterShell> {
                       ),
                     ),
                   ),
+                  if (widget.openWorkspace case final openWorkspace?)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: CounterButton(
+                          label: '약국 담당자 로그인',
+                          onPressed: () => openWorkspace(context),
+                        ),
+                      ),
+                    ),
                   const Divider(height: 1),
                   Expanded(
                     child: IndexedStack(

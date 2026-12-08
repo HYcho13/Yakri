@@ -964,3 +964,31 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.demoFlutterStage { display: grid; gap: 16px; }
+.demoFlutterApps {
+  display: grid;
+  grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+  gap: clamp(16px, 2.5vw, 32px);
+}
+.demoFlutterApps article { min-inline-size: 0; }
+.demoFlutterApps header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 12px;
+  margin-bottom: 8px;
+}
+.demoFlutterApps h2 { margin: 0; font-size: 18px; }
+.demoFlutterApps iframe {
+  display: block;
+  inline-size: 100%;
+  block-size: clamp(620px, 76dvh, 860px);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+@media (max-width: 760px) {
+  .demoFlutterApps { grid-template-columns: minmax(0, 1fr); }
+}

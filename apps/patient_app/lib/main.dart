@@ -2,6 +2,7 @@ import 'package:yakri_patient/data/repositories/saved_pharmacy_repository.dart';
 import 'package:yakri_patient/ui/core/widgets/saved_pharmacy_scope.dart';
 import 'package:yakri_patient/data/repositories/app_language_repository.dart';
 import 'package:yakri_patient/ui/core/localization/app_language_controller.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:yakri_patient/data/repositories/demo_inquiry_repository.dart';
 import 'package:kakao_map_sdk/kakao_map_sdk.dart';
@@ -36,7 +37,7 @@ Future<void> main() async {
     'SUPABASE_PUBLISHABLE_KEY',
   );
   const kakaoNativeAppKey = String.fromEnvironment('KAKAO_NATIVE_APP_KEY');
-  if (kakaoNativeAppKey.isNotEmpty) {
+  if (!kIsWeb && kakaoNativeAppKey.isNotEmpty) {
     try {
       await KakaoMapSdk.instance.initialize(kakaoNativeAppKey);
       KakaoMapAvailability.ready = true;
@@ -96,7 +97,7 @@ Future<void> main() async {
         serviceScopeRepository: SharedPreferencesServiceScopeRepository(),
         inquiryRepository: inquiryRepository,
         locationRepository: locationRepository,
-        prescriptionOcrRepository: DevicePrescriptionOcrRepository(),
+        prescriptionOcrRepository: kIsWeb ? null : DevicePrescriptionOcrRepository(),
       ),
     ),
   );
