@@ -1,10 +1,36 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DemoShowcasePage } from "./DemoShowcasePage";
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllEnvs();
+});
+
+it("switches between a single patient and terminal view without reloading either app", () => {
+  vi.stubEnv("VITE_YAKRI_FLUTTER_PREVIEWS", "true");
+  render(<DemoShowcasePage />);
+  const switcher = screen.getByRole("group", { name: "앱 화면 선택" });
+  const patientButton = within(switcher).getByRole("button", { name: "환자 앱" });
+  const terminalButton = within(switcher).getByRole("button", { name: "약국 단말기 앱" });
+  const patient = screen.getByTitle("환자 앱");
+
+  expect(patientButton.getAttribute("aria-pressed")).toBe("true");
+  expect(screen.queryByTitle("약국 단말기 앱")).toBeNull();
+
+  fireEvent.click(terminalButton);
+  const terminal = screen.getByTitle("약국 단말기 앱");
+  expect(terminalButton.getAttribute("aria-pressed")).toBe("true");
+  expect(patient.closest("article")?.hidden).toBe(true);
+  expect(terminal.closest("article")?.hidden).toBe(false);
+  expect(screen.getByRole("link", { name: "새 탭에서 열기" }).getAttribute("href")).toBe("/terminal/");
+
+  fireEvent.click(patientButton);
+  expect(screen.getByTitle("환자 앱")).toBe(patient);
+  expect(screen.getByTitle("약국 단말기 앱")).toBe(terminal);
+  expect(patient.closest("article")?.hidden).toBe(false);
+  expect(terminal.closest("article")?.hidden).toBe(true);
 });
 
 describe("DemoShowcasePage", () => {
