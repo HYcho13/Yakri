@@ -6,6 +6,37 @@ info:
 servers:
   - url: https://PROJECT_REF.supabase.co/functions/v1
 paths:
+  /rpc/pharmacy_setup_draft:
+    servers:
+      - url: https://PROJECT_REF.supabase.co/rest/v1
+    post:
+      security: [{bearerAuth: []}]
+      summary: Read or save a shared pharmacy setup draft
+      description: Accessible to review administrators and an active pharmacy-specific inventory assignee. Read returns official directory defaults at version 0. Save requires the version read by the caller and shares the draft, without changing the directory, inventory, intake or automated replies.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [selected_pharmacy_id]
+              properties:
+                selected_pharmacy_id: {type: string, format: uuid}
+                expected_version: {type: [integer, 'null'], minimum: 0}
+                draft:
+                  type: [object, 'null']
+                  additionalProperties: false
+                  required: [address, phone, hours, inventory_source]
+                  properties:
+                    address: {type: string, maxLength: 240}
+                    phone: {type: string, maxLength: 24}
+                    hours: {type: string, maxLength: 240}
+                    inventory_source: {type: string, enum: [csv, pending]}
+      responses:
+        '200': {description: Official pharmacy name and draft fields with version, update time and the number of imported inventory records}
+        '400': {description: Invalid draft}
+        '403': {description: Review admin or active pharmacy-scoped assignment required}
+        default: {description: A stale version returns SQLSTATE 40001 and requires refreshing the draft}
   /rpc/inventory_access:
     servers:
       - url: https://PROJECT_REF.supabase.co/rest/v1

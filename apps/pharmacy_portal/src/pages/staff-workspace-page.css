@@ -1,12 +1,4 @@
 /* Keep operational controls grouped and avoid stretched grid children. */
-.staffWorkspacePage.staffWorkspaceActive {
-  gap: 16px;
-}
-.staffWorkspaceActive .staffQueueSummary {
-  margin: 0;
-  padding: 16px 20px;
-  gap: 6px 16px;
-}
 .staffWorkspaceInventoryAction,
 .staffWorkspaceRefresh,
 .staffWorkspaceSignOut {
@@ -141,4 +133,334 @@
   .staffWorkspacePage .staffQueueFilter {
     padding-inline: 12px;
   }
+}
+
+.portalPage.staffWorkspaceActive {
+  padding-block-start: clamp(18px, 3vw, 40px);
+  gap: 20px;
+}
+.staffWorkspaceActive .portalHeading {
+  padding-block: 0 14px;
+  scroll-margin-block-start: 6rem;
+}
+.staffWorkspaceActive .portalHeading .eyebrow {
+  display: none;
+}
+.staffWorkspaceActive .portalHeading h1 {
+  margin: 0 0 4px;
+  font-size: clamp(26px, 4vw, 36px);
+}
+.staffWorkspaceActive .portalHeading > p:last-child {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.staffDashboard {
+  display: grid;
+  grid-template-columns: minmax(240px, 290px) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(16px, 3vw, 32px);
+}
+.staffDashboardTools {
+  display: grid;
+  gap: 6px;
+  padding-inline-end: 14px;
+  border-inline-end: 1px solid var(--border);
+}
+.staffDashboardTools .staffWorkspaceControls {
+  display: grid;
+  gap: 8px;
+}
+.staffDashboardTools .staffWorkspacePharmacy {
+  min-inline-size: 0;
+}
+.staffDashboardTools .staffWorkspaceControls select {
+  padding-inline: 10px;
+  background: var(--surface);
+  color: var(--text-primary);
+}
+.staffDashboardTools :is(.staffWorkspaceRefresh, .staffWorkspaceInventoryAction),
+.workspaceAssistant > button {
+  inline-size: 100%;
+  justify-content: start;
+  text-align: start;
+}
+.workspaceAssistant {
+  margin: 0;
+}
+.workspaceAssistant button {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.workspaceAssistant > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--accent-text);
+  font-weight: var(--weight-control);
+}
+.staffDashboardTools :is(.staffWorkspaceRefresh, .staffWorkspaceInventoryAction),
+.staffDashboardTools .workspaceAssistant > button {
+  padding-inline: 10px;
+  border-color: transparent;
+  background: transparent;
+}
+.staffDashboardTools :is(.staffWorkspaceRefresh, .staffWorkspaceInventoryAction):hover,
+.staffDashboardTools .workspaceAssistant > button:hover,
+.staffDashboardTools .workspaceAssistant > button[aria-expanded="true"] {
+  background: var(--surface-muted);
+}
+.workspaceAssistant > button::after {
+  content: "";
+  inline-size: 7px;
+  block-size: 7px;
+  margin-inline-start: 8px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.workspaceAssistant > button[aria-expanded="true"]::after {
+  transform: rotate(225deg);
+}
+.workspaceAssistantBody {
+  margin-top: 6px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  line-height: 1.6;
+}
+.workspaceAssistantBody h2 {
+  margin-top: 0;
+  font-size: 16px;
+}
+.workspaceAssistantBody p,
+.workspaceAssistantBody li {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.workspaceAssistantBody ul {
+  padding-inline-start: 16px;
+}
+.workspaceAssistantActions {
+  display: grid;
+  gap: 6px;
+  margin-block: 12px;
+}
+.workspaceAssistant input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  color: var(--text-primary);
+  background: var(--surface);
+  font: inherit;
+}
+.workspaceAssistant button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+.staffInboxHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+.staffInboxHeading h2 {
+  margin: 0;
+  font-size: 23px;
+  line-height: 1.25;
+}
+.staffInboxHeading small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.staffDashboardInbox .staffQueueFilters {
+  margin-block: 12px;
+}
+.staffQueueFilter {
+  gap: 6px;
+}
+.staffFilterCount {
+  min-inline-size: 2ch;
+  color: inherit;
+  font-size: 12px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.staffDashboardInbox .staffInquiryList {
+  margin: 0;
+  gap: 0;
+  border-block: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.staffInquiryList .staffInquiryCard {
+  min-inline-size: 0;
+  padding: clamp(12px, 2vw, 18px);
+  border: 0;
+}
+
+.staffInquiryList .staffInquiryCard + .staffInquiryCard {
+  border-block-start: 1px solid var(--border);
+}
+
+.staffInquiryHeading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+  gap: 6px 14px;
+}
+
+.staffInquiryHeading > div {
+  flex: 1 1 200px;
+  min-inline-size: 0;
+}
+.staffInquiryHeading h3 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.staffInquiryHeading .staffInquiryMeta {
+  margin-block: 4px 0;
+  overflow-wrap: anywhere;
+}
+.staffInquiryStatus,
+.staffSavedResponse {
+  display: inline-block;
+  padding: 4px 9px;
+  border-radius: var(--r-sm);
+  background: var(--surface-muted);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: var(--weight-control);
+  line-height: 1.55;
+}
+.staffInquiryStatus {
+  background: transparent;
+  color: var(--muted);
+}
+.staffInquiryStatus[data-status="waiting"] {
+  background: var(--surface-accent);
+  color: var(--accent-text);
+}
+.staffInquiryCard .staffQuickResponse {
+  padding: 10px;
+  margin: 10px 0 0;
+}
+.staffInquiryCard .staffQuickResponse[data-readonly="true"] {
+  border: 0;
+  padding: 0;
+}
+.staffInquiryCard .staffQuickResponse[data-readonly="true"] legend {
+  padding: 0;
+  margin-bottom: 4px;
+}
+.staffInquiryCard .staffResponseChoice {
+  font-size: 14px;
+}
+.staffInquiryCard .staffSelectionCount {
+  margin: 8px 0 0;
+}
+.staffInquiryActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.staffWorkspacePage .staffInquiryActions button {
+  padding: 8px 14px;
+  font-size: 14px;
+}
+.staffInquiryDetails {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.staffInquiryDetails summary {
+  width: fit-content;
+  min-block-size: 44px;
+  align-content: center;
+  cursor: pointer;
+}
+.staffInquiryDetails p {
+  margin-block: 4px;
+}
+
+.staffVisuallyHidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.staffDashboard :is(button, summary):focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .staffDashboard button {
+    transition: transform 150ms ease-out, background-color 150ms ease;
+  }
+
+  .staffDashboard button:not(:disabled):active {
+    transform: scale(.97);
+  }
+}
+
+@media (max-width: 740px) {
+  .staffDashboard {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .staffDashboardTools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0 0 8px;
+    border: 0;
+    border-block-end: 1px solid var(--border);
+  }
+  .staffDashboardTools .staffWorkspaceControls {
+    display: contents;
+  }
+  .staffDashboardTools .staffWorkspacePharmacy {
+    grid-column: 1 / -1;
+    max-inline-size: none;
+  }
+  .workspaceAssistant {
+    grid-column: 1 / -1;
+  }
+}
+
+.staffMedicineSpec {
+  display: block;
+  color: var(--muted);
+  font-size: .82em;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.staffUnansweredLabel {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--accent-text);
+  font-size: 12px;
+  font-weight: var(--weight-control);
 }

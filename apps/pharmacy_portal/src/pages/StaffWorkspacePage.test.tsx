@@ -172,14 +172,8 @@ it("Does not submit expired or cancelled inquiries", async () => {
   render(<StaffWorkspacePage repository={fake} />);
   await screen.findByText("취소된 문의");
   expect(screen.queryByText("사용자에게 응답 보내기")).toBeNull();
-  expect(
-    (
-      within(screen.getByRole("group", { name: "약 A 상태" })).getByRole(
-        "button",
-        { name: "원처방약 보유 응답" },
-      ) as HTMLButtonElement
-    ).disabled,
-  ).toBe(true);
+  expect(screen.queryByRole("button", { name: "원처방약 보유 응답" }))
+    .toBeNull();
 });
 it("Acknowledges receipt and refreshes the inquiry", async () => {
   const fake = new FakeStaff();
@@ -376,26 +370,18 @@ it("Restores persisted response choices and keeps completed inquiries read-only 
   };
   render(<StaffWorkspacePage repository={fake} />);
   const a = await screen.findByRole("group", { name: "약 A 상태" });
-  expect(
-    within(a)
-      .getByRole("button", { name: "원처방약 보유 응답" })
-      .getAttribute("aria-pressed"),
-  ).toBe("true");
-  expect(
-    (within(a).getByRole("button", {
-      name: "원처방약 보유 응답",
-    }) as HTMLButtonElement)
-      .disabled,
-  ).toBe(true);
+  expect(within(a).getByText("원처방약 보유 응답")).toBeTruthy();
+  expect(within(a).queryByRole("button")).toBeNull();
   expect(screen.getByText("저장된 응답 2/2개 · 응답 완료")).toBeTruthy();
   expect(screen.queryByText("사용자에게 응답 보내기")).toBeNull();
   fireEvent.click(screen.getByText("문의함 새로고침"));
   await waitFor(() =>
     expect(
-      within(screen.getByRole("group", { name: "약 B 상태" }))
-        .getByRole("button", { name: "확인 필요" })
-        .getAttribute("aria-pressed"),
-    ).toBe("true")
+      within(screen.getByRole("group", { name: "약 B 상태" })).getByText(
+        "확인 필요",
+      ),
+    )
+      .toBeTruthy()
   );
 });
 it("sends the explicit consultation status with every selected item", async () => {
@@ -541,8 +527,10 @@ it("keeps compact queue filters accessible and selects the requested empty state
   await screen.findByRole("group", { name: "문의 보기" });
   const filters = within(screen.getByRole("group", { name: "문의 보기" }));
   const all = filters.getByRole("button", { name: "전체" });
+  const waiting = filters.getByRole("button", { name: "응답 필요" });
   const completed = filters.getByRole("button", { name: "응답 완료" });
-  expect(all.getAttribute("aria-pressed")).toBe("true");
+  expect(all.getAttribute("aria-pressed")).toBe("false");
+  expect(waiting.getAttribute("aria-pressed")).toBe("true");
   fireEvent.click(completed);
   expect(completed.getAttribute("aria-pressed")).toBe("true");
   expect(all.getAttribute("aria-pressed")).toBe("false");
@@ -565,12 +553,7 @@ it.each(
     fake.row = { ...fake.row, status, expires_at: expiry };
     render(<StaffWorkspacePage repository={fake} />);
     await screen.findByText(message);
-    const group = screen.getByRole("group", { name: "약 A 상태" });
-    expect(
-      (within(group).getByRole("button", {
-        name: "확인 필요",
-      }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+    expect(screen.queryByRole("button", { name: "확인 필요" })).toBeNull();
     expect(screen.queryByText(/전체 선택 후 전송/)).toBeNull();
     expect(screen.queryByRole("button", { name: "사용자에게 응답 보내기" }))
       .toBeNull();
@@ -591,10 +574,40 @@ it("keeps saved completed responses even after inquiry expiry", async () => {
   render(<StaffWorkspacePage repository={fake} />);
   await screen.findByText("저장된 응답 2/2개 · 응답 완료");
   expect(
-    within(screen.getByRole("group", { name: "약 A 상태" })).getByRole(
-      "button",
-      { name: "원처방약 보유 응답" },
-    ).getAttribute("aria-pressed"),
-  ).toBe("true");
+    within(screen.getByRole("group", { name: "약 A 상태" })).getByText(
+      "원처방약 보유 응답",
+    ),
+  )
+    .toBeTruthy();
   expect(screen.queryByText("만료되어 응답할 수 없어요.")).toBeNull();
+});
+
+it("shows the official specification on a separate line and focuses the next unanswered item", async () => {
+  const fake = new FakeStaff();
+  const displayName = "약 A(주성분)_(0.65g/1정)";
+  fake.row.medicine_items[0] = { ...fake.row.medicine_items[0], displayName };
+  render(<StaffWorkspacePage repository={fake} />);
+  const title = await screen.findByRole("heading", { level: 3 });
+  expect(within(title).getByText("(0.65g/1정)").className).toBe(
+    "staffMedicineSpec",
+  );
+  const first = screen.getByRole("group", { name: `${displayName} 상태` });
+  const second = screen.getByRole("group", { name: "약 B 상태" });
+  fireEvent.click(
+    within(first).getByRole("button", { name: "원처방약 보유 응답" }),
+  );
+  const next = screen.getByRole("button", { name: "미선택 품목으로 이동" });
+  fireEvent.click(next);
+  expect(document.activeElement).toBe(
+    within(second).getByRole("button", { name: "원처방약 보유 응답" }),
+  );
+  expect(screen.getAllByText("응답 미선택")).toHaveLength(1);
+  fireEvent.click(within(second).getByRole("button", { name: "확인 필요" }));
+  expect(screen.queryByRole("button", { name: "미선택 품목으로 이동" }))
+    .toBeNull();
+  expect(
+    (screen.getByRole("button", {
+      name: "사용자에게 응답 보내기",
+    }) as HTMLButtonElement).disabled,
+  ).toBe(false);
 });

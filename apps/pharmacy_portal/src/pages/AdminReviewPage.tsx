@@ -1,3 +1,4 @@
+import { AdminPharmacySetupPanel } from "../features/admin/AdminPharmacySetupPanel";
 import { ConsentEvidenceReviewPanel } from "../features/admin/ConsentEvidenceReviewPanel";
 import { LocalizedContent } from "../features/localization/LocalizedContent";
 import { PasswordField } from "../components/forms/PasswordField";
@@ -300,6 +301,7 @@ export function AdminReviewPage({
                       로그아웃
                     </button>
                   </div>
+                  {allowed && <AdminPharmacySetupPanel key={email} />}
                   {allowed && <ProjectClaimsPanel />}
                   {allowed && <ConsentEvidenceReviewPanel />}
                   {!allowed ? (
