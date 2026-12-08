@@ -25,6 +25,23 @@ YakriApp app(AppLanguageController controller, {bool splash = false}) => YakriAp
 );
 
 void main() {
+  test(
+    'presentation language overrides the first screen without changing app preferences',
+    () async {
+      final storage = MemoryAppLanguageRepository(AppLanguage.english);
+      final controller = await AppLanguageController.load(
+        storage,
+        initialOverride: AppLanguage.korean,
+      );
+      addTearDown(controller.dispose);
+      expect(controller.locale, const Locale('ko'));
+      expect(storage.language, AppLanguage.english);
+      final restored = await AppLanguageController.load(storage);
+      addTearDown(restored.dispose);
+      expect(restored.locale, const Locale('en'));
+    },
+  );
+
   testWidgets('English home and language settings fit 320px with doubled text', (tester) async {
     tester.view.physicalSize = const Size(320, 740);
     tester.view.devicePixelRatio = 1;

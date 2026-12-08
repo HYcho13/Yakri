@@ -16,7 +16,13 @@ class AppLanguageController extends ChangeNotifier {
     AppLanguage.english => const Locale('en'),
   };
   static Locale resolve(Locale? device) => Locale(device?.languageCode == 'ko' ? 'ko' : 'en');
-  static Future<AppLanguageController> load(AppLanguageRepository repository) async {
+  static Future<AppLanguageController> load(
+    AppLanguageRepository repository, {
+    AppLanguage? initialOverride,
+  }) async {
+    if (initialOverride != null) {
+      return AppLanguageController(repository, initial: initialOverride);
+    }
     AppLanguage initial;
     try {
       initial = await repository.read();

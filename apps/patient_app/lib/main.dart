@@ -1,6 +1,7 @@
 import 'package:yakri_patient/data/repositories/saved_pharmacy_repository.dart';
 import 'package:yakri_patient/ui/core/widgets/saved_pharmacy_scope.dart';
 import 'package:yakri_patient/data/repositories/app_language_repository.dart';
+import 'package:yakri_patient/domain/models/app_language.dart';
 import 'package:yakri_patient/ui/core/localization/app_language_controller.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -76,8 +77,16 @@ Future<void> main() async {
     locationRepository = DeviceLocationRepository();
   }
 
+  final pageLanguage = kIsWeb
+      ? switch (Uri.base.queryParameters['lang']) {
+          'ko' => AppLanguage.korean,
+          'en' => AppLanguage.english,
+          _ => null,
+        }
+      : null;
   final languageController = await AppLanguageController.load(
     const SharedPreferencesAppLanguageRepository(),
+    initialOverride: pageLanguage,
   );
   runApp(
     SavedPharmacyScope(

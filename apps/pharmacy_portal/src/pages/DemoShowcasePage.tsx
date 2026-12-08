@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { LocalizedContent } from "../features/localization/LocalizedContent";
+import { useWebsiteLanguage } from "../features/localization/websiteLanguage";
 import type { ResponseStatus } from "../features/pharmacy/staffWorkspaceRepository";
 import "./demo-showcase-page.css";
 
@@ -11,6 +12,7 @@ const flutterDemoApps = [
 type FlutterDemoApp = (typeof flutterDemoApps)[number]["id"];
 
 function FlutterDemoStage({ modeChoice }: { modeChoice: ReactNode }) {
+  const { language } = useWebsiteLanguage();
   const [activeApp, setActiveApp] = useState<FlutterDemoApp>("patient");
   const [terminalOpened, setTerminalOpened] = useState(false);
 
@@ -40,6 +42,7 @@ function FlutterDemoStage({ modeChoice }: { modeChoice: ReactNode }) {
       {flutterDemoApps.map(({ id, title, href }) => {
         if (id === "terminal" && !terminalOpened) return null;
         const patient = id === "patient";
+        const appHref = patient ? `${href}?lang=${language}` : href;
         return (
           <article
             key={id}
@@ -62,14 +65,14 @@ function FlutterDemoStage({ modeChoice }: { modeChoice: ReactNode }) {
                 </ol>
               )}
               <div className="demoFlutterLinks">
-                <a href={href} target="_blank" rel="noopener noreferrer">
+                <a href={appHref} target="_blank" rel="noopener noreferrer">
                   새 탭에서 열기 <span aria-hidden="true">↗</span>
                 </a>
                 {!patient && <a href="#/pharmacy-workspace">약국 설정 · 재고 관리</a>}
               </div>
             </header>
             <div className="demoFlutterFrame">
-              <iframe src={href} title={title} />
+              <iframe src={appHref} title={title} />
             </div>
           </article>
         );
@@ -1383,66 +1386,58 @@ export function DemoShowcasePage() {
 
   return (
     <LocalizedContent>
-      <main className="portalPage contentWidth demoShowcasePage">
-        {modeChoice}
-        <header className="demoHeroBar">
-          <div>
-            <p className="demoEyebrow">
-              발표·평가용 인터랙티브 시연 · 합성 데이터 · 실제 약국 재고/결제
-              미연결
-            </p>
-            <h1>약리 통합 시연 스테이지</h1>
-            <p className="demoHeroDesc">
-              환자 핸드폰에서 보낸 익명 문의가 약사 응답 단말기에 즉시 도착하고,
-              약사의 수동 응답과 약국 설정·CSV 재고 반영이 실시간으로 연동되는
-              전 과정을 한 화면에서 확인합니다.
-            </p>
-          </div>
-          <button
-            type="button"
-            className="demoSecondaryBtn"
-            onClick={resetDemo}
-          >
-            시연 초기화
-          </button>
+      <main className="portalPage contentWidth demoShowcasePage demoLivePage">
+        <header className="demoLiveHeading">
+          <h1>약리 서비스 시연</h1>
+          <p>발표·평가용 인터랙티브 시연 · 합성 데이터</p>
         </header>
-
-        <nav className="demoModeSwitch" aria-label="시연 화면 선택">
-          {(
-            [
+        <section className="demoFlutterStage" aria-label="합성 데이터 시연">
+          <div className="demoFlutterToolbar demoSyntheticModes">
+            {modeChoice}
+            <button type="button" className="demoSecondaryBtn" onClick={resetDemo}>
+              시연 초기화
+            </button>
+          </div>
+          <nav className="demoModeSwitch demoDeviceSwitch demoSyntheticSwitch" aria-label="시연 화면 선택">
+            {([
               ["split", "동시 시연 (핸드폰 + 약사 단말기)"],
               ["phone", "핸드폰 (사용자)"],
               ["terminal", "약사 응답 단말기"],
               ["settings", "약국 설정 (약사)"],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              className="demoModeBtn"
-              aria-pressed={view === id}
-              onClick={() => setView(id)}
-            >
-              {label}
-            </button>
-          ))}
-        </nav>
-
-        {view === "split" && (
-          <div className="demoSplitStage">
-            {renderPhonePanel()}
-            {renderTerminalPanel()}
+            ] as const).map(([id, label]) => (
+              <button key={id} type="button" className="demoModeBtn"
+                aria-pressed={view === id} onClick={() => setView(id)}>
+                {label}
+              </button>
+            ))}
+          </nav>
+          <div className="demoSyntheticWorkspace">
+            {view === "split" && (
+              <div className="demoSplitStage">
+                {renderPhonePanel()}
+                {renderTerminalPanel()}
+              </div>
+            )}
+            {view === "phone" && (
+              <div className="demoSingleStage demoSinglePhone">
+                <header className="demoFlutterGuide">
+                  <h2>품목을 고르고 문의를 보내세요</h2>
+                  <p>합성 약품과 약국으로 흐름을 연습할 수 있어요.</p>
+                  <ol className="demoFlutterSteps">
+                    <li>약품명과 함량 확인</li>
+                    <li>약국 선택 후 문의 보내기</li>
+                    <li>약사 단말기로 전환해 답변하기</li>
+                  </ol>
+                </header>
+                {renderPhonePanel()}
+              </div>
+            )}
+            {view === "terminal" && (
+              <div className="demoSingleStage demoSingleTerminal">{renderTerminalPanel()}</div>
+            )}
+            {view === "settings" && renderSettingsPanel()}
           </div>
-        )}
-        {view === "phone" && (
-          <div className="demoSingleStage demoSinglePhone">
-            {renderPhonePanel()}
-          </div>
-        )}
-        {view === "terminal" && (
-          <div className="demoSingleStage">{renderTerminalPanel()}</div>
-        )}
-        {view === "settings" && renderSettingsPanel()}
+        </section>
       </main>
     </LocalizedContent>
   );

@@ -15,6 +15,7 @@ it("switches between a single patient and terminal view without reloading either
   const patientButton = within(switcher).getByRole("button", { name: "환자 앱" });
   const terminalButton = within(switcher).getByRole("button", { name: "약국 단말기 앱" });
   const patient = screen.getByTitle("환자 앱");
+  expect(patient.getAttribute("src")).toBe("/app/?lang=ko");
 
   expect(patientButton.getAttribute("aria-pressed")).toBe("true");
   expect(screen.queryByTitle("약국 단말기 앱")).toBeNull();
