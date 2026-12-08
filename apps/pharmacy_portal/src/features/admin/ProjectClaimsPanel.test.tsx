@@ -4,6 +4,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
@@ -35,13 +36,10 @@ it("changing application clears the previous review confirmation", async () => {
   render(<ProjectClaimsPanel repository={repo} />);
   await screen.findByText("첫 주소", { selector: "dd" });
   fireEvent.click(screen.getByRole("checkbox"));
-  expect(
-    (
-      screen.getByRole("button", {
-        name: "검토 완료 · 승인",
-      }) as HTMLButtonElement
-    ).disabled,
-  ).toBe(false);
+  const approve = screen.getByRole<HTMLButtonElement>("button", {
+    name: "검토 완료 · 승인",
+  });
+  await waitFor(() => expect(approve.disabled).toBe(false));
   fireEvent.click(
     within(
       screen.getByRole("region", { name: "계정 연결 신청 목록" }),

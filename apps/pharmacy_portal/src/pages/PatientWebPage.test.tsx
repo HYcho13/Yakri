@@ -139,15 +139,16 @@ describe('PatientWebPage', () => {
   });
 
   it('동의 조회와 저장이 완료되기 전에는 검색을 숨기고 저장 후에만 연다', async () => {
-    let resolveAgreement: (accepted: boolean) => void = () => {};
+    let resolveAgreement!: (accepted: boolean) => void;
     let resolveSave: () => void = () => {};
-    const agreements = vi.fn().mockImplementationOnce(() => new Promise<boolean>((resolve) => { resolveAgreement = resolve; })).mockResolvedValue(true);
+    const pendingAgreement = new Promise<boolean>((resolve) => { resolveAgreement = resolve; });
+    const agreements = vi.fn().mockReturnValueOnce(pendingAgreement).mockResolvedValue(true);
     const save = vi.fn(() => new Promise<void>((resolve) => { resolveSave = resolve; }));
     render(<PatientWebPage repository={new FakePatientRepository()} accountRepository={acceptedAccountRepository({ hasRequiredAgreements: agreements, acceptRequiredAgreements: save })} />);
     expect(await screen.findByText('member@example.test')).toBeTruthy();
     expect(screen.queryByLabelText('처방전에서 확인한 약품명')).toBeNull();
     await act(async () => { resolveAgreement(false); });
-    fireEvent.click(screen.getByLabelText('서비스 이용약관 동의 (필수)'));
+    fireEvent.click(await screen.findByLabelText('서비스 이용약관 동의 (필수)'));
     fireEvent.click(screen.getByLabelText('개인정보 처리방침 동의 (필수)'));
     expect(screen.queryByLabelText('처방전에서 확인한 약품명')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '동의하고 계속' }));
