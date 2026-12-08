@@ -965,40 +965,163 @@
   }
 }
 
+.demoLivePage {
+  gap: 18px;
+  padding-block-start: clamp(18px, 3vw, 30px);
+}
+
+.demoLiveHeading h1 {
+  margin: 0;
+  font-size: clamp(27px, 3.7vw, 40px);
+  line-height: 1.2;
+  letter-spacing: -.045em;
+}
+
+.demoLiveHeading p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
 .demoFlutterStage {
-  display: grid;
-  gap: 16px;
+  min-width: 0;
+  overflow: clip;
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+}
+
+.demoFlutterToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 18px;
+  padding: 10px clamp(12px, 3vw, 24px);
+  border-bottom: 1px solid var(--border);
+}
+
+.demoDeviceSwitch {
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  background: var(--surface-muted);
+}
+
+.demoFlutterToolbar .demoModeSwitch:not(.demoDeviceSwitch) {
+  gap: 3px;
+  align-items: center;
+}
+
+.demoFlutterToolbar .demoModeBtn {
+  min-block-size: 44px;
+  padding-inline: 12px;
+  border: 0;
+  background: transparent;
+}
+
+.demoFlutterToolbar .demoDeviceSwitch .demoModeBtn[aria-pressed="true"] {
+  color: var(--on-band);
+  background: var(--band);
+}
+
+.demoFlutterToolbar .demoModeSwitch:not(.demoDeviceSwitch) .demoModeBtn[aria-pressed="true"] {
+  color: var(--accent-text);
+  background: var(--surface-accent);
+}
+
+.demoFlutterToolbar .demoModeBtn[aria-pressed="false"]:hover {
+  background: var(--surface-accent);
 }
 
 .demoFlutterPanel {
-  justify-self: center;
-  inline-size: 100%;
-  min-inline-size: 0;
+  min-width: 0;
+  padding: clamp(16px, 4vw, 44px);
+  background: var(--surface-muted);
 }
 
-.demoFlutterPanel--patient {
-  max-inline-size: clamp(290px, calc((100svh - 225px) * .462), 390px);
+.demoFlutterPanel[hidden] {
+  display: none;
 }
 
-.demoFlutterPanel--terminal {
-  max-inline-size: 1120px;
+.demoFlutterPanel--patient:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(230px, .9fr) minmax(0, 1fr);
+  gap: clamp(16px, 6vw, 70px);
+  align-items: center;
+  justify-items: center;
 }
 
-.demoFlutterPanel header {
+.demoFlutterGuide {
+  width: min(100%, 420px);
+}
+
+.demoFlutterGuide h2 {
+  margin: 0;
+  font-size: clamp(21px, 3vw, 33px);
+  line-height: 1.24;
+  letter-spacing: -.04em;
+}
+
+.demoFlutterGuide p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.demoFlutterSteps {
+  display: grid;
+  gap: 8px;
+  margin: 20px 0 12px;
+  padding-inline-start: 24px;
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+.demoFlutterSteps li::marker {
+  color: var(--accent-text);
+  font-weight: var(--weight-control);
+}
+
+.demoFlutterLinks {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  column-gap: 12px;
-  margin-bottom: 8px;
+  gap: 0 16px;
+  margin-block-start: 8px;
 }
 
-.demoFlutterPanel h2 {
-  margin: 0;
-  font-size: 18px;
+.demoFlutterLinks a {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--accent-text);
+  font-size: 14px;
+  font-weight: var(--weight-control);
 }
 
-.demoFlutterPanel iframe {
+.demoFlutterFrame {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  width: 100%;
+}
+
+.demoFlutterPanel--patient .demoFlutterFrame {
+  max-inline-size: clamp(290px, calc((100svh - 250px) * .462), 390px);
+}
+
+.demoFlutterPanel--terminal .demoFlutterGuide {
+  width: 100%;
+  margin-block-end: 8px;
+}
+
+.demoFlutterPanel--terminal .demoFlutterFrame {
+  max-inline-size: 1120px;
+  margin-inline: auto;
+}
+
+.demoFlutterFrame iframe {
   box-sizing: border-box;
   display: block;
   inline-size: 100%;
@@ -1006,6 +1129,7 @@
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   background: var(--surface);
+  box-shadow: 0 6px 20px rgb(6 20 38 / 9%);
 }
 
 .demoFlutterPanel--patient iframe {
@@ -1017,7 +1141,14 @@
   min-block-size: min(470px, 70svh);
 }
 
-.demoFlutterPanel > a {
-  display: inline-block;
-  margin-block-start: 12px;
+@media (max-width: 760px) {
+  .demoFlutterPanel--patient:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .demoFlutterSteps {
+    margin-block: 10px 0;
+    gap: 3px;
+  }
 }
