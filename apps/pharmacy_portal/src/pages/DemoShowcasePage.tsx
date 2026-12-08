@@ -3,31 +3,59 @@ import { LocalizedContent } from "../features/localization/LocalizedContent";
 import type { ResponseStatus } from "../features/pharmacy/staffWorkspaceRepository";
 import "./demo-showcase-page.css";
 
-const hasFlutterApps = import.meta.env.VITE_YAKRI_FLUTTER_PREVIEWS === "true";
+const flutterDemoApps = [
+  { id: "patient", title: "환자 앱", href: "/app/" },
+  { id: "terminal", title: "약국 단말기 앱", href: "/terminal/" },
+] as const;
+
+type FlutterDemoApp = (typeof flutterDemoApps)[number]["id"];
 
 function FlutterDemoStage() {
+  const [activeApp, setActiveApp] = useState<FlutterDemoApp>("patient");
+  const [terminalOpened, setTerminalOpened] = useState(false);
+
+  function selectApp(id: FlutterDemoApp) {
+    setActiveApp(id);
+    if (id === "terminal") setTerminalOpened(true);
+  }
+
   return (
     <section aria-label="서버 연동 앱" className="demoFlutterStage">
-      <p className="demoHeroDesc">
-        시연용 계정으로 로그인하고 승인된 QA 약국에서 문의와 응답을 확인하세요.
-      </p>
-      <div className="demoFlutterApps">
-        {([
-          ["환자 앱", "/app/", "demoFlutterPhone"],
-          ["약국 단말기 앱", "/terminal/", "demoFlutterTerminal"],
-        ] as const).map(([title, href, className]) => (
-          <article key={href} className={className}>
+      <div className="demoModeSwitch" role="group" aria-label="앱 화면 선택">
+        {flutterDemoApps.map(({ id, title }) => (
+          <button
+            key={id}
+            type="button"
+            className="demoModeBtn"
+            aria-pressed={activeApp === id}
+            onClick={() => selectApp(id)}
+          >
+            {title}
+          </button>
+        ))}
+      </div>
+      {flutterDemoApps.map(({ id, title, href }) => {
+        if (id === "terminal" && !terminalOpened) return null;
+        return (
+          <article
+            key={id}
+            className={`demoFlutterPanel demoFlutterPanel--${id}`}
+            aria-label={title}
+            hidden={activeApp !== id}
+          >
             <header>
               <h2>{title}</h2>
               <a href={href} target="_blank" rel="noopener noreferrer">
                 새 탭에서 열기
               </a>
             </header>
-            <iframe src={href} title={title} loading="lazy" />
+            <iframe src={href} title={title} />
+            {id === "terminal" && (
+              <a href="#/pharmacy-workspace">약국 설정 · 재고 관리 열기</a>
+            )}
           </article>
-        ))}
-      </div>
-      <a href="#/pharmacy-workspace">약국 설정 · 재고 관리 열기</a>
+        );
+      })}
     </section>
   );
 }
@@ -326,6 +354,7 @@ function evaluateShadowTrial(
 }
 
 export function DemoShowcasePage() {
+  const hasFlutterApps = import.meta.env.VITE_YAKRI_FLUTTER_PREVIEWS === "true";
   const [liveMode, setLiveMode] = useState(hasFlutterApps);
   const [view, setView] = useState<DemoView>("split");
 

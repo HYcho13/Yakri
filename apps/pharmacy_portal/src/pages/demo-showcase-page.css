@@ -965,14 +965,26 @@
   }
 }
 
-.demoFlutterStage { display: grid; gap: 16px; }
-.demoFlutterApps {
+.demoFlutterStage {
   display: grid;
-  grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
-  gap: clamp(16px, 2.5vw, 32px);
+  gap: 16px;
 }
-.demoFlutterApps article { min-inline-size: 0; }
-.demoFlutterApps header {
+
+.demoFlutterPanel {
+  justify-self: center;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.demoFlutterPanel--patient {
+  max-inline-size: clamp(290px, calc((100svh - 225px) * .462), 390px);
+}
+
+.demoFlutterPanel--terminal {
+  max-inline-size: 1120px;
+}
+
+.demoFlutterPanel header {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -980,15 +992,32 @@
   column-gap: 12px;
   margin-bottom: 8px;
 }
-.demoFlutterApps h2 { margin: 0; font-size: 18px; }
-.demoFlutterApps iframe {
+
+.demoFlutterPanel h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.demoFlutterPanel iframe {
+  box-sizing: border-box;
   display: block;
   inline-size: 100%;
-  block-size: clamp(620px, 76dvh, 860px);
+  block-size: auto;
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   background: var(--surface);
 }
-@media (max-width: 760px) {
-  .demoFlutterApps { grid-template-columns: minmax(0, 1fr); }
+
+.demoFlutterPanel--patient iframe {
+  aspect-ratio: 9 / 19.5;
+}
+
+.demoFlutterPanel--terminal iframe {
+  aspect-ratio: 16 / 10;
+  min-block-size: min(470px, 70svh);
+}
+
+.demoFlutterPanel > a {
+  display: inline-block;
+  margin-block-start: 12px;
 }
