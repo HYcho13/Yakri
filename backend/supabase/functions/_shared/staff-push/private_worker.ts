@@ -14,6 +14,9 @@ const allowedRpc = new Set([
   "staff_push_worker_claim_delivery",
   "staff_push_worker_finish_delivery",
   "staff_push_worker_finish_job",
+  "patient_reply_worker_claim",
+  "patient_reply_worker_finish",
+  "patient_reply_worker_eligible",
 ]);
 
 /** Exact configured project only. Credentials must never be sent to redirects. */
@@ -56,6 +59,7 @@ export function buildPrivateRpc(
         },
         body: JSON.stringify(args),
       });
+      if (response.status === 204) return { data: null, error: null };
       if (
         !response.ok ||
         Number(response.headers.get("content-length") ?? "0") > 1048576 ||

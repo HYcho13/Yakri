@@ -29,3 +29,6 @@ verify_jwt = false
 # Gateway JWT check disabled: handler requires a separate server-only scheduler secret,
 # no user-provided job/recipient/body, and DB worker RPCs require service_role.
 verify_jwt = false
+
+[functions.patient-reply-worker]
+verify_jwt = false

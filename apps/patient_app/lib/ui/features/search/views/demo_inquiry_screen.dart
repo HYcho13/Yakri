@@ -1,3 +1,6 @@
+import 'package:yakri_patient/data/services/staff_push/firebase_staff_push_source.dart';
+import 'package:yakri_patient/data/repositories/inquiry_stock_advisory_repository.dart';
+import 'package:yakri_patient/ui/features/search/widgets/inquiry_stock_advisory_card.dart';
 import 'package:yakri_patient/ui/core/localization/yakri_localization.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:yakri_patient/data/repositories/project_pharmacy_repository.dart';
@@ -52,6 +55,127 @@ class _DemoInquiryScreenState extends State<DemoInquiryScreen> with WidgetsBindi
   final _scrollController = ScrollController();
   bool _active = true;
   int _pollTicks = 0;
+  String? _advisoryInquiry;
+  InquiryStockAdvisory? _advisory;
+  String? _advisoryOwner;
+  static const _pushSource = FirebaseStaffPushSource();
+  static const _replyBuildEnabled = bool.fromEnvironment(
+    'YAKRI_ENABLE_PATIENT_REPLY_PUSH',
+  );
+  bool _replyEnabled = false;
+  bool _replyBusy = false;
+  bool _remoteActivityAllowed = false;
+  String? _replyError;
+
+  PatientReplySubscriptionRepository? get _replyRepository {
+    final source = widget.repository;
+    final status = source is ProjectInquiryAdapter ? source.status : source;
+    return _replyBuildEnabled &&
+            _pushSource.configured &&
+            status is PatientReplySubscriptionRepository
+        ? status as PatientReplySubscriptionRepository
+        : null;
+  }
+
+  Future<void> _restoreReplyAlerts(DemoInquiry record) async {
+    final repository = _replyRepository;
+    if (repository == null || (record.status != 'queued' && record.status != 'received')) return;
+    final owner = _liveActivityOwner();
+    try {
+      final enabled = await repository.hasReplySubscription(record.id);
+      if (enabled && mounted && _liveActivityOwner() == owner && _record?.id == record.id) {
+        await _setReplyAlerts(true, restore: true);
+      }
+    } catch (_) {
+      // An unavailable optional notification configuration must not hide the inquiry.
+    }
+  }
+
+  Future<void> _setReplyAlerts(bool enabled, {bool restore = false}) async {
+    final repository = _replyRepository;
+    final record = _record;
+    final owner = _liveActivityOwner();
+    if (_replyBusy || repository == null || record == null || owner == null) return;
+    final previous = _replyEnabled;
+    bool stillCurrent() => mounted && _record?.id == record.id && _liveActivityOwner() == owner;
+    setState(() {
+      _replyBusy = true;
+      _replyError = null;
+    });
+    final en = context.l10n.localeName.startsWith('en');
+    try {
+      if (!enabled) {
+        await repository.setReplySubscription(record.id).timeout(const Duration(seconds: 8));
+        if (!stillCurrent()) return;
+        _replyEnabled = false;
+        _remoteActivityAllowed = false;
+        await _queueLiveUpdate(record);
+        return;
+      }
+      final permitted = restore
+          ? await _pushSource.hasPermission()
+          : await _pushSource.requestPermission();
+      if (!stillCurrent()) return;
+      if (!permitted) {
+        if (restore) await repository.setReplySubscription(record.id);
+        _replyEnabled = false;
+        _remoteActivityAllowed = false;
+        _replyError = en ? 'Allow notifications in system settings.' : '기기 설정에서 알림을 허용해 주세요.';
+        return;
+      }
+      final fid = await _pushSource.token();
+      if (!stillCurrent()) return;
+      if (fid == null) throw StateError('notification_token_unavailable');
+      _remoteActivityAllowed = true;
+      final native = await _queueLiveUpdate(record);
+      if (!stillCurrent()) return;
+      final activityToken = native ? await widget.liveActivityService.remoteToken() : null;
+      if (!stillCurrent()) return;
+      await repository
+          .setReplySubscription(
+            record.id,
+            fid: fid,
+            activityToken: activityToken,
+          )
+          .timeout(const Duration(seconds: 8));
+      if (stillCurrent()) _replyEnabled = true;
+    } catch (_) {
+      if (stillCurrent()) {
+        _replyEnabled = previous;
+        _remoteActivityAllowed = previous;
+        _replyError = en ? 'Could not change reply notifications.' : '답변 알림을 설정하지 못했어요.';
+        unawaited(_queueLiveUpdate(record));
+      }
+    } finally {
+      if (mounted) setState(() => _replyBusy = false);
+    }
+  }
+
+  Future<void> _loadAdvisory(DemoInquiry record) async {
+    if (_advisoryInquiry == record.id ||
+        widget.projectPharmacy ||
+        (record.status != 'queued' && record.status != 'received'))
+      return;
+    final repository = widget.repository;
+    if (repository is! InquiryStockAdvisoryRepository) return;
+    final owner = _liveActivityOwner();
+    if (owner == null) return;
+    _advisoryInquiry = record.id;
+    try {
+      final advisory = await (repository as InquiryStockAdvisoryRepository)
+          .fetchStockAdvisory(record.id)
+          .timeout(const Duration(seconds: 5));
+      if (mounted && _record?.id == record.id && _liveActivityOwner() == owner) {
+        setState(() {
+          _advisory = advisory;
+          _advisoryOwner = owner;
+        });
+      }
+    } catch (_) {
+      // Inquiry status remains accessible when the optional guide is unavailable.
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -64,6 +188,10 @@ class _DemoInquiryScreenState extends State<DemoInquiryScreen> with WidgetsBindi
       }
     });
     final initial = widget.initialRecord;
+    if (initial != null) {
+      unawaited(_loadAdvisory(initial));
+      unawaited(_restoreReplyAlerts(initial));
+    }
     if (initial != null && widget.repository is DurableDemoReceipt) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
@@ -128,8 +256,11 @@ class _DemoInquiryScreenState extends State<DemoInquiryScreen> with WidgetsBindi
           }
           final updated = await widget.liveActivityService.update(
             _record!,
-            medicineNames: [for (final item in widget.draft.medicineItems) item.displayName],
+            medicineNames: [
+              for (final item in widget.draft.medicineItems) item.displayName,
+            ],
             showMedicine: _showLiveMedicine,
+            remoteUpdates: _remoteActivityAllowed,
           );
           result.complete(updated);
         })
@@ -169,7 +300,9 @@ class _DemoInquiryScreenState extends State<DemoInquiryScreen> with WidgetsBindi
     final repository = widget.repository;
     if (repository is! DurableDemoReceipt) return;
     try {
-      await (repository as DurableDemoReceipt).acknowledgeDemoReceipt(inquiryId);
+      await (repository as DurableDemoReceipt).acknowledgeDemoReceipt(
+        inquiryId,
+      );
     } on Object {
       if (mounted && _record?.id == inquiryId) {
         setState(() => _error = context.l10n.inqCleanupError);
@@ -197,7 +330,10 @@ class _DemoInquiryScreenState extends State<DemoInquiryScreen> with WidgetsBindi
     return status is SupabaseDemoInquiryRepository ? status.client.auth.currentUser?.id : null;
   }
 
-  Future<void> _run(Future<DemoInquiry> Function() action, {bool silent = false}) async {
+  Future<void> _run(
+    Future<DemoInquiry> Function() action, {
+    bool silent = false,
+  }) async {
     final ownerAtStart = _liveActivityOwner();
     if (_busy || (silent && _fetching)) return;
     final generation = ++_requestGeneration;
@@ -223,6 +359,7 @@ class _DemoInquiryScreenState extends State<DemoInquiryScreen> with WidgetsBindi
           unawaited(_queueLiveUpdate(result));
         }
         if (firstReceipt) {
+          unawaited(_loadAdvisory(result));
           unawaited(HapticFeedback.mediumImpact());
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted) return;
@@ -268,7 +405,10 @@ class _DemoInquiryScreenState extends State<DemoInquiryScreen> with WidgetsBindi
         if (!didPop && record != null) Navigator.of(context).popUntil((route) => route.isFirst);
       },
       child: Scaffold(
-        appBar: YakriAppBar(context: context, title: Text(context.l10n.inqTitle)),
+        appBar: YakriAppBar(
+          context: context,
+          title: Text(context.l10n.inqTitle),
+        ),
         bottomNavigationBar: record == null
             ? SafeArea(
                 child: Padding(
@@ -276,8 +416,15 @@ class _DemoInquiryScreenState extends State<DemoInquiryScreen> with WidgetsBindi
                   child: FilledButton(
                     onPressed: _busy || _selected == null
                         ? null
-                        : () => _run(() => widget.repository.sendDemo(widget.draft, _selected!)),
-                    child: Text(_busy ? context.l10n.inqSaving : context.l10n.inqSend),
+                        : () => _run(
+                            () => widget.repository.sendDemo(
+                              widget.draft,
+                              _selected!,
+                            ),
+                          ),
+                    child: Text(
+                      _busy ? context.l10n.inqSaving : context.l10n.inqSend,
+                    ),
                   ),
                 ),
               )
@@ -337,6 +484,24 @@ class _DemoInquiryScreenState extends State<DemoInquiryScreen> with WidgetsBindi
                             ),
                     ),
                 ] else ...[
+                  if ((phase == DemoInquiryPhase.waitingReceipt ||
+                          phase == DemoInquiryPhase.waitingResponse) &&
+                      _advisory != null &&
+                      _advisoryOwner == _liveActivityOwner())
+                    InquiryStockAdvisoryCard(advisory: _advisory!),
+                  if (_replyRepository != null &&
+                      (phase == DemoInquiryPhase.waitingReceipt ||
+                          phase == DemoInquiryPhase.waitingResponse))
+                    SwitchListTile(
+                      value: _replyEnabled,
+                      onChanged: _replyBusy ? null : _setReplyAlerts,
+                      title: Text(
+                        context.l10n.localeName.startsWith('en')
+                            ? 'Reply notifications'
+                            : '답변 도착 알림',
+                      ),
+                      subtitle: _replyError == null ? null : Text(_replyError!),
+                    ),
                   if (!kIsWeb &&
                       defaultTargetPlatform == TargetPlatform.iOS &&
                       widget.draft.medicineItems.isNotEmpty) ...[
@@ -464,7 +629,9 @@ class _DemoInquiryScreenState extends State<DemoInquiryScreen> with WidgetsBindi
                     children: [
                       Padding(
                         padding: const EdgeInsets.all(16),
-                        child: SelectableText('${context.l10n.inqNumber}\n${record.id}'),
+                        child: SelectableText(
+                          '${context.l10n.inqNumber}\n${record.id}',
+                        ),
                       ),
                     ],
                   ),
@@ -478,14 +645,18 @@ class _DemoInquiryScreenState extends State<DemoInquiryScreen> with WidgetsBindi
                     icon: const Icon(Icons.refresh_rounded),
                     onPressed: _busy
                         ? null
-                        : () => _run(() => widget.repository.fetchDemo(record.id)),
+                        : () => _run(
+                            () => widget.repository.fetchDemo(record.id),
+                          ),
                     label: Text(context.l10n.inqRefresh),
                   ),
                   if (record.status == 'queued' && !expired)
                     TextButton(
                       onPressed: _busy
                           ? null
-                          : () => _run(() => widget.repository.cancelDemo(record.id)),
+                          : () => _run(
+                              () => widget.repository.cancelDemo(record.id),
+                            ),
                       child: Text(context.l10n.inqCancel),
                     ),
                   const SizedBox(height: 16),

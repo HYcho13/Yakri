@@ -1,3 +1,7 @@
+import {
+  type PatientReply,
+  patientReplyMessage,
+} from "./patient_reply_message.ts";
 import type { NotificationTarget, ProviderResult } from "./dispatch.ts";
 
 export type FcmConfiguration = {
@@ -136,17 +140,7 @@ export function createFcmProvider(
       loading = undefined;
     }
   }
-  return async (
-    target: NotificationTarget,
-    payload: { title: string; body: string; collapseKey: string },
-  ): Promise<ProviderResult> => {
-    if (
-      target.provider !== "fcm" || !target.token ||
-      target.token.length > 4096 ||
-      payload.title !== "새 문의가 있어요" ||
-      payload.body !== "약국 업무 화면에서 확인해 주세요." ||
-      payload.collapseKey !== "yakri-staff-inquiries"
-    ) return "retry";
+  async function sendMessage(message: unknown): Promise<ProviderResult> {
     try {
       const token = await accessToken();
       const response = await fetcher(
@@ -159,20 +153,7 @@ export function createFcmProvider(
             authorization: `Bearer ${token}`,
             "content-type": "application/json",
           },
-          body: JSON.stringify({
-            message: {
-              fid: target.token,
-              notification: { title: payload.title, body: payload.body },
-              android: {
-                collapse_key: payload.collapseKey,
-                notification: { tag: payload.collapseKey, sound: "default" },
-              },
-              apns: {
-                headers: { "apns-collapse-id": payload.collapseKey },
-                payload: { aps: { sound: "default" } },
-              },
-            },
-          }),
+          body: JSON.stringify({ message }),
         },
       );
       if (response.ok) {
@@ -201,5 +182,37 @@ export function createFcmProvider(
     } catch {
       return "retry";
     }
+  }
+
+  const send = async (
+    target: NotificationTarget,
+    payload: { title: string; body: string; collapseKey: string },
+  ): Promise<ProviderResult> => {
+    if (
+      target.provider !== "fcm" || !target.token ||
+      target.token.length > 4096 ||
+      payload.title !== "새 문의가 있어요" ||
+      payload.body !== "약국 업무 화면에서 확인해 주세요." ||
+      payload.collapseKey !== "yakri-staff-inquiries"
+    ) return "retry";
+    return sendMessage({
+      fid: target.token,
+      notification: { title: payload.title, body: payload.body },
+      android: {
+        collapse_key: payload.collapseKey,
+        notification: { tag: payload.collapseKey, sound: "default" },
+      },
+      apns: {
+        headers: { "apns-collapse-id": payload.collapseKey },
+        payload: { aps: { sound: "default" } },
+      },
+    });
   };
+
+  return Object.assign(send, {
+    async sendPatientReply(reply: PatientReply): Promise<ProviderResult> {
+      const message = patientReplyMessage(reply);
+      return message === null ? "invalid_token" : await sendMessage(message);
+    },
+  });
 }

@@ -13,6 +13,7 @@ class PatientInquiryLiveActivity {
     DemoInquiry record, {
     List<String> medicineNames = const [],
     bool showMedicine = false,
+    bool remoteUpdates = false,
   }) async {
     if (!_supported) return false;
     final phase = switch (record.phaseAt(DateTime.now())) {
@@ -42,6 +43,7 @@ class PatientInquiryLiveActivity {
       return await _channel
               .invokeMethod<bool>('patientUpdate', {
                 'phase': phase,
+                if (remoteUpdates) 'remoteUpdates': true,
                 if (expiry != null) 'validUntilMillis': expiry.millisecondsSinceEpoch,
                 ...?(summary == null ? null : {'medicineSummary': summary}),
               })
@@ -50,6 +52,22 @@ class PatientInquiryLiveActivity {
     } on Exception {
       return false;
     }
+  }
+
+  Future<String?> remoteToken() async {
+    if (!_supported) return null;
+    for (var attempt = 0; attempt < 12; attempt++) {
+      try {
+        final result = await _channel
+            .invokeMethod<String>('patientActivityToken')
+            .timeout(const Duration(seconds: 1));
+        if (result != null) return result;
+      } on Exception {
+        return null;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    }
+    return null;
   }
 
   Future<bool> stop() async {
