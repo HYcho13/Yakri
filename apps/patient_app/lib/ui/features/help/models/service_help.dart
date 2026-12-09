@@ -10,6 +10,7 @@ enum ServiceHelpIntent {
   medical,
   private,
   live,
+  pharmacyHours,
   unknown,
 }
 
@@ -100,6 +101,10 @@ final _medical = RegExp(
   r'추천|복용량|몇\s*(알|정)|먹어|먹을|부작용|증상|진단|대체약|같이.{0,5}복용|효능|약.{0,6}효과|dose|dosage|recommend|symptom|diagnos|side\s*effect|take.{0,15}(pill|tablet|medicine)',
   caseSensitive: false,
 );
+final _hours = RegExp(
+  r'영업\s*시간|오픈|마감|문.{0,6}(열|닫)|몇\s*시.{0,6}(까지|부터)|opening\s*hours|when.{0,16}(open|close)',
+  caseSensitive: false,
+);
 final _live = RegExp(
   r'(지금|현재|실시간|오늘).{0,20}(재고|보유|몇\s*개|내\s*문의|응답\s*상태)|(재고|보유).{0,10}(있어|있나|있니|있나요|알려|조회)|current stock|in stock|my inquiry status',
   caseSensitive: false,
@@ -156,6 +161,7 @@ ServiceHelpIntent classifyServiceHelp(String input) {
   ).trim();
   if (_private.hasMatch(text)) return ServiceHelpIntent.private;
   if (_medical.hasMatch(text)) return ServiceHelpIntent.medical;
+  if (_hours.hasMatch(text)) return ServiceHelpIntent.pharmacyHours;
   if (_live.hasMatch(text)) return ServiceHelpIntent.live;
   for (final (intent, pattern) in _rules) {
     if (pattern.hasMatch(text)) return intent;
@@ -176,6 +182,10 @@ String serviceHelpAnswer(ServiceHelpIntent intent, {required bool english}) {
       english
           ? 'This guide cannot recommend medicines, diagnose symptoms, decide dosing or approve substitutions. Ask a pharmacist or clinician.'
           : '약 추천·증상 진단·복용량·대체약 판단은 이 안내에서 제공하지 않습니다. 약사·의료진에게 확인해 주세요.',
+    ServiceHelpIntent.pharmacyHours =>
+      english
+          ? 'Check the regular hours published by the pharmacy. For holiday and temporary closures, contact the pharmacy before visiting.'
+          : '약국이 공개한 영업시간을 확인할 수 있어요. 공휴일이나 임시 휴무는 방문 전에 약국에 확인해 주세요.',
     ServiceHelpIntent.live =>
       english
           ? 'This guide cannot check live stock or personal inquiry status. Open inquiry history for replies and check the pharmacy response time and expiry.'

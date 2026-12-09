@@ -3,6 +3,7 @@
 import 'package:yakri_patient/data/services/pharmacy_coordinates.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:yakri_patient/data/repositories/inquiry_repository.dart';
+import 'package:yakri_patient/data/repositories/pharmacy_guide_repository.dart';
 import 'package:yakri_patient/domain/models/inquiry.dart';
 import 'package:yakri_patient/domain/models/pharmacy_inquiry_response.dart';
 
@@ -117,7 +118,8 @@ class SupabaseInquiryRepository
         PharmacyDirectoryRepository,
         RealtimeInquiryRepository,
         InquiryHistoryRepository,
-        PatientFollowupRepository {
+        PatientFollowupRepository,
+        PharmacyGuideRepository {
   const SupabaseInquiryRepository(
     this._dataSource, {
     Stream<void> Function(String inquiryId)? responseChanges,
@@ -137,6 +139,21 @@ class SupabaseInquiryRepository
   final InquiryRemoteDataSource _dataSource;
   final Stream<void> Function(String inquiryId)? _responseChanges;
   final Future<List<InquiryHistoryEntry>> Function()? _historyLoader;
+
+  @override
+  Future<List<PharmacyGuideRecord>> lookupPharmacyGuide(
+    String pharmacyName, {
+    String? productCode,
+  }) async {
+    final response = await _dataSource.invokeRpc('pharmacy_guide_lookup', {
+      'pharmacy_name': pharmacyName,
+      'product_code': productCode,
+    });
+    return [
+      for (final row in response as List)
+        PharmacyGuideRecord.fromJson(Map<String, dynamic>.from(row as Map)),
+    ];
+  }
 
   @override
   Future<List<InquiryPharmacy>> fetchNearbyDirectory({

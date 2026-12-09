@@ -466,6 +466,7 @@ export function StaffWorkspacePage({
                         key={setupScope}
                         pharmacyId={selected}
                         repository={setupRepository}
+                        showGuidePublication
                       />
                     )}
                   </section>

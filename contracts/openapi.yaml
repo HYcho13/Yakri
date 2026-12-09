@@ -6,6 +6,32 @@ info:
 servers:
   - url: https://PROJECT_REF.supabase.co/functions/v1
 paths:
+  /rpc/pharmacy_guide_publication:
+    servers:
+      - url: https://PROJECT_REF.supabase.co/rest/v1
+    post:
+      security: [{bearerAuth: []}]
+      summary: View or change the assigned pharmacy's guide publication
+      description: Supply pharmacy_id to read. Supply expected_version, publish_hours and publish_stock together to replace publication preferences. To publish hours, supply hours_draft_version for the saved draft being confirmed. Only confirmed staff of a non-demo pharmacy may publish.
+      responses:
+        '200':
+          description: Publication settings with hours, hours_confirmed_at, stock_enabled and version
+        '403':
+          description: Assigned pharmacy staff required
+        '409':
+          description: Publication version conflict
+  /rpc/pharmacy_guide_lookup:
+    servers:
+      - url: https://PROJECT_REF.supabase.co/rest/v1
+    post:
+      security: [{bearerAuth: []}]
+      summary: Read a pharmacy's published hours and optional stock observation
+      description: Accepts exact pharmacy_name and optional product_code. Returns up to five matching published branches with name, address, hours, hours_confirmed_at, stock_status and stock_as_of. No raw counts or demo stock. Records outside the six-hour window are unavailable.
+      responses:
+        '200':
+          description: Published branch records, possibly empty
+        '401':
+          description: Sign-in required
   /rpc/pharmacy_setup_draft:
     servers:
       - url: https://PROJECT_REF.supabase.co/rest/v1
