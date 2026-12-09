@@ -25,9 +25,7 @@ class AdvisoryStockItem {
 
   AdvisoryStockStatus statusAt(DateTime now) {
     final time = recordedAt;
-    if (time == null ||
-        time.isAfter(now) ||
-        now.difference(time) > const Duration(hours: 6)) {
+    if (time == null || time.isAfter(now) || now.difference(time) > const Duration(hours: 6)) {
       return AdvisoryStockStatus.unknown;
     }
     return status;

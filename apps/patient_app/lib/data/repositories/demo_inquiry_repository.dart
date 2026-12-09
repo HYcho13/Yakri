@@ -119,8 +119,7 @@ class SupabaseDemoInquiryRepository extends SupabaseInquiryRepository
         'expected_owner': owner,
       },
     );
-    if (client.auth.currentUser?.id != owner)
-      throw StateError('Account changed while submitting');
+    if (client.auth.currentUser?.id != owner) throw StateError('Account changed while submitting');
     final result = DemoInquiry.fromMap(Map<String, dynamic>.from(row as Map));
     await _pendingRequests.attachResult(owner, requestId.id, result.id);
     return result;

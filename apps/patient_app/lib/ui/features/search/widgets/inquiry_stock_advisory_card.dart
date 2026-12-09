@@ -28,26 +28,19 @@ class InquiryStockAdvisoryCard extends StatelessWidget {
               Text(en ? 'Regular hours · $hours' : '일반 영업시간 · $hours'),
             if (advisory.hoursConfirmedAt case final time?)
               Text(
-                en
-                    ? 'Hours confirmed · ${_time(time)}'
-                    : '영업시간 확인 · ${_time(time)}',
+                en ? 'Hours confirmed · ${_time(time)}' : '영업시간 확인 · ${_time(time)}',
               ),
             for (final item in advisory.items) ...[
               const SizedBox(height: 8),
               Text(item.name),
               Text(switch (item.statusAt(now)) {
-                AdvisoryStockStatus.available =>
-                  en ? 'Stock was recorded' : 'CSV 기록상 보유',
-                AdvisoryStockStatus.zero =>
-                  en ? 'Recorded stock was zero' : 'CSV 기록상 재고 0',
-                AdvisoryStockStatus.unknown =>
-                  en ? 'Stock needs confirmation' : '재고 확인 필요',
+                AdvisoryStockStatus.available => en ? 'Stock was recorded' : 'CSV 기록상 보유',
+                AdvisoryStockStatus.zero => en ? 'Recorded stock was zero' : 'CSV 기록상 재고 0',
+                AdvisoryStockStatus.unknown => en ? 'Stock needs confirmation' : '재고 확인 필요',
               }),
               if (item.recordedAt case final time?)
                 Text(
-                  en
-                      ? 'Stock recorded · ${_time(time)}'
-                      : '재고 기록 기준 · ${_time(time)}',
+                  en ? 'Stock recorded · ${_time(time)}' : '재고 기록 기준 · ${_time(time)}',
                 ),
             ],
             const SizedBox(height: 8),
