@@ -13,12 +13,14 @@ class ServiceHelpScreen extends StatefulWidget {
     this.onOpenHistory,
     this.onFindPharmacy,
     this.onSearchMedicine,
+    this.onLookupPharmacy,
     this.guideMode = false,
   });
 
   final VoidCallback? onOpenHistory;
   final VoidCallback? onFindPharmacy;
   final VoidCallback? onSearchMedicine;
+  final VoidCallback? onLookupPharmacy;
   final bool guideMode;
 
   @override
@@ -84,9 +86,20 @@ class _ServiceHelpScreenState extends State<ServiceHelpScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            serviceHelpAnswer(intent, english: english),
+            intent == ServiceHelpIntent.live && widget.onLookupPharmacy != null
+                ? (english
+                      ? 'Check a published stock record or open your inquiry history for pharmacy replies.'
+                      : '약국이 공개한 재고 기록을 확인하거나 내 문의에서 약국 답변을 확인할 수 있어요.')
+                : serviceHelpAnswer(intent, english: english),
             style: const TextStyle(height: 1.7),
           ),
+          if ((intent == ServiceHelpIntent.pharmacyHours || intent == ServiceHelpIntent.live) &&
+              widget.onLookupPharmacy != null)
+            TextButton.icon(
+              onPressed: widget.onLookupPharmacy,
+              icon: const Icon(Icons.storefront_outlined),
+              label: Text(english ? 'Check stock and hours' : '재고·영업시간 확인'),
+            ),
           if (intent == ServiceHelpIntent.medicineSearch && widget.onSearchMedicine != null)
             TextButton.icon(
               onPressed: widget.onSearchMedicine,
@@ -135,6 +148,11 @@ class _ServiceHelpScreenState extends State<ServiceHelpScreen> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
+                      if (widget.onLookupPharmacy != null)
+                        OutlinedButton(
+                          onPressed: widget.onLookupPharmacy,
+                          child: Text(en ? 'Check stock and hours' : '재고·영업시간 확인'),
+                        ),
                       for (final (intent, label) in suggestions)
                         OutlinedButton(onPressed: () => _answer(intent), child: Text(label)),
                     ],

@@ -7,6 +7,7 @@ import {
   SetupDraftConflict,
   type SetupFields,
 } from "./pharmacySetupRepository";
+import { PharmacyGuidePublication } from "./PharmacyGuidePublication";
 import "./pharmacy-setup.css";
 
 function fieldsFrom(setup: PharmacySetup): SetupFields {
@@ -14,9 +15,10 @@ function fieldsFrom(setup: PharmacySetup): SetupFields {
   return { address, phone, hours, inventory_source };
 }
 
-export function PharmacySetupEditor({ pharmacyId, repository }: {
+export function PharmacySetupEditor({ pharmacyId, repository, showGuidePublication }: {
   pharmacyId: string;
   repository: PharmacySetupRepository;
+  showGuidePublication?: boolean;
 }) {
   const [record, setRecord] = useState<PharmacySetup>();
   const [fields, setFields] = useState<SetupFields>();
@@ -195,6 +197,15 @@ export function PharmacySetupEditor({ pharmacyId, repository }: {
                 {saving ? "저장 중…" : "공유 초안 저장"}
               </button>
             </form>
+            {showGuidePublication && repository.readGuidePublication && repository.saveGuidePublication && (
+              <PharmacyGuidePublication
+                key={pharmacyId}
+                pharmacyId={pharmacyId}
+                draft={record}
+                read={repository.readGuidePublication}
+                save={repository.saveGuidePublication}
+              />
+            )}
           </>
         )}
       </div>

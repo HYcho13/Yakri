@@ -19,7 +19,20 @@ export type PharmacySetup = SetupFields & {
 
 export type SetupPharmacy = { id: string; name: string; address: string };
 
+export type GuidePublication = {
+  hours: string | null;
+  stock_enabled: boolean;
+  version: number;
+};
+
 export interface PharmacySetupRepository {
+  readGuidePublication?(id: string): Promise<GuidePublication>;
+  saveGuidePublication?(
+    id: string,
+    version: number,
+    hoursVersion: number | null,
+    stock: boolean,
+  ): Promise<GuidePublication>;
   findPharmacies(query: string): Promise<SetupPharmacy[]>;
   read(id: string): Promise<PharmacySetup>;
   save(
@@ -53,6 +66,16 @@ export function createPharmacySetupRepository():
     return data as T;
   }
   return {
+    readGuidePublication: (id) =>
+      rpc<GuidePublication>("pharmacy_guide_publication", { pharmacy_id: id }),
+    saveGuidePublication: (id, version, hoursVersion, stock) =>
+      rpc<GuidePublication>("pharmacy_guide_publication", {
+        pharmacy_id: id,
+        expected_version: version,
+        publish_hours: hoursVersion !== null,
+        publish_stock: stock,
+        hours_draft_version: hoursVersion,
+      }),
     findPharmacies: (query) =>
       rpc<SetupPharmacy[]>("admin_pharmacy_list", { search_text: query }),
     read: (id) =>

@@ -1,3 +1,5 @@
+import 'package:yakri_patient/data/repositories/pharmacy_guide_repository.dart';
+import 'package:yakri_patient/ui/features/help/views/pharmacy_guide_lookup_screen.dart';
 import 'package:yakri_patient/ui/core/localization/yakri_localization.dart';
 import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
 
@@ -222,11 +224,26 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (_) => ServiceHelpScreen(
         guideMode: true,
         onSearchMedicine: _openSearch,
+        onLookupPharmacy: widget.inquiryRepository is PharmacyGuideRepository
+            ? _openPharmacyGuideLookup
+            : null,
         onOpenHistory: _openHistory,
         onFindPharmacy: _openNearbyPharmacies,
       ),
     ),
   );
+
+  void _openPharmacyGuideLookup() {
+    final repository = widget.inquiryRepository as PharmacyGuideRepository;
+    Navigator.of(context).push<void>(
+      YakriRoute<void>(
+        builder: (_) => PharmacyGuideLookupScreen(
+          repository: repository,
+          catalog: widget.medicineCatalogRepository,
+        ),
+      ),
+    );
+  }
 
   void _openWellness() => Navigator.of(context).push<void>(
     YakriRoute<void>(builder: (_) => WellnessScreen(onSearchPrescription: _openSearch)),

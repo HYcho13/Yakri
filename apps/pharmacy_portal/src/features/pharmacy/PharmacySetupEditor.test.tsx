@@ -79,3 +79,28 @@ it("rejects a different pharmacy and refreshes after a version conflict", async 
   await screen.findByLabelText("약국 정보 붙여넣기");
   expect(read).toHaveBeenCalledTimes(2);
 });
+
+it("requires explicit approval to publish saved hours and stock", async () => {
+  const hours = "월~금 09:00–18:00";
+  const saveGuidePublication = vi.fn(async () => ({ hours, stock_enabled: true, version: 1 }));
+  render(
+    <PharmacySetupEditor
+      pharmacyId="selected"
+      showGuidePublication
+      repository={{
+        findPharmacies: vi.fn(),
+        read: async () => ({ ...record, hours }),
+        save: vi.fn(),
+        readGuidePublication: async () => ({ hours: null, stock_enabled: false, version: 0 }),
+        saveGuidePublication,
+      }}
+    />,
+  );
+
+  fireEvent.click(await screen.findByRole("checkbox", { name: /저장된 영업시간 공개/ }));
+  fireEvent.click(screen.getByRole("checkbox", { name: /CSV 재고 기록/ }));
+  expect(saveGuidePublication).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "공개 설정 저장" }));
+  await screen.findByText("길잡이 공개 설정을 저장했어요.");
+  expect(saveGuidePublication).toHaveBeenCalledWith("selected", 0, record.version, true);
+});
