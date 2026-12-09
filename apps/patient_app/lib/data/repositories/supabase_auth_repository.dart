@@ -188,7 +188,7 @@ class SupabaseAuthRepository
 
   String _messageFor(supabase.AuthException error) {
     return switch (error.code) {
-      'invalid_credentials' => '이메일 또는 비밀번호를 확인해 주세요.',
+      'invalid_credentials' => '이메일 또는 비밀번호가 일치하지 않습니다.',
       'email_not_confirmed' => '이메일 인증을 완료한 뒤 다시 로그인해 주세요.',
       'user_already_exists' => '이미 가입된 이메일이에요.',
       'weak_password' => '조금 더 안전한 비밀번호를 사용해 주세요.',
