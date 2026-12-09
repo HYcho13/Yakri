@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -33,8 +34,10 @@ it("changing application clears the previous review confirmation", async () => {
     fetch: vi.fn(),
     cancel: vi.fn(),
   } satisfies ProjectPharmacyRepository;
-  render(<ProjectClaimsPanel repository={repo} />);
-  await screen.findByText("첫 주소", { selector: "dd" });
+  await act(async () => {
+    render(<ProjectClaimsPanel repository={repo} />);
+  });
+  expect(screen.getByText("첫 주소", { selector: "dd" })).toBeTruthy();
   fireEvent.click(screen.getByRole("checkbox"));
   const approve = screen.getByRole<HTMLButtonElement>("button", {
     name: "검토 완료 · 승인",
