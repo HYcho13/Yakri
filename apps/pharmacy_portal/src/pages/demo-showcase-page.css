@@ -1269,3 +1269,80 @@
     transform: translateY(0);
   }
 }
+
+.demoLiveHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 20px;
+}
+
+.demoPresentationButton {
+  min-block-size: 44px;
+  white-space: nowrap;
+}
+
+body:has(.demoLivePage[data-presentation]) {
+  overflow: hidden;
+}
+
+.siteShell:has(.demoLivePage[data-presentation]) > :is(.siteHeader, .footer) {
+  visibility: hidden;
+}
+
+.routeStage:has(.demoLivePage[data-presentation]) {
+  will-change: auto;
+  transform: none;
+  animation: none;
+}
+
+.demoLivePage[data-presentation] {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  padding: 0 clamp(12px, 2vw, 28px) 20px;
+  align-content: start;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--canvas);
+}
+
+.demoLivePage[data-presentation] .demoLiveHeading {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  align-items: center;
+  padding-block: 8px;
+  background: var(--canvas);
+}
+
+.demoLivePage[data-presentation] .demoLiveHeading h1 {
+  font-size: clamp(20px, 3vw, 24px);
+}
+
+.demoLivePage[data-presentation] :is(.demoLiveHeading p, .demoFlutterGuide) {
+  display: none;
+}
+
+.demoLivePage[data-presentation]
+  :is(.demoFlutterPanel--patient:not([hidden]), .demoSinglePhone) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.demoLivePage[data-presentation] .demoFlutterPanel--patient .demoPhoneBezel,
+.demoLivePage[data-presentation] .demoSinglePhone .demoDevicePhone {
+  inline-size: min(100%, clamp(240px, calc((100dvh - 190px) * .462), 430px));
+}
+
+.demoLivePage[data-presentation] .demoFlutterPanel--terminal {
+  padding: 12px;
+}
+
+.demoLivePage[data-presentation] .demoFlutterPanel--terminal .demoFlutterFrame {
+  max-inline-size: clamp(460px, calc((100dvh - 175px) * 1.6), 1320px);
+}

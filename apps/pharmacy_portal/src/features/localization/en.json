@@ -784,5 +784,7 @@
   "동의": "Accepted",
   "원처방약 보유 응답": "Reported available for the selected medicine",
   "동일성분 후보 약사 상담 가능": "Pharmacist consultation available for same-ingredient options",
-  "보유하지 않음 응답": "Reported unavailable"
+  "보유하지 않음 응답": "Reported unavailable",
+  "발표용 전체화면": "Fullscreen presentation",
+  "전체화면 종료": "Exit fullscreen"
 }

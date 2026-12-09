@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { LocalizedContent } from "../features/localization/LocalizedContent";
 import { useWebsiteLanguage } from "../features/localization/websiteLanguage";
 import type { ResponseStatus } from "../features/pharmacy/staffWorkspaceRepository";
@@ -392,6 +392,62 @@ export function DemoShowcasePage() {
   const hasFlutterApps = import.meta.env.VITE_YAKRI_FLUTTER_PREVIEWS === "true";
   const [liveMode, setLiveMode] = useState(hasFlutterApps);
   const [modeChanged, setModeChanged] = useState(false);
+  const [presenting, setPresenting] = useState(false);
+  const stageRef = useRef<HTMLElement>(null);
+  const presentationButton = useRef<HTMLButtonElement>(null);
+  const changingDisplay = useRef(false);
+
+  useEffect(() => {
+    if (!presenting) return;
+    const stage = stageRef.current;
+    let usedBrowserFullscreen = document.fullscreenElement === stage;
+
+    function closePresentation() {
+      setPresenting(false);
+      presentationButton.current?.focus({ preventScroll: true });
+    }
+
+    function syncFullscreen() {
+      if (document.fullscreenElement === stage) {
+        usedBrowserFullscreen = true;
+      } else if (usedBrowserFullscreen) {
+        closePresentation();
+      }
+    }
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape" && !document.fullscreenElement) {
+        closePresentation();
+      }
+    }
+
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("fullscreenchange", syncFullscreen);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [presenting]);
+
+  async function togglePresentation() {
+    const stage = stageRef.current;
+    if (!stage || changingDisplay.current) return;
+    changingDisplay.current = true;
+    try {
+      if (presenting) {
+        if (document.fullscreenElement === stage) await document.exitFullscreen();
+        setPresenting(false);
+      } else {
+        setPresenting(true);
+        await stage.requestFullscreen?.();
+      }
+    } catch {
+      // The page-level presentation remains available when fullscreen is denied.
+    } finally {
+      changingDisplay.current = false;
+    }
+  }
+
 
   function chooseMode(next: boolean) {
     if (next === liveMode) return;
@@ -1388,15 +1444,29 @@ export function DemoShowcasePage() {
 
   return (
     <LocalizedContent>
-      <main className="portalPage contentWidth demoShowcasePage demoLivePage"
-        data-mode-transition={modeChanged ? "true" : undefined}>
+      <main
+        ref={stageRef}
+        className="portalPage contentWidth demoShowcasePage demoLivePage"
+        data-mode-transition={modeChanged ? "true" : undefined}
+        data-presentation={presenting ? "true" : undefined}
+      >
         <header className="demoLiveHeading">
-          <h1>약리 서비스 시연</h1>
-          <p>
-            {liveMode
-              ? "환자가 보낸 문의가 약국의 답변으로 돌아오는 과정을 확인하세요."
-              : "발표·평가용 인터랙티브 시연 · 합성 데이터"}
-          </p>
+          <div>
+            <h1>약리 서비스 시연</h1>
+            <p>
+              {liveMode
+                ? "환자가 보낸 문의가 약국의 답변으로 돌아오는 과정을 확인하세요."
+                : "발표·평가용 인터랙티브 시연 · 합성 데이터"}
+            </p>
+          </div>
+          <button
+            ref={presentationButton}
+            type="button"
+            className="demoSecondaryBtn demoPresentationButton"
+            onClick={() => void togglePresentation()}
+          >
+            {presenting ? "전체화면 종료" : "발표용 전체화면"}
+          </button>
         </header>
         {hasFlutterApps && <FlutterDemoStage modeChoice={modeChoice} hidden={!liveMode} />}
         {!liveMode && (
