@@ -21,6 +21,20 @@ DB Vault의 `yakri_staff_push_enabled` 값이 명시적으로 `on`이고
 요구한다. 기능 활성화 전의 과거 문의는 소급해 전송하지 않는다. 프로젝트에 이미
 존재할 수 있는 Vault 값·자동응답 설정·실제 문의는 변경하지 않는다.
 
+### 환자 답변 알림과 Live Activity
+
+환자 문의별 동의를 받은 현재 로그인 세션에 한해 답변 알림을 준비한다.
+일반 알림과 ActivityKit 갱신 모두 답변 도착 상태만 전달한다.
+ActivityKit 갱신에는 APNs 연동, 기기 서명 및 유효한 ActivityKit 토큰이 필요하다.
+운영 활성화에는 기존 FCM 설정, `PATIENT_REPLY_SCHEDULER_SECRET`,
+`PATIENT_REPLY_WORKER_ENABLED=true`, Vault의 `yakri_patient_reply_push_key`와
+`yakri_patient_reply_push_enabled=on`, 그리고 비공개 예약 호출이 필요하다.
+앱에서 환자 설정을 열려면 기존 Firebase 앱 설정과 함께
+`YAKRI_ENABLE_PATIENT_REPLY_PUSH=true`를 넣어 빌드한다.
+iOS 푸시 서명 빌드는 Runner에만
+`YAKRI_RUNNER_ENTITLEMENTS=Runner/Runner-Push.entitlements`와 서명 프로필에 맞는
+`YAKRI_APNS_ENVIRONMENT`를 지정한다. 실기기 수신은 이 설정을 완료한 환경에서 별도로 검증한다.
+
 ## 경계와 처리
 
 1. 새 `demo_inquiries` 접수 시 원자적으로 작업을 기록한다. 외부에서 임의 작업

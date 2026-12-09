@@ -7,6 +7,8 @@ workers_dev = false
 
 [vars]
 STAFF_PUSH_SCHEDULER_ENABLED = "false"
+PATIENT_REPLY_SCHEDULER_ENABLED = "false"
+# Set PATIENT_REPLY_SCHEDULER_SECRET as a separate Worker secret.
 # STAFF_PUSH_SUPABASE_PROJECT_REF = "your20characterref00"
 # Set STAFF_PUSH_SCHEDULER_SECRET using Worker secrets, never in this file.
 

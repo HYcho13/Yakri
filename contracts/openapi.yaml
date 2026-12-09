@@ -6,6 +6,38 @@ info:
 servers:
   - url: https://PROJECT_REF.supabase.co/functions/v1
 paths:
+  /rpc/set_patient_reply_subscription:
+    servers:
+      - url: https://PROJECT_REF.supabase.co/rest/v1
+    post:
+      security: [{bearerAuth: []}]
+      summary: Enable or remove this signed-in session's reply notification for its own inquiry
+      description: Requires target_inquiry_id. Supply a Firebase installation ID as fcm_fid to opt in, or null to opt out. activity_token is optional and enables ActivityKit updates for the same inquiry.
+      responses:
+        '200':
+          description: Boolean acknowledgement
+        '403':
+          description: Valid current session and owned inquiry required
+        '503':
+          description: Reply push is not configured
+  /rpc/inquiry_public_stock_advisory:
+    servers:
+      - url: https://PROJECT_REF.supabase.co/rest/v1
+    post:
+      security: [{bearerAuth: []}]
+      summary: Read published pharmacy facts for the signed-in patient's pending inquiry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [target_inquiry_id]
+              properties:
+                target_inquiry_id: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Null or the selected pharmacy's published hours and recent per-item stock observations. Never creates a pharmacy reply.
   /rpc/pharmacy_guide_publication:
     servers:
       - url: https://PROJECT_REF.supabase.co/rest/v1

@@ -68,6 +68,8 @@ final class StaffLiveActivityBridge: NSObject, FlutterPlugin {
     Task { @MainActor in await bridge.markInactive() }
   }
 
+  private var patientRemoteUpdates = false
+
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     Task { @MainActor in
       switch call.method {
@@ -95,16 +97,25 @@ final class StaffLiveActivityBridge: NSObject, FlutterPlugin {
           return trimmed
         }
         let content = ActivityContent(state: PatientInquiryActivityAttributes.ContentState(phase: phase, checkedAt: now, appearance: appearance, medicineSummary: summary), staleDate: staleDate)
+        let remote = arguments["remoteUpdates"] as? Bool ?? false
+        if remote != patientRemoteUpdates {
+          await endPatientActivities()
+          patientRemoteUpdates = remote
+        }
         let activities = Activity<PatientInquiryActivityAttributes>.activities
         if activities.isEmpty {
           guard ActivityAuthorizationInfo().areActivitiesEnabled else { result(false); return }
-          do { _ = try Activity.request(attributes: PatientInquiryActivityAttributes(), content: content, pushType: nil) }
+          do { _ = try Activity.request(attributes: PatientInquiryActivityAttributes(), content: content, pushType: remote ? .token : nil) }
           catch { result(false); return }
         } else {
           for activity in activities { await activity.update(content) }
         }
         result(true)
+      case "patientActivityToken":
+        let token = patientRemoteUpdates ? Activity<PatientInquiryActivityAttributes>.activities.first?.pushToken : nil
+        result(token?.map { String(format: "%02x", $0) }.joined())
       case "patientStop":
+        patientRemoteUpdates = false
         await endPatientActivities()
         result(true)
       case "status":

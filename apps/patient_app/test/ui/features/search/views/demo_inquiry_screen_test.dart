@@ -1,3 +1,4 @@
+import 'package:yakri_patient/data/repositories/inquiry_stock_advisory_repository.dart';
 import 'package:yakri_patient/l10n/app_localizations.dart';
 import 'package:yakri_patient/data/services/patient_inquiry_live_activity.dart';
 import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
@@ -36,6 +37,27 @@ class FakeDemo implements DemoInquiryRepository {
   Future<DemoInquiry> fetchDemo(String id) async => nextResponse ?? row('queued');
   @override
   Future<DemoInquiry> cancelDemo(String id) async => row('cancelled');
+}
+
+class FakeStockAdvisoryDemo extends FakeDemo implements InquiryStockAdvisoryRepository {
+  int reads = 0;
+
+  @override
+  Future<InquiryStockAdvisory?> fetchStockAdvisory(String inquiryId) async {
+    reads++;
+    return InquiryStockAdvisory(
+      hours: '09:00–18:00',
+      hoursConfirmedAt: DateTime.now(),
+      items: [
+        AdvisoryStockItem('합성 품목', AdvisoryStockStatus.available, DateTime.now()),
+        AdvisoryStockItem(
+          '오래된 품목',
+          AdvisoryStockStatus.available,
+          DateTime.now().subtract(const Duration(hours: 7)),
+        ),
+      ],
+    );
+  }
 }
 
 Future<void> mount(
@@ -78,6 +100,38 @@ Future<void> mount(
 }
 
 void main() {
+  testWidgets('pending inquiry shows published facts with freshness and keeps waiting', (
+    tester,
+  ) async {
+    final fake = FakeStockAdvisoryDemo();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DemoInquiryScreen(
+          repository: fake,
+          initialRecord: fake.row('queued'),
+          liveOwnerForTesting: () => 'test-patient',
+          draft: InquiryDraft(
+            medicineItems: const [InquiryMedicineItem(displayName: '합성 품목')],
+            radiusMeters: 1000,
+            location: const EphemeralLocation(latitude: 37, longitude: 127),
+          ),
+          pharmacies: const [],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('약국 공개 정보'), 160);
+    expect(find.text('일반 영업시간 · 09:00–18:00'), findsOneWidget);
+    expect(find.text('CSV 기록상 보유'), findsOneWidget);
+    expect(find.text('재고 확인 필요'), findsOneWidget);
+    expect(fake.reads, 1);
+    fake.nextResponse = fake.row('responded');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('약국 공개 정보'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('Live Activity medicine visibility starts off and explains exposure', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
