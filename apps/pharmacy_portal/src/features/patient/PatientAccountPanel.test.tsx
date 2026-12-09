@@ -8,6 +8,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { AuthApiError } from "@supabase/supabase-js";
 import { afterEach, expect, it, vi } from "vitest";
 import { PatientAccountPanel } from "./PatientAccountPanel";
 import type {
@@ -20,6 +21,40 @@ afterEach(() => {
   cleanup();
   sessionStorage.clear();
   history.replaceState(null, "", "#/web");
+});
+
+it.each([
+  [
+    new AuthApiError("Invalid login credentials", 400, "invalid_credentials"),
+    "이메일 또는 비밀번호가 일치하지 않습니다.",
+  ],
+  [
+    new AuthApiError("Email not confirmed", 400, "email_not_confirmed"),
+    "이메일 인증을 먼저 완료해 주세요. 필요하면 인증 메일을 다시 받을 수 있어요.",
+  ],
+  [
+    new TypeError("Failed to fetch"),
+    "인증을 완료하지 못했어요. 입력 정보와 네트워크 연결을 확인해 주세요.",
+  ],
+])("로그인 오류에 맞는 안내를 표시한다 (%s)", async (error, message) => {
+  const signIn = vi.fn().mockRejectedValue(error);
+  const repository = {
+    ...roleRepository("user"),
+    currentUser: async () => null,
+    signIn,
+  };
+  render(<PatientAccountPanel repository={repository} />);
+
+  fireEvent.change(await screen.findByLabelText("이메일"), {
+    target: { value: "patient@example.test" },
+  });
+  fireEvent.change(screen.getByLabelText("비밀번호"), {
+    target: { value: "test-password" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: /^로그인$/ }));
+
+  expect(await screen.findByRole("status")).toHaveProperty("textContent", message);
+  expect(signIn).toHaveBeenCalledWith("patient@example.test", "test-password");
 });
 
 it("인증 이벤트를 받으면 초기 조회가 지연되어도 계정을 표시하고 오래된 응답을 무시한다", async () => {

@@ -234,10 +234,22 @@ export function PatientAccountPanel({
         setUser(await repository.currentUser());
       }
       setPassword("");
-    } catch {
-      setMessage(
-        "인증을 완료하지 못했어요. 입력 정보와 네트워크 연결을 확인해 주세요.",
-      );
+    } catch (error) {
+      const code =
+        typeof error === "object" && error !== null && "code" in error
+          ? error.code
+          : undefined;
+      if (mode === "login" && code === "invalid_credentials") {
+        setMessage("이메일 또는 비밀번호가 일치하지 않습니다.");
+      } else if (mode === "login" && code === "email_not_confirmed") {
+        setMessage(
+          "이메일 인증을 먼저 완료해 주세요. 필요하면 인증 메일을 다시 받을 수 있어요.",
+        );
+      } else {
+        setMessage(
+          "인증을 완료하지 못했어요. 입력 정보와 네트워크 연결을 확인해 주세요.",
+        );
+      }
     } finally {
       setBusy(false);
     }

@@ -11,6 +11,14 @@ const flutterDemoApps = [
 
 type FlutterDemoApp = (typeof flutterDemoApps)[number]["id"];
 
+function DemoPhone({ children }: { children: ReactNode }) {
+  return (
+    <div className="demoPhoneBezel">
+      <div className="demoPhoneScreen">{children}</div>
+    </div>
+  );
+}
+
 function FlutterDemoStage({ modeChoice, hidden }: { modeChoice: ReactNode; hidden: boolean }) {
   const { language } = useWebsiteLanguage();
   const [activeApp, setActiveApp] = useState<FlutterDemoApp>("patient");
@@ -71,9 +79,15 @@ function FlutterDemoStage({ modeChoice, hidden }: { modeChoice: ReactNode; hidde
                 {!patient && <a href="#/pharmacy-workspace">약국 설정 · 재고 관리</a>}
               </div>
             </header>
-            <div className="demoFlutterFrame">
-              <iframe src={appHref} title={title} />
-            </div>
+            {patient ? (
+              <DemoPhone>
+                <iframe src={appHref} title={title} />
+              </DemoPhone>
+            ) : (
+              <div className="demoFlutterFrame">
+                <iframe src={appHref} title={title} />
+              </div>
+            )}
           </article>
         );
       })}
@@ -712,12 +726,7 @@ export function DemoShowcasePage() {
       className="demoDevicePhone"
       aria-label="환자용 핸드폰 시연 화면"
     >
-      <div className="demoPhoneBezel">
-        <div className="demoPhoneStatusBar" aria-hidden="true">
-          <span>3:18</span>
-          <span className="demoPhoneIsland" />
-          <span>5G · 100%</span>
-        </div>
+      <DemoPhone>
         <div className="demoPhoneHeader">
           <div>
             <span className="demoRoleTag">환자 앱 시연</span>
@@ -934,7 +943,7 @@ export function DemoShowcasePage() {
             </div>
           )}
         </div>
-      </div>
+      </DemoPhone>
     </section>
   );
 
