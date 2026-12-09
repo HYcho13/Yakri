@@ -191,3 +191,22 @@ describe("DemoShowcasePage", () => {
     );
   });
 });
+
+it("keeps opened demo apps when entering and exiting page-level presentation", () => {
+  vi.stubEnv("VITE_YAKRI_FLUTTER_PREVIEWS", "true");
+  render(<DemoShowcasePage />);
+  const stage = screen.getByRole("main");
+  const patient = screen.getByTitle("환자 앱");
+
+  fireEvent.click(screen.getByRole("button", { name: "발표용 전체화면" }));
+  expect(stage.getAttribute("data-presentation")).toBe("true");
+
+  fireEvent.click(screen.getByRole("button", { name: "약국 단말기 앱" }));
+  const terminal = screen.getByTitle("약국 단말기 앱");
+  fireEvent.keyDown(document, { key: "Escape" });
+
+  expect(stage.hasAttribute("data-presentation")).toBe(false);
+  expect(terminal.closest("article")?.hidden).toBe(false);
+  expect(screen.getByTitle("환자 앱")).toBe(patient);
+  expect(screen.getByTitle("약국 단말기 앱")).toBe(terminal);
+});
