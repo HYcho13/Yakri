@@ -210,3 +210,18 @@ it("keeps opened demo apps when entering and exiting page-level presentation", (
   expect(screen.getByTitle("환자 앱")).toBe(patient);
   expect(screen.getByTitle("약국 단말기 앱")).toBe(terminal);
 });
+
+it("uses the Flutter preview for synthetic mode and keeps its session when switching modes", () => {
+  vi.stubEnv("VITE_YAKRI_FLUTTER_PREVIEWS", "true");
+  render(<DemoShowcasePage />);
+  expect(screen.queryByTitle("약리 합성 시연 앱")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "합성 데이터 시연" }));
+  const preview = screen.getByTitle("약리 합성 시연 앱");
+  expect(preview.getAttribute("src")).toBe("/synthetic/index.html");
+  expect(screen.queryByRole("button", { name: "핸드폰 (사용자)" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "서버 연동 앱" }));
+  expect(preview.closest("section")?.hidden).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "합성 데이터 시연" }));
+  expect(screen.getByTitle("약리 합성 시연 앱")).toBe(preview);
+  expect(preview.closest("section")?.hidden).toBe(false);
+});

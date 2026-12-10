@@ -48,7 +48,10 @@ cd "$repo_root/apps/patient_app"
   --target tool/payment_terminal_showcase.dart --dart-define-from-file "$YAKRI_FLUTTER_DEFINES" \
   --dart-define YAKRI_COUNTER_LIVE_ACCESS=true --output "$build_tmp/terminal"
 
+"$FLUTTER_BIN" build web --no-pub --no-wasm-dry-run --base-href /synthetic/ \
+  --target tool/synthetic_inquiry_showcase.dart --output "$build_tmp/synthetic"
+
 cd "$repo_root/apps/pharmacy_portal"
 npm ci
 VITE_YAKRI_FLUTTER_PREVIEWS=true npm run build
-cp -R "$build_tmp/app" "$build_tmp/terminal" dist/
+cp -R "$build_tmp/app" "$build_tmp/terminal" "$build_tmp/synthetic" dist/

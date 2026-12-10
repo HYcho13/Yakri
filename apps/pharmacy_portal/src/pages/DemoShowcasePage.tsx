@@ -391,6 +391,7 @@ function evaluateShadowTrial(
 export function DemoShowcasePage() {
   const hasFlutterApps = import.meta.env.VITE_YAKRI_FLUTTER_PREVIEWS === "true";
   const [liveMode, setLiveMode] = useState(hasFlutterApps);
+  const [syntheticOpened, setSyntheticOpened] = useState(false);
   const [modeChanged, setModeChanged] = useState(false);
   const [presenting, setPresenting] = useState(false);
   const stageRef = useRef<HTMLElement>(null);
@@ -452,6 +453,7 @@ export function DemoShowcasePage() {
   function chooseMode(next: boolean) {
     if (next === liveMode) return;
     setModeChanged(true);
+    if (!next) setSyntheticOpened(true);
     setLiveMode(next);
   }
   const [view, setView] = useState<DemoView>("split");
@@ -1469,7 +1471,17 @@ export function DemoShowcasePage() {
           </button>
         </header>
         {hasFlutterApps && <FlutterDemoStage modeChoice={modeChoice} hidden={!liveMode} />}
-        {!liveMode && (
+        {hasFlutterApps && syntheticOpened && (
+          <section className="demoFlutterStage" aria-label="합성 데이터 시연" hidden={liveMode}>
+            <div className="demoFlutterToolbar demoSyntheticModes">{modeChoice}</div>
+            <iframe
+              className="demoSyntheticAppFrame"
+              src="/synthetic/index.html"
+              title="약리 합성 시연 앱"
+            />
+          </section>
+        )}
+        {!hasFlutterApps && (
           <section className="demoFlutterStage" aria-label="합성 데이터 시연">
             <div className="demoFlutterToolbar demoSyntheticModes">
               {modeChoice}
