@@ -62,6 +62,7 @@ class _SyntheticShowcaseState extends State<SyntheticShowcase> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
+      backgroundColor: Color.alphaBlend(colors.primary.withValues(alpha: 0.07), colors.surface),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -72,26 +73,28 @@ class _SyntheticShowcaseState extends State<SyntheticShowcase> {
             return Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
                   child: Wrap(
                     spacing: 8,
                     runSpacing: 4,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Text('합성 데이터 시연', style: Theme.of(context).textTheme.labelLarge),
                       ChoiceChip(
                         label: const Text('환자 앱'),
+                        shape: const StadiumBorder(),
                         selected: !sideBySide && patientVisible,
                         onSelected: (_) => _show(_Screen.patient),
                       ),
                       ChoiceChip(
                         label: const Text('약국 단말기'),
+                        shape: const StadiumBorder(),
                         selected: !sideBySide && pharmacyVisible,
                         onSelected: (_) => _show(_Screen.pharmacy),
                       ),
                       if (supportsSplit)
                         ChoiceChip(
                           label: const Text('동시 시연'),
+                          shape: const StadiumBorder(),
                           selected: sideBySide,
                           onSelected: (_) => _show(_Screen.both),
                         ),
@@ -100,52 +103,59 @@ class _SyntheticShowcaseState extends State<SyntheticShowcase> {
                   ),
                 ),
                 Expanded(
-                  child: Stack(
-                    children: [
-                      Positioned.fill(
-                        right: sideBySide ? constraints.maxWidth - 392 : 0,
-                        child: Offstage(
-                          offstage: !patientVisible,
-                          child: Center(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 430),
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: colors.surface,
-                                  borderRadius: YakriRadius.lgAll,
-                                  border: Border.all(color: colors.outlineVariant),
-                                ),
-                                child: ClipRRect(
-                                  borderRadius: YakriRadius.lgAll,
-                                  child: Navigator(
-                                    key: ObjectKey(_repository),
-                                    onGenerateRoute: (_) => MaterialPageRoute<void>(
-                                      builder: (_) => _PatientPane(repository: _repository),
+                  child: Padding(
+                    padding: EdgeInsets.all(constraints.maxWidth < 540 ? 10 : 20),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1440),
+                        child: LayoutBuilder(
+                          builder: (context, stage) {
+                            final phoneLane = stage.maxWidth * 0.28;
+                            return Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                Positioned.fill(
+                                  right: sideBySide ? stage.maxWidth - phoneLane : 0,
+                                  child: Offstage(
+                                    offstage: !patientVisible,
+                                    child: _DeviceFrame(
+                                      phone: true,
+                                      inSplit: sideBySide,
+                                      child: Navigator(
+                                        key: ObjectKey(_repository),
+                                        onGenerateRoute: (_) => MaterialPageRoute<void>(
+                                          builder: (_) => _PatientPane(repository: _repository),
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            ),
-                          ),
+                                if (_staffOpened)
+                                  Positioned.fill(
+                                    left: sideBySide ? phoneLane + 20 : 0,
+                                    child: Offstage(
+                                      offstage: !pharmacyVisible,
+                                      child: _DeviceFrame(
+                                        phone: false,
+                                        inSplit: sideBySide,
+                                        child: Navigator(
+                                          onGenerateRoute: (_) => MaterialPageRoute<void>(
+                                            builder: (_) => StaffWorkspaceScreen(
+                                              repository: _repository,
+                                              onSignOut: () async => _show(_Screen.patient),
+                                              onPatientMode: () => _show(_Screen.patient),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            );
+                          },
                         ),
                       ),
-                      if (_staffOpened)
-                        Positioned.fill(
-                          left: sideBySide ? 404 : 0,
-                          child: Offstage(
-                            offstage: !pharmacyVisible,
-                            child: Navigator(
-                              onGenerateRoute: (_) => MaterialPageRoute<void>(
-                                builder: (_) => StaffWorkspaceScreen(
-                                  repository: _repository,
-                                  onSignOut: () async => _show(_Screen.patient),
-                                  onPatientMode: () => _show(_Screen.patient),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
+                    ),
                   ),
                 ),
               ],
@@ -153,6 +163,69 @@ class _SyntheticShowcaseState extends State<SyntheticShowcase> {
           },
         ),
       ),
+    );
+  }
+}
+
+class _DeviceFrame extends StatelessWidget {
+  const _DeviceFrame({required this.phone, required this.child, this.inSplit = false});
+
+  final bool phone;
+  final bool inSplit;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = !inSplit && constraints.maxWidth < (phone ? 440 : 700);
+        final screen = Column(
+          children: [
+            if (phone)
+              Center(
+                child: Container(
+                  width: 46,
+                  height: 5,
+                  margin: const EdgeInsets.only(top: 3, bottom: 7),
+                  decoration: BoxDecoration(
+                    color: colors.onPrimary.withValues(alpha: 0.45),
+                    borderRadius: YakriRadius.pillAll,
+                  ),
+                ),
+              ),
+            Expanded(
+              child: ClipRRect(
+                borderRadius: phone ? YakriRadius.lgAll : YakriRadius.mdAll,
+                child: ColoredBox(color: Theme.of(context).scaffoldBackgroundColor, child: child),
+              ),
+            ),
+          ],
+        );
+        final frame = DecoratedBox(
+          key: ValueKey(phone ? 'synthetic-phone-frame' : 'synthetic-terminal-frame'),
+          decoration: BoxDecoration(
+            color: colors.onSurface,
+            borderRadius: phone ? YakriRadius.xlAll : YakriRadius.lgAll,
+            boxShadow: [
+              BoxShadow(
+                color: colors.shadow.withValues(alpha: 0.20),
+                blurRadius: 22,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: Padding(padding: EdgeInsets.all(phone ? 8 : 10), child: screen),
+        );
+        return FittedBox(
+          fit: BoxFit.scaleDown,
+          child: SizedBox(
+            width: compact ? constraints.maxWidth : (phone ? 366 : 1080),
+            height: compact ? constraints.maxHeight : (phone ? 748 : 675),
+            child: frame,
+          ),
+        );
+      },
     );
   }
 }

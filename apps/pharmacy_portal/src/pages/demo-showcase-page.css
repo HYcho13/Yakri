@@ -1347,10 +1347,18 @@ body:has(.demoLivePage[data-presentation]) {
   max-inline-size: clamp(460px, calc((100dvh - 175px) * 1.6), 1320px);
 }
 
+.demoSyntheticFlutterStage .demoFlutterToolbar {
+  padding-block: 4px;
+}
+
+.demoSyntheticFlutterStage .demoSyntheticModes > nav {
+  margin-inline: auto;
+}
+
 .demoSyntheticAppFrame {
   display: block;
   inline-size: 100%;
-  block-size: clamp(540px, calc(100dvh - 220px), 880px);
+  block-size: clamp(590px, calc(100dvh - 205px), 920px);
   border: 0;
   background: var(--surface-muted);
 }
