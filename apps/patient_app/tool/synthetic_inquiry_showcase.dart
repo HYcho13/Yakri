@@ -220,8 +220,8 @@ class _DeviceFrame extends StatelessWidget {
         return FittedBox(
           fit: BoxFit.scaleDown,
           child: SizedBox(
-            width: compact ? constraints.maxWidth : (phone ? 366 : 980),
-            height: compact ? constraints.maxHeight : (phone ? 748 : 612),
+            width: compact ? constraints.maxWidth : (phone ? 366 : 1080),
+            height: compact ? constraints.maxHeight : (phone ? 748 : 675),
             child: frame,
           ),
         );
