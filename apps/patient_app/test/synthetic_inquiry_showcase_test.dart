@@ -26,6 +26,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('문의가 접수됐어요'), findsOneWidget);
 
+    final phone = find.byKey(const ValueKey('synthetic-phone-frame'));
+    final terminal = find.byKey(const ValueKey('synthetic-terminal-frame'));
+    expect(tester.getSize(phone).aspectRatio, closeTo(0.49, 0.02));
+    await tester.tap(find.text('동시 시연'));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(terminal).aspectRatio, closeTo(1.60, 0.02));
+    expect(tester.getBottomRight(phone).dx, lessThan(tester.getTopLeft(terminal).dx));
+
     await tester.tap(find.text('약국 단말기'));
     await tester.pumpAndSettle();
     final receive = find.text('문의 수신 확인');
@@ -47,5 +55,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('문의 보내기'), findsOneWidget);
     expect(find.text('약국 응답을 확인해 주세요'), findsNothing);
+
+    await tester.binding.setSurfaceSize(const Size(390, 700));
+    await tester.pumpAndSettle();
+    expect(find.text('동시 시연'), findsNothing);
+    expect(tester.getBottomRight(phone).dx, lessThanOrEqualTo(390));
+    expect(tester.getBottomRight(phone).dy, lessThanOrEqualTo(700));
+    await tester.tap(find.text('약국 단말기'));
+    await tester.pumpAndSettle();
+    expect(tester.getBottomRight(terminal).dx, lessThanOrEqualTo(390));
+    expect(tester.takeException(), isNull);
   });
 }

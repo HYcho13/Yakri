@@ -1472,7 +1472,7 @@ export function DemoShowcasePage() {
         </header>
         {hasFlutterApps && <FlutterDemoStage modeChoice={modeChoice} hidden={!liveMode} />}
         {hasFlutterApps && syntheticOpened && (
-          <section className="demoFlutterStage" aria-label="합성 데이터 시연" hidden={liveMode}>
+          <section className="demoFlutterStage demoSyntheticFlutterStage" aria-label="합성 데이터 시연" hidden={liveMode}>
             <div className="demoFlutterToolbar demoSyntheticModes">{modeChoice}</div>
             <iframe
               className="demoSyntheticAppFrame"
