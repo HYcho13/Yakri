@@ -1346,3 +1346,15 @@ body:has(.demoLivePage[data-presentation]) {
 .demoLivePage[data-presentation] .demoFlutterPanel--terminal .demoFlutterFrame {
   max-inline-size: clamp(460px, calc((100dvh - 175px) * 1.6), 1320px);
 }
+
+.demoSyntheticAppFrame {
+  display: block;
+  inline-size: 100%;
+  block-size: clamp(540px, calc(100dvh - 220px), 880px);
+  border: 0;
+  background: var(--surface-muted);
+}
+
+.demoLivePage[data-presentation] .demoSyntheticAppFrame {
+  block-size: max(480px, calc(100dvh - 150px));
+}
