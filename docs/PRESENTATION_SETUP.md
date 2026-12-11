@@ -40,7 +40,7 @@ npm run --prefix apps/pharmacy_portal dev -- --host 127.0.0.1
 
 `render.yaml`은 `혜연` 브랜치, 루트 디렉터리 `.`, 빌드 `bash scripts/build-render-web.sh`, 게시 경로 `apps/pharmacy_portal/dist`를 지정한다. Flutter 3.50.1과 Node 24를 사용해 새 목업과 기존 Flutter Web 앱을 함께 만든다. 공개 설정 2개는 Dashboard에서 입력한다. 새 migration은 Render 정적 사이트 배포가 대신 적용하지 않는다.
 
-변경이 원격 `혜연`에 push된 후 [Render Blueprint 만들기](https://dashboard.render.com/select-repo?type=blueprint)에서 저장소·브랜치·`render.yaml`을 선택한다. 기존 서비스를 재사용할 때는 이름과 변경 미리보기를 확인한다. [공식 Blueprint 설명](https://render.com/docs/blueprint-spec)은 Git에 올라간 구성을 읽는 절차를 설명한다. 이 작업에서는 push·Render 배포를 실행하지 않았다.
+변경이 원격 `혜연`에 push된 후 [Render Blueprint 만들기](https://dashboard.render.com/select-repo?type=blueprint)에서 저장소·브랜치·`render.yaml`을 선택한다. 기존 서비스를 재사용할 때는 이름과 변경 미리보기를 확인한다. [공식 Blueprint 설명](https://render.com/docs/blueprint-spec)은 Git에 올라간 구성을 읽는 절차를 설명한다. 로컬 구현 f08a1b6과 원격 최신6개 커밋의 병합 a0e1b5d를 만들었다. 이 PC의 GitHub 인증이 없어 첫 push는 실패했으며 로그인 후 다시 실행해야 한다. Render 공개 배포는 미실행이다.
 
 배포 후 `https://서비스.onrender.com/#/demo`와 `/app/`, `/terminal/`, `/live-app/`, `/live-terminal/`이 각각 올바른 화면을 여는지 확인한다. Supabase Auth의 Site URL/허용 redirect에 실제 Render 도메인도 추가하고 가입 메일·비밀번호 재설정 복귀를 QA한다. 전체화면에서 실제 발표 장비로 리허설한다. Render 공개 URL에서의 빌드·Auth·왕복 확인이 끝나기 전에는 공개 배포 완료로 표시하지 않는다.
 
