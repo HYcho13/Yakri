@@ -1,3 +1,4 @@
+import { filterInquiries, inquiryState, type InquiryFilter } from "../features/pharmacy/inquiryFilters";
 import { LocalizedContent } from "../features/localization/LocalizedContent";
 import { PasswordField } from "../components/forms/PasswordField";
 import { ClaimApplicationPanel } from "../features/pharmacy/ClaimApplicationPanel";
@@ -48,6 +49,8 @@ export function PharmacyPortalPage({
   const [pharmacyId, setPharmacyId] = useState("");
   const [inquiries, setInquiries] = useState<PharmacyInquiry[]>([]);
   const [selectedId, setSelectedId] = useState("");
+  const [filter, setFilter] = useState<InquiryFilter>("all");
+  const [inquiryQuery, setInquiryQuery] = useState("");
   const [drafts, setDrafts] = useState<Record<string, ResponseDrafts>>({});
   const [email, setEmail] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -79,8 +82,8 @@ export function PharmacyPortalPage({
         : undefined,
     [repository],
   );
-  const selected =
-    inquiries.find((inquiry) => inquiry.id === selectedId) ?? null;
+  const visibleInquiries = filterInquiries(inquiries, filter, inquiryQuery);
+  const selected = visibleInquiries.find((inquiry) => inquiry.id === selectedId) ?? visibleInquiries[0] ?? null;
   const currentDrafts = selected ? (drafts[selected.id] ?? {}) : {};
   const membership = memberships.find((item) => item.pharmacyId === pharmacyId);
 
@@ -413,14 +416,19 @@ export function PharmacyPortalPage({
                   {refreshing ? "확인 중…" : "새로고침"}
                 </button>
               </div>
-              {inquiries.length === 0 ? (
+              <nav className="inquiryFilters" aria-label="문의 상태">
+                {([['all', '전체'], ['waiting', '응답 대기'], ['responded', '응답 완료'], ['ended', '종료']] as const).map(([value, label]) => <button type="button" key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label} {inquiries.filter(item => value === 'all' || inquiryState(item) === value).length}</button>)}
+              </nav>
+              <label className="inquirySearch">문의 약품명 검색<input type="search" value={inquiryQuery} onChange={event => setInquiryQuery(event.target.value)} placeholder="문의에 포함된 약품명" /></label>
+              <p role="status">{visibleInquiries.length}건 표시 · 전체 {inquiries.length}건</p>
+              {visibleInquiries.length === 0 && inquiries.length > 0 ? <div className="compactEmpty"><strong>조건에 맞는 문의가 없어요</strong><button type="button" onClick={() => { setFilter('all'); setInquiryQuery(''); }}>검색·필터 초기화</button></div> : inquiries.length === 0 ? (
                 <div className="compactEmpty">
                   <strong>도착한 문의가 없어요</strong>
                   <small>새 문의를 기다리고 있습니다.</small>
                 </div>
               ) : (
                 <div className="inquiryList">
-                  {inquiries.map((item) => (
+                  {visibleInquiries.map((item) => (
                     <button
                       type="button"
                       className={`inquiryItem ${selectedId === item.id ? "selected" : ""}`}
@@ -489,6 +497,8 @@ function InquiryDetail({
   const active = isActionable(inquiry);
   const complete =
     inquiry.items.length > 0 && inquiry.items.every((item) => drafts[item.id]);
+  const checked = inquiry.items.filter(item => drafts[item.id]).length;
+  const firstUnchecked = inquiry.items.find(item => !drafts[item.id]);
   return (
     <LocalizedContent>
       {
@@ -517,6 +527,7 @@ function InquiryDetail({
               이 문의는 만료되었거나 종료되어 더 이상 응답할 수 없어요.
             </div>
           )}
+          <div className="responseProgress"><strong>{checked}/{inquiry.items.length}개 품목 확인</strong><progress aria-label="품목 확인 진행률" max={Math.max(1,inquiry.items.length)} value={checked} />{active && firstUnchecked && <button type="button" className="linkButton" onClick={() => document.getElementById(`inquiry-item-${firstUnchecked.id}`)?.focus()}>미확인 품목으로 이동</button>}</div>
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -530,6 +541,7 @@ function InquiryDetail({
                   <fieldset
                     className="medicineResponseCard"
                     key={item.id}
+                    id={`inquiry-item-${item.id}`} tabIndex={-1}
                     disabled={!active || submitting}
                   >
                     <legend>

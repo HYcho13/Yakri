@@ -22,12 +22,11 @@ import {
 } from "../features/patient/patientRepository";
 import { useGeolocation } from "../hooks/useGeolocation";
 import { authCallbackMessage } from "../features/patient/authCallback";
+import { useMedicineSearch } from "../features/patient/useMedicineSearch";
 
 const SEARCH_RADIUS_METERS = 1_500;
 // 지역 대표 좌표는 시/군/구 중심이라 기기 위치보다 넓게 잡아야 의미가 있다. RPC 상한은 5000m.
 const REGION_RADIUS_METERS = 5_000;
-const SUGGESTION_LIMIT = 6;
-const SUGGESTION_DEBOUNCE_MS = 220;
 
 /** 조회 기준점. 기기 위치일 수도, 사용자가 고른 지역일 수도 있다. */
 type SearchOrigin =
@@ -177,11 +176,26 @@ function PatientSearchContent({
     () => createProjectPharmacyRepository(),
     [],
   );
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState<MedicineResult[] | null>(null);
-  const [selected, setSelected] = useState<MedicineResult | null>(null);
-  const [searching, setSearching] = useState(false);
-  const [searchError, setSearchError] = useState<string | null>(null);
+  const {
+    query,
+    submittedQuery,
+    results,
+    selected,
+    searching,
+    searchError,
+    suggestions,
+    suggestOpen,
+    activeIndex,
+    composing,
+    changeQuery,
+    search,
+    selectMedicine: chooseMedicine,
+    closeSuggestions,
+    setSuggestOpen,
+    setActiveIndex,
+    setComposing,
+  } = useMedicineSearch(repository);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [pharmacies, setPharmacies] = useState<NearbyPharmacy[] | null>(null);
   const [countError, setCountError] = useState<string | null>(null);
   const [countLoading, setCountLoading] = useState(false);
@@ -189,9 +203,6 @@ function PatientSearchContent({
   const [regionsLoading, setRegionsLoading] = useState(false);
   const [regionsError, setRegionsError] = useState<string | null>(null);
   const [chosenRegion, setChosenRegion] = useState<PharmacyRegion | null>(null);
-  const [suggestions, setSuggestions] = useState<MedicineResult[]>([]);
-  const [suggestOpen, setSuggestOpen] = useState(false);
-  const composingRef = useRef(false);
   const { state: location, request: requestLocation } = useGeolocation();
   const selectedHeading = selected ? medicineHeading(selected) : null;
 
@@ -219,22 +230,9 @@ function PatientSearchContent({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!repository || query.trim().length < 2) return;
-    setSelected(null);
     setPharmacies(null);
     setCountError(null);
-    setSearching(true);
-    setSearchError(null);
-    try {
-      setResults(await repository.searchMedicines(query));
-    } catch (caught) {
-      setSearchError(
-        caught instanceof Error ? caught.message : "검색에 실패했어요.",
-      );
-      setResults(null);
-    } finally {
-      setSearching(false);
-    }
+    await search();
   }
 
   // 약품 선택과 기준점 확보는 순서가 정해져 있지 않다. 둘 다 준비된 시점에 조회한다.
@@ -272,32 +270,6 @@ function PatientSearchContent({
     radiusMeters,
   ]);
 
-  // 한글은 조합 중(ㅌ -> 타 -> 타이)에도 input 이벤트가 오므로 조합이 끝난 뒤에만 조회한다.
-  useEffect(() => {
-    if (!repository || !suggestOpen) return;
-    const trimmed = query.trim();
-    if (trimmed.length < 2 || composingRef.current) {
-      setSuggestions([]);
-      return;
-    }
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      repository
-        .searchMedicines(trimmed)
-        .then((found) => {
-          if (!cancelled) setSuggestions(found.slice(0, SUGGESTION_LIMIT));
-        })
-        .catch(() => {
-          // 추천은 보조 기능이라 실패해도 본 검색을 막지 않는다.
-          if (!cancelled) setSuggestions([]);
-        });
-    }, SUGGESTION_DEBOUNCE_MS);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [repository, query, suggestOpen]);
-
   const loadRegions = useCallback(() => {
     if (!repository || regionsLoading) return;
     setRegionsLoading(true);
@@ -316,10 +288,9 @@ function PatientSearchContent({
   }, [repository, regionsLoading]);
 
   function selectMedicine(medicine: MedicineResult) {
-    setSelected(medicine);
+    chooseMedicine(medicine);
     setPharmacies(null);
     setCountError(null);
-    setSuggestOpen(false);
   }
 
   function onLocate() {
@@ -338,11 +309,14 @@ function PatientSearchContent({
   }
 
   function applySuggestion(medicine: MedicineResult) {
-    setQuery(medicine.displayName);
-    setSuggestOpen(false);
-    setSuggestions([]);
     selectMedicine(medicine);
-    setResults([medicine]);
+  }
+
+  function clearSearch() {
+    changeQuery("");
+    setPharmacies(null);
+    setCountError(null);
+    inputRef.current?.focus();
   }
 
   const directoryContent = (
@@ -546,73 +520,136 @@ function PatientSearchContent({
                 </div>
               </div>
               <form className="searchForm" onSubmit={submit}>
-                <label htmlFor="medicine">처방전에서 확인한 약품명</label>
-                <div className="searchRow">
-                  <div className="suggestField">
-                    <input
-                      id="medicine"
-                      value={query}
-                      onChange={(event) => {
-                        setQuery(event.target.value);
-                        setSuggestOpen(true);
-                      }}
-                      onCompositionStart={() => {
-                        composingRef.current = true;
-                      }}
-                      onCompositionEnd={(event) => {
-                        composingRef.current = false;
-                        setQuery(event.currentTarget.value);
-                      }}
-                      onFocus={() => setSuggestOpen(true)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Escape") setSuggestOpen(false);
-                      }}
-                      placeholder="예: 타이레놀정 500mg"
-                      autoComplete="off"
-                      role="combobox"
-                      aria-expanded={suggestOpen && suggestions.length > 0}
-                      aria-controls="medicine-suggestions"
-                      aria-autocomplete="list"
-                    />
-                    {suggestOpen && suggestions.length > 0 && (
-                      <ul
-                        className="suggestList"
-                        id="medicine-suggestions"
-                        role="listbox"
-                      >
-                        {suggestions.map((medicine) => (
-                          <li
-                            key={medicine.productCode}
-                            role="option"
-                            aria-selected={false}
-                          >
-                            <button
-                              type="button"
-                              onClick={() => applySuggestion(medicine)}
-                            >
-                              <strong translate="no">
-                                {medicineHeading(medicine).name}
-                              </strong>
-                              <small>
-                                {medicine.ingredientName ??
-                                  medicineHeading(medicine).details ??
-                                  ""}
-                              </small>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
+            <label htmlFor="medicine">처방전에서 확인한 약품명</label>
+            <div className="searchRow">
+              <div
+                className="suggestField"
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget))
+                    closeSuggestions();
+                }}
+              >
+                <input
+                  id="medicine"
+                  ref={inputRef}
+                  value={query}
+                  onChange={(event) => {
+                    changeQuery(event.target.value);
+                  }}
+                  onCompositionStart={() => setComposing(true)}
+                  onCompositionEnd={() => setComposing(false)}
+                  onFocus={() => {
+                    if (!selected) setSuggestOpen(true);
+                  }}
+                  onKeyDown={(event) => {
+                    if (
+                      composing ||
+                      event.nativeEvent.isComposing ||
+                      event.keyCode === 229
+                    ) {
+                      if (event.key === "Enter") event.preventDefault();
+                      return;
+                    }
+                    if (event.key === "Escape") closeSuggestions();
+                    if (suggestOpen && suggestions.length > 0) {
+                      if (
+                        event.key === "ArrowDown" ||
+                        event.key === "ArrowUp"
+                      ) {
+                        event.preventDefault();
+                        const delta = event.key === "ArrowDown" ? 1 : -1;
+                        setActiveIndex((current) =>
+                          current < 0
+                            ? delta > 0
+                              ? 0
+                              : suggestions.length - 1
+                            : (current + delta + suggestions.length) %
+                              suggestions.length,
+                        );
+                      }
+                      if (event.key === "Enter" && activeIndex >= 0) {
+                        event.preventDefault();
+                        applySuggestion(suggestions[activeIndex]);
+                      }
+                    }
+                  }}
+                  placeholder="예: 타이레놀정 500mg"
+                  autoComplete="off"
+                  role="combobox"
+                  aria-expanded={suggestOpen && suggestions.length > 0}
+                  aria-controls={
+                    suggestOpen && suggestions.length > 0
+                      ? "medicine-suggestions"
+                      : undefined
+                  }
+                  aria-activedescendant={
+                    suggestOpen && activeIndex >= 0
+                      ? `medicine-option-${activeIndex}`
+                      : undefined
+                  }
+                  aria-describedby="medicine-search-help"
+                  aria-autocomplete="list"
+                  enterKeyHint="search"
+                />
+                {query && (
                   <button
-                    className="button primaryButton"
-                    type="submit"
-                    disabled={!repository || searching}
+                    className="clearSearch"
+                    type="button"
+                    aria-label="약품명 지우기"
+                    onClick={clearSearch}
                   >
-                    약품 찾기
+                    ×
                   </button>
-                </div>
-              </form>
+                )}
+                {suggestOpen && suggestions.length > 0 && (
+                  <ul
+                    className="suggestList"
+                    id="medicine-suggestions"
+                    role="listbox"
+                    aria-label="약품 검색 후보"
+                  >
+                    {suggestions.map((medicine, index) => (
+                      <li
+                        key={medicine.productCode}
+                        id={`medicine-option-${index}`}
+                        role="option"
+                        aria-selected={index === activeIndex}
+                      >
+                        <button
+                          type="button"
+                          tabIndex={-1}
+                          onClick={() => applySuggestion(medicine)}
+                        >
+                          <strong>{medicineHeading(medicine).name}</strong>
+                          <small>
+                            {medicine.ingredientName ??
+                              medicineHeading(medicine).details ??
+                              ""}
+                          </small>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <button
+                className="button primaryButton"
+                type="submit"
+                disabled={
+                  !repository ||
+                  searching ||
+                  composing ||
+                  query.trim().length < 2
+                }
+              >
+                약품 찾기
+              </button>
+            </div>
+            <small id="medicine-search-help" className="searchHelp">
+              두 글자 이상 입력해 주세요. ↑↓로 후보를 이동하고 Enter로 선택할 수
+              있어요.
+            </small>
+          </form>
               <div className="scanOption">
                 <span>▣</span>
                 <div>
@@ -657,7 +694,7 @@ function PatientSearchContent({
               )}
               {repository && !searching && searchError && (
                 <div className="portalAlert errorAlert" role="alert">
-                  {searchError}
+                  {searchError}<button type="button" className="smallButton" onClick={() => void search()}>다시 검색</button>
                 </div>
               )}
               {repository &&
@@ -730,9 +767,9 @@ function PatientSearchContent({
                     <button
                       type="button"
                       className="smallButton"
-                      onClick={() => setSelected(null)}
+                      onClick={clearSearch}
                     >
-                      다시 검색
+                      다른 약 찾기
                     </button>
                   </div>
                   <a

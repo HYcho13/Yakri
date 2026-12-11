@@ -39,19 +39,21 @@ if [[ -z "${FLUTTER_BIN:-}" ]]; then
   FLUTTER_BIN="$flutter_dir/bin/flutter"
 fi
 export CI=true
+cd "$repo_root/apps/pharmacy_portal"
+npm ci
+npm run presentation:assets
 cd "$repo_root/apps/patient_app"
 "$FLUTTER_BIN" pub get
-"$FLUTTER_BIN" build web --no-pub --no-wasm-dry-run --base-href /app/ \
+"$FLUTTER_BIN" build web --no-pub --no-wasm-dry-run --base-href /live-app/ \
   --dart-define-from-file "$YAKRI_FLUTTER_DEFINES" --dart-define YAKRI_DEMO_MODE=true \
-  --output "$build_tmp/app"
-"$FLUTTER_BIN" build web --no-pub --no-wasm-dry-run --base-href /terminal/ \
+  --output "$build_tmp/live-app"
+"$FLUTTER_BIN" build web --no-pub --no-wasm-dry-run --base-href /live-terminal/ \
   --target tool/payment_terminal_showcase.dart --dart-define-from-file "$YAKRI_FLUTTER_DEFINES" \
-  --dart-define YAKRI_COUNTER_LIVE_ACCESS=true --output "$build_tmp/terminal"
+  --dart-define YAKRI_COUNTER_LIVE_ACCESS=true --output "$build_tmp/live-terminal"
 
 "$FLUTTER_BIN" build web --no-pub --no-wasm-dry-run --base-href /synthetic/ \
   --target tool/synthetic_inquiry_showcase.dart --output "$build_tmp/synthetic"
 
 cd "$repo_root/apps/pharmacy_portal"
-npm ci
 VITE_YAKRI_FLUTTER_PREVIEWS=true npm run build
-cp -R "$build_tmp/app" "$build_tmp/terminal" "$build_tmp/synthetic" dist/
+cp -R "$build_tmp/live-app" "$build_tmp/live-terminal" "$build_tmp/synthetic" dist/

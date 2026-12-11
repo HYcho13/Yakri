@@ -68,6 +68,41 @@ class FakePharmacyRepository implements PharmacyRepository {
 }
 
 describe('PharmacyPortalPage', () => {
+  it('상태 필터와 검색은 모든 품목을 확인하고 작성 중 응답을 유지한다', async () => {
+    const ended = { ...inquiry, id: 'ended', status: 'expired' as const };
+    const responded = { ...inquiry, id: 'responded', respondedAt: new Date().toISOString() };
+    render(<PharmacyPortalPage repository={new FakePharmacyRepository('pharmacist@example.com', [inquiry, ended, responded])} />);
+    await screen.findByText('한길약국');
+    const filters = within(screen.getByRole('navigation', { name: '문의 상태' }));
+    fireEvent.click(within(screen.getAllByRole('group')[0]).getByLabelText(/원처방약 있음/));
+    expect((screen.getByRole('progressbar') as HTMLProgressElement).value).toBe(1);
+    fireEvent.click(filters.getByRole('button', { name: '종료 1' }));
+    expect(screen.getByText('이 문의는 만료되었거나 종료되어 더 이상 응답할 수 없어요.')).toBeTruthy();
+    fireEvent.click(filters.getByRole('button', { name: '응답 대기 1' }));
+    expect((within(screen.getAllByRole('group')[0]).getByLabelText(/원처방약 있음/) as HTMLInputElement).checked).toBe(true);
+    fireEvent.change(screen.getByLabelText('문의 약품명 검색'), { target: { value: '록소프로펜' } });
+    expect(screen.getByRole('status').textContent).toBe('1건 표시 · 전체 3건');
+    fireEvent.change(screen.getByLabelText('문의 약품명 검색'), { target: { value: '일치하지않는약' } });
+    expect(screen.getByText('조건에 맞는 문의가 없어요')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '검색·필터 초기화' }));
+    expect(screen.getByRole('status').textContent).toBe('3건 표시 · 전체 3건');
+    expect((screen.getByRole('progressbar') as HTMLProgressElement).value).toBe(1);
+  });
+
+  it('미확인 품목으로 이동하고 모든 품목을 직접 확인해야 전송할 수 있다', async () => {
+    const repository = new FakePharmacyRepository('pharmacist@example.com', [inquiry]);
+    render(<PharmacyPortalPage repository={repository} />);
+    await screen.findByText('한길약국');
+    const fieldsets = screen.getAllByRole('group');
+    fireEvent.click(within(fieldsets[0]).getByLabelText(/원처방약 있음/));
+    fireEvent.click(screen.getByRole('button', { name: '미확인 품목으로 이동' }));
+    expect(document.activeElement).toBe(fieldsets[1]);
+    expect((screen.getByRole('button', { name: '약국 직접 응답 보내기' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(within(fieldsets[1]).getByLabelText(/없음/));
+    expect((screen.getByRole('progressbar') as HTMLProgressElement).value).toBe(2);
+    expect(screen.queryByRole('button', { name: '미확인 품목으로 이동' })).toBeNull();
+    expect((screen.getByRole('button', { name: '약국 직접 응답 보내기' }) as HTMLButtonElement).disabled).toBe(false);
+  });
   it('세션이 없으면 로그인 폼을 표시한다', async () => {
     render(<PharmacyPortalPage repository={new FakePharmacyRepository(null)} />);
 

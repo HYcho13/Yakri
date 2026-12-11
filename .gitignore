@@ -85,3 +85,14 @@ scripts/medicine_catalog/output/
 
 # Claude 개인 세션 메모 (임시, 공유 문서 아님)
 /CLAUDE_SESSION_NOTES.md
+
+# Generated from versioned presentation reference + shared domain
+/apps/patient_app/assets/presentation/generated/
+/apps/pharmacy_portal/public/presentation/
+/apps/pharmacy_portal/public/app/
+/apps/pharmacy_portal/public/terminal/
+/apps/pharmacy_portal/public/workflow/
+/apps/pharmacy_portal/public/ocr/
+
+# Local installable presentation builds
+/output/apps/

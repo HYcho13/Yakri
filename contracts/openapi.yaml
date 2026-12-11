@@ -1,11 +1,192 @@
 openapi: 3.1.0
 info:
   title: Yakri API Contract
-  version: 0.5.0
+  version: 0.6.0
   description: Draft contract. Update this file before changing shared request or response fields.
 servers:
   - url: https://PROJECT_REF.supabase.co/functions/v1
 paths:
+  /rpc/terminal_response_action:
+    servers:
+    - url: https://PROJECT_REF.supabase.co/rest/v1
+    post:
+      security:
+      - bearerAuth: []
+      summary: Assigned staff manual response, extension, withdrawal or dismissal. Idempotent request key;
+        no automatic response.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                target_inquiry_id:
+                  type: string
+                  format: uuid
+                action_name:
+                  enum:
+                  - respond
+                  - extend
+                  - withdraw
+                  - dismiss
+                request_key:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+                details:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    statuses:
+                      type: array
+                      items:
+                        enum:
+                        - available
+                        - consultation_possible
+                        - unavailable
+                        - checking
+                    valid_minutes:
+                      enum:
+                      - 15
+                      - 30
+                      - 60
+                    memo_codes:
+                      type: array
+                      uniqueItems: true
+                      items:
+                        type: integer
+                        minimum: 0
+                        maximum: 3
+              required:
+              - target_inquiry_id
+              - action_name
+              - request_key
+              - details
+      responses:
+        '200':
+          description: Acknowledged
+        '403':
+          description: Active session, assigned pharmacy and ownership required
+        '409':
+          description: Concurrent edit or inactive state; refresh before retry
+  /rpc/terminal_intake:
+    servers:
+    - url: https://PROJECT_REF.supabase.co/rest/v1
+    post:
+      security:
+      - bearerAuth: []
+      summary: Read, pause or resume assigned pharmacy intake; null resume_intake reads only. Enforced on
+        inquiry creation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                selected_pharmacy_id:
+                  type: string
+                  format: uuid
+                pause_minutes:
+                  enum:
+                  - 0
+                  - 30
+                  - 60
+                  default: 0
+                resume_intake:
+                  type:
+                  - boolean
+                  - 'null'
+                  default: null
+              required:
+              - selected_pharmacy_id
+      responses:
+        '200':
+          description: Acknowledged
+        '403':
+          description: Active session, assigned pharmacy and ownership required
+        '409':
+          description: Concurrent edit or inactive state; refresh before retry
+  /rpc/inventory_adjust:
+    servers:
+    - url: https://PROJECT_REF.supabase.co/rest/v1
+    post:
+      security:
+      - bearerAuth: []
+      summary: Adjust known inventory with reason and expected version; returns new version.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                selected_pharmacy_id:
+                  type: string
+                  format: uuid
+                selected_code:
+                  type: string
+                expected_version:
+                  type: integer
+                  minimum: 1
+                new_quantity:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000000000
+                new_safety_stock:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000000000
+                reason_text:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+              required:
+              - selected_pharmacy_id
+              - selected_code
+              - expected_version
+              - new_quantity
+              - new_safety_stock
+              - reason_text
+      responses:
+        '200':
+          description: Acknowledged
+        '403':
+          description: Active session, assigned pharmacy and ownership required
+        '409':
+          description: Concurrent edit or inactive state; refresh before retry
+  /rpc/inventory_revert:
+    servers:
+    - url: https://PROJECT_REF.supabase.co/rest/v1
+    post:
+      security:
+      - bearerAuth: []
+      summary: Revert own batch within 24 hours, preserving every later edit. Returns reverted_count and
+        skipped_codes. Repeat call is idempotent.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                target_batch:
+                  type: string
+                  format: uuid
+              required:
+              - target_batch
+      responses:
+        '200':
+          description: Acknowledged
+        '403':
+          description: Active session, assigned pharmacy and ownership required
+        '409':
+          description: Concurrent edit or inactive state; refresh before retry
   /rpc/set_patient_reply_subscription:
     servers:
       - url: https://PROJECT_REF.supabase.co/rest/v1
@@ -189,7 +370,7 @@ paths:
     post:
       security: [{bearerAuth: []}]
       summary: Validate inventory rows before explicit confirmation
-      description: Parameters selected_pharmacy_id UUID, items JSON array1..500 of product_code/display_name/quantity/unit/as_of, source_kind csv or mysql_demo. Exact active catalog match, integer quantity0..1000000000, explicit timezone, no future or stale overwrite, unique codes and known fields required. Invalid imports return row-level errors and no committable batch. Valid imports return batch_id/rows/count; no inventory changes until commit. MySQL demo is synthetic provenance, not vendor integration.
+      description: Parameters selected_pharmacy_id UUID, items JSON array1..5000 of product_code/display_name/quantity/unit/as_of, source_kind csv or mysql_demo. Exact active catalog match, integer quantity0..1000000000, explicit timezone, no future or stale overwrite, unique codes and known fields required. Invalid imports return row-level errors and no committable batch. Valid imports return batch_id/rows/count; no inventory changes until commit. MySQL demo is synthetic provenance, not vendor integration.
       requestBody:
         required: true
         content:
@@ -203,7 +384,7 @@ paths:
                 items:
                   type: array
                   minItems: 1
-                  maxItems: 500
+                  maxItems: 5000
                   items:
                     type: object
                     additionalProperties: false

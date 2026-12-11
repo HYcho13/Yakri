@@ -157,10 +157,12 @@ it("Displays the response expiry alongside its response time", async () => {
     ...fake.rows[0],
     status: "responded",
     responded_at: "2026-10-11T06:00:00Z",
+    response_origin: "staff_manual",
     response_expires_at: "2099-10-11T06:10:00Z",
   };
   render(<DemoInboxPage repository={fake} />);
   expect(await screen.findByText(/응답 유효 시각:/)).toBeTruthy();
+  expect(screen.getByText("약국 직접 응답")).toBeTruthy();
   expect(screen.queryByText("문의 취소")).toBeNull();
 });
 

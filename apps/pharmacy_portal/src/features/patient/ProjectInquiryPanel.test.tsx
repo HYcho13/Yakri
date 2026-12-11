@@ -49,6 +49,7 @@ class Fake implements ProjectPharmacyRepository {
       response_items: [{ displayName: "공식 약품", status: "available" }],
       responded_at: new Date().toISOString(),
       response_expires_at: "2099-01-01T00:00:00Z",
+      response_origin: "staff_manual" as const,
     };
   }
   async cancel() {
@@ -77,6 +78,7 @@ it("saves the selected pharmacy before receipt and fetches the staff response", 
   expect(repo.target).toBe("custom-pharmacy");
   fireEvent.click(screen.getByText("상태 다시 확인"));
   expect(await screen.findByText("담당자가 응답했어요")).toBeTruthy();
+  expect(screen.getByText("약국 직접 응답")).toBeTruthy();
   expect(screen.getByText("공식 약품 · 원처방약 보유 응답")).toBeTruthy();
 });
 it("failed sends do not claim success and can be retried", async () => {

@@ -1,0 +1,1147 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>약리 UI/UX 리디자인</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: iOS 스타일 앱 한 장. 흰 바탕 + 연회색 그룹 면, 테두리 없는 회색 행, 파란 단일 강조색, 큰 좌측 제목 */
+:root{
+  --bg:#FFFFFF; --group:#F2F4F6; --fill:#F4F5F7; --fill2:#EBEDF0;
+  --ink:#191F28; --ink2:#4E5968; --ink3:#8B95A1; --line:#E5E8EB;
+  --blue:#3182F6; --blue-d:#1B64DA; --blue-soft:#E8F3FF; --blue-pill:#DCEBFF; --on-blue:#FFFFFF;
+  --dark:#333D4B; --on-dark:#FFFFFF;
+  --green:#03A94D; --green-soft:#E5F8EE; --red:#F04452; --red-soft:#FFEEEF; --orange:#F27A00; --orange-soft:#FFF3E5; --indigo:#5B5BD6; --indigo-soft:#EEEEFC; --yellow:#F5B400; --yellow-soft:#FFF8DB; --teal:#14A8A0; --teal-soft:#E2F6F5;
+  --map1:#EEF1EC; --map2:#E2E7E0; --road:#FFFFFF; --water:#D6E6F2;
+  --frame:#DCE1E6; --shadow:0 8px 24px -12px rgba(25,31,40,.18);
+  --f:"Pretendard",-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#17171C; --group:#101013; --fill:#22232A; --fill2:#2C2D35;
+  --ink:#F2F4F6; --ink2:#B0B8C1; --ink3:#7E8792; --line:#2E3038;
+  --blue:#4C93FF; --blue-d:#6AA6FF; --blue-soft:#1C2A40; --blue-pill:#20324F; --on-blue:#FFFFFF;
+  --dark:#E5E8EB; --on-dark:#17171C;
+  --green:#2FCB76; --green-soft:#16301F; --red:#FF6B76; --red-soft:#3A1C20; --orange:#FF9F43; --orange-soft:#3A2915; --indigo:#8E8EF5; --indigo-soft:#25254A; --yellow:#FFD042; --yellow-soft:#3A3115; --teal:#3FD0C7; --teal-soft:#143331;
+  --map1:#1F2320; --map2:#272C28; --road:#33383C; --water:#1B2B38;
+  --frame:#050507; --shadow:0 8px 24px -12px rgba(0,0,0,.6); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#17171C; --group:#101013; --fill:#22232A; --fill2:#2C2D35;
+  --ink:#F2F4F6; --ink2:#B0B8C1; --ink3:#7E8792; --line:#2E3038;
+  --blue:#4C93FF; --blue-d:#6AA6FF; --blue-soft:#1C2A40; --blue-pill:#20324F; --on-blue:#FFFFFF;
+  --dark:#E5E8EB; --on-dark:#17171C;
+  --green:#2FCB76; --green-soft:#16301F; --red:#FF6B76; --red-soft:#3A1C20; --orange:#FF9F43; --orange-soft:#3A2915; --indigo:#8E8EF5; --indigo-soft:#25254A; --yellow:#FFD042; --yellow-soft:#3A3115; --teal:#3FD0C7; --teal-soft:#143331;
+  --map1:#1F2320; --map2:#272C28; --road:#33383C; --water:#1B2B38;
+  --frame:#050507; --shadow:0 8px 24px -12px rgba(0,0,0,.6); color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--frame);color:var(--ink);font-family:var(--f);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+button{font:inherit;color:inherit}
+.app{height:100%;display:grid;place-items:center;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.phone{width:390px;max-width:100%;height:min(830px,100%);background:var(--bg);border-radius:44px;position:relative;overflow:hidden;box-shadow:0 0 0 10px #111,0 40px 80px -30px rgba(0,0,0,.5);display:flex;flex-direction:column}
+@media (max-width:520px){.app{padding:0}.phone{width:100%;height:100%;border-radius:0;box-shadow:none}.sbar{display:none!important}}
+.sbar{height:44px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 28px;font-size:14px;font-weight:700;background:var(--sbar,var(--bg))}
+.sbar i{display:inline-flex;gap:5px;align-items:center}
+.sbar b{width:22px;height:11px;border-radius:3px;border:1.5px solid var(--ink);display:inline-block;position:relative}
+.sbar b::after{content:"";position:absolute;inset:1.5px 4px 1.5px 1.5px;background:var(--ink);border-radius:1px}
+.scr{flex:1;overflow-y:auto;overflow-x:hidden;position:relative;scrollbar-width:none;background:var(--bg)}
+.scr::-webkit-scrollbar{display:none}
+.view{display:flex;flex-direction:column;min-height:100%;background:var(--bg)}
+.view.gray{background:var(--group)}
+.pad{padding:8px 20px 24px;display:flex;flex-direction:column;gap:16px}
+.nav{display:flex;align-items:center;gap:4px;padding:4px 10px;min-height:48px;position:sticky;top:0;background:inherit;z-index:2}
+.nav h4{margin:0;font-size:17px;font-weight:700;flex:1;text-align:center}
+.nav .sp{width:40px}
+.ib{background:none;border:0;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;cursor:pointer;position:relative;color:var(--ink)}
+.ib:active{background:var(--fill)}
+.ib svg{width:24px;height:24px}
+.dot{position:absolute;top:7px;right:7px;min-width:16px;height:16px;border-radius:8px;background:var(--red);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;padding:0 4px;border:2px solid var(--bg)}
+.eb{font-size:13px;font-weight:600;color:var(--blue)}
+.h1{font-size:25px;font-weight:800;line-height:1.36;letter-spacing:-.03em;margin:0}
+.sub{font-size:14px;color:var(--ink3)}
+.wm{display:inline-flex;align-items:center;gap:6px;color:var(--blue)}
+.wm svg{width:28px;height:28px}
+.wm b{font-size:21px;font-weight:800;letter-spacing:-.06em;color:var(--ink)}
+#splash{position:absolute;inset:0;z-index:20;background:#3182F6;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .45s ease,visibility .45s;cursor:pointer}
+#splash svg{width:84px;height:84px;animation:drop .7s cubic-bezier(.2,1.4,.4,1) both}
+#splash b{font-size:34px;font-weight:800;letter-spacing:-.06em;animation:rise .5s .25s ease-out both}
+#splash span{font-size:14px;opacity:.85;animation:rise .5s .4s ease-out both}
+#splash.out{opacity:0;visibility:hidden}
+@keyframes drop{from{transform:translateY(-24px) scale(.8);opacity:0}}
+@keyframes rise{from{transform:translateY(8px);opacity:0}}
+/* 카드·행 */
+.sc{background:var(--bg);border-radius:22px;padding:22px 20px;display:flex;flex-direction:column;gap:16px}
+.gwrap{padding:4px 12px 24px;display:flex;flex-direction:column;gap:12px}
+.sc h3{margin:0;font-size:19px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:6px}
+.rows{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;align-items:center;gap:12px;background:var(--fill);border:0;border-radius:14px;padding:16px;text-align:left;cursor:pointer;width:100%}
+.row:active{background:var(--fill2)}
+.row .t{flex:1;min-width:0}
+.row .t b{display:block;font-size:15px;font-weight:600}
+.row .t span{display:block;font-size:13px;color:var(--ink3);margin-top:2px}
+.chev{width:18px;height:18px;color:var(--ink3);flex:none}
+.ck{width:24px;height:24px;border-radius:50%;background:var(--fill2);display:grid;place-items:center;flex:none;transition:background .15s}
+.ck svg{width:14px;height:14px;color:#fff;opacity:0}
+.on .ck,.ck.on{background:var(--blue)} .on .ck svg,.ck.on svg{opacity:1}
+.gi{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none}
+.gi svg{width:22px;height:22px}
+.list{display:flex;flex-direction:column}
+.li{display:flex;align-items:center;gap:12px;padding:14px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;width:100%}
+.li:last-child{border-bottom:0}
+.li .t{flex:1;min-width:0}
+.li b{display:block;font-size:15px;font-weight:600}
+.li span{font-size:13px;color:var(--ink3)}
+/* 세그먼트·칩 */
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--fill);border-radius:14px;padding:4px;gap:4px}
+.seg button{border:0;background:none;border-radius:11px;padding:10px;font-size:14px;font-weight:600;color:var(--ink3);cursor:pointer;position:relative}
+.seg button[aria-pressed="true"]{background:var(--bg);color:var(--blue);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 20px;margin:0 -20px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 15px;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap;color:var(--ink2)}
+.chip[aria-pressed="true"]{background:var(--dark);border-color:var(--dark);color:var(--on-dark);font-weight:700}
+.tag{display:inline-flex;align-items:center;font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px;white-space:nowrap}
+.tg-blue{background:var(--blue-soft);color:var(--blue)} .tg-green{background:var(--green-soft);color:var(--green)} .tg-red{background:var(--red-soft);color:var(--red)} .tg-orange{background:var(--orange-soft);color:var(--orange)} .tg-indigo{background:var(--indigo-soft);color:var(--indigo)} .tg-gray{background:var(--fill);color:var(--ink3)} .tg-yellow{background:var(--yellow-soft);color:#B98800}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+/* 아이콘 그리드 */
+.ig{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 8px}
+.ig button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:500;color:var(--ink)}
+.ig .gi{width:52px;height:52px;border-radius:18px}
+.ig .gi svg{width:28px;height:28px}
+.ig small{display:block;font-size:11px;color:var(--ink3);margin-top:-6px}
+/* 배너 */
+.banner{background:#3A3F47;color:#fff;border-radius:20px;padding:20px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border:0;text-align:left;cursor:pointer;min-height:118px;position:relative;overflow:hidden;width:100%}
+.banner b{font-size:19px;line-height:1.38;font-weight:700;white-space:pre-line;display:block}
+.banner span{font-size:13px;color:#C9CED6;margin-top:6px;display:block}
+.banner em{font-style:normal;font-size:11px;background:rgba(0,0,0,.35);padding:3px 9px;border-radius:999px;position:absolute;right:14px;bottom:12px}
+.banner svg{width:76px;height:76px;flex:none;margin-bottom:6px}
+/* 검색 필드 */
+.field{display:flex;align-items:center;gap:10px;background:var(--fill);border-radius:14px;padding:14px 16px;cursor:text;border:0;width:100%;text-align:left;color:var(--ink3);font-size:15px}
+.field svg{width:20px;height:20px;color:var(--ink3);flex:none}
+.field input{border:0;background:none;font:inherit;font-size:16px;color:var(--ink);flex:1;outline:none;min-width:0}
+/* CTA */
+.bottom{position:sticky;bottom:0;padding:12px 20px 16px;background:linear-gradient(to top,var(--bg) 75%,transparent);margin-top:auto;display:flex;flex-direction:column;gap:8px;z-index:2}
+.gray .bottom{background:linear-gradient(to top,var(--group) 75%,transparent)}
+.cta{width:100%;border:0;border-radius:16px;background:var(--blue);color:var(--on-blue);font-size:17px;font-weight:700;padding:16px;cursor:pointer;min-height:56px}
+.cta:active{background:var(--blue-d)}
+.cta:disabled{background:var(--fill2);color:var(--ink3);cursor:not-allowed}
+.cta.dark{background:var(--dark);color:var(--on-dark)}
+.cta.soft{background:var(--blue-soft);color:var(--blue)}
+.cta.text{background:none;color:var(--ink3);font-size:15px;min-height:auto;padding:8px}
+.cta.red{background:var(--red);color:#fff}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2.5px solid var(--blue);outline-offset:2px}
+/* 선택 알약 (수령 방식 스타일) */
+.popts{display:flex;flex-direction:column;gap:12px;padding:4px 18px}
+.popt{position:relative;border:0;border-radius:999px;background:var(--blue-soft);color:var(--blue);font-size:16px;font-weight:600;padding:15px;cursor:pointer;transition:background .15s,transform .15s}
+.popt[aria-pressed="true"]{background:var(--blue);color:#fff;transform:scale(1.03);box-shadow:0 8px 20px -10px var(--blue)}
+.popt small{position:absolute;right:16px;top:-9px;background:var(--bg);color:var(--blue);border:1px solid var(--blue-pill);font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px}
+.pnote{font-size:13px;color:var(--ink3);text-align:center;line-height:1.6;min-height:42px}
+/* 콜아웃 */
+.call{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:600}
+.call p{margin:0;display:flex;align-items:center;gap:8px}
+.call p::before{content:"";width:18px;height:18px;border-radius:50%;flex:none;background:var(--c) center/12px no-repeat}
+.c-green{--c:var(--green)} .c-red{--c:var(--red)} .c-orange{--c:var(--orange)} .c-gray{--c:var(--ink3)} .c-blue{--c:var(--blue)}
+.call p::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E")}
+.c-red p::before,.c-orange p::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M12 6v7M12 17.5v.5'/%3E%3C/svg%3E")}
+.c-gray p::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M7 12h10'/%3E%3C/svg%3E")}
+/* 기록 */
+.itabs{display:flex;gap:6px;padding:4px 16px 8px;overflow-x:auto;scrollbar-width:none}
+.itabs::-webkit-scrollbar{display:none}
+.itab{flex:1 0 76px;border:0;background:none;border-radius:16px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ink2);cursor:pointer}
+.itab .gi{width:38px;height:38px;background:none}
+.itab[aria-pressed="true"]{background:var(--dark);color:var(--on-dark)}
+.rec{padding:18px 20px;border-bottom:8px solid var(--group);display:flex;flex-direction:column;gap:8px}
+.rec .d{font-size:13px;color:var(--ink3)}
+.rec .tt{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:18px;font-weight:700;background:none;border:0;padding:0;text-align:left;cursor:pointer;width:100%}
+.rec .ph{font-size:14px;color:var(--ink2)}
+/* 지도 */
+.map{position:relative;height:260px;flex:none;background:var(--map1);overflow:hidden}
+.map svg.bg{position:absolute;inset:0;width:100%;height:100%}
+.pin{position:absolute;transform:translate(-50%,-100%);border:0;background:var(--bg);font-size:12px;font-weight:700;padding:6px 10px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.18);cursor:pointer;white-space:nowrap}
+.pin::after{content:"";position:absolute;left:50%;bottom:-5px;transform:translateX(-50%) rotate(45deg);width:8px;height:8px;background:inherit}
+.pin[aria-pressed="true"]{background:var(--blue);color:#fff}
+.me{position:absolute;width:18px;height:18px;border-radius:50%;background:var(--blue);border:3px solid #fff;transform:translate(-50%,-50%);box-shadow:0 0 0 10px rgba(49,130,246,.18)}
+.radius{position:absolute;border:2px solid var(--blue);border-radius:50%;transform:translate(-50%,-50%);background:rgba(49,130,246,.08);transition:all .35s}
+.loc{position:absolute;top:12px;left:12px;right:12px;background:var(--bg);border-radius:14px;padding:11px 14px;font-size:14px;display:flex;gap:8px;align-items:center;box-shadow:var(--shadow);border:0;cursor:pointer;text-align:left}
+.loc b{flex:1;font-weight:600}
+.loc span{color:var(--blue);font-weight:700;font-size:13px}
+.loc svg{width:18px;height:18px;color:var(--blue)}
+.lsheet{background:var(--bg);border-radius:24px 24px 0 0;margin-top:-22px;position:relative;padding:10px 20px 0;display:flex;flex-direction:column;gap:14px;flex:1}
+.grab{width:36px;height:5px;border-radius:5px;background:var(--fill2);align-self:center}
+.prow{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.prow:last-child{border-bottom:0}
+.prow .t{flex:1;min-width:0}
+.prow b{font-size:15px;font-weight:700;display:block}
+.prow .m{font-size:13px;color:var(--ink3);display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.dist{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mini{border:0;background:var(--blue-soft);color:var(--blue);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.mini.gray{background:var(--fill);color:var(--ink)}
+.cbx{width:24px;height:24px;border-radius:50%;background:var(--fill2);display:grid;place-items:center;flex:none;border:0;cursor:pointer;padding:0}
+.cbx svg{width:14px;height:14px;color:#fff;opacity:0}
+.cbx[aria-pressed="true"]{background:var(--blue)} .cbx[aria-pressed="true"] svg{opacity:1}
+.sel{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--ink3)}
+.sel button{border:0;background:none;color:var(--blue);font-weight:700;cursor:pointer;font-size:14px}
+.medbar{display:flex;align-items:center;gap:12px;background:var(--fill);border-radius:14px;padding:12px 14px}
+.medbar .t{flex:1;min-width:0}
+.medbar b{font-size:15px;display:block}
+.medbar span{font-size:12px;color:var(--ink3)}
+.medbar button{border:0;background:none;color:var(--blue);font-weight:700;cursor:pointer;font-size:14px}
+/* 진행 */
+.livec{background:var(--bg);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:14px;border:0;text-align:left;cursor:pointer;width:100%}
+.livec .top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--ink3)}
+.pulse{display:inline-flex;align-items:center;gap:6px;color:var(--blue);font-weight:700}
+.pulse i{width:8px;height:8px;border-radius:50%;background:var(--blue);animation:pl 1.4s infinite}
+@keyframes pl{50%{opacity:.25}}
+.livec b.big{font-size:18px;font-weight:800}
+.bar{height:8px;border-radius:9px;background:var(--fill);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--blue);border-radius:9px;transition:width .5s}
+.timer{font-variant-numeric:tabular-nums}
+.stepper{display:grid;grid-template-columns:repeat(4,1fr)}
+.stepper div{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--ink3);text-align:center;position:relative}
+.stepper div::before{content:"";position:absolute;top:12px;left:-50%;width:100%;height:3px;background:var(--fill2)}
+.stepper div:first-child::before{display:none}
+.stepper i{width:26px;height:26px;border-radius:50%;background:var(--fill2);z-index:1;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;color:var(--ink3)}
+.stepper .on{color:var(--ink);font-weight:700}
+.stepper .on i{background:var(--blue);color:#fff}
+.stepper .on::before{background:var(--blue)}
+.rc{background:var(--bg);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px;animation:up .3s ease-out;box-shadow:var(--shadow)}
+.rc.vis{box-shadow:0 0 0 2px var(--blue)}
+.rc .h{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.rc .h b{font-size:16px;font-weight:700}
+.rc .h span.s{display:block;font-size:13px;color:var(--ink3);margin-top:2px}
+.acts{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px}
+.acts button{border:0;background:var(--fill);border-radius:12px;padding:12px 4px;font-size:14px;font-weight:700;cursor:pointer}
+.acts button.pri{background:var(--blue);color:#fff}
+.waitrow{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--bg);border-radius:16px;font-size:14px;color:var(--ink3)}
+.spin{width:18px;height:18px;border:2.5px solid var(--fill2);border-top-color:var(--blue);border-radius:50%;animation:sp 1s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.chk{display:flex;gap:8px;flex-wrap:wrap}
+.chk button{display:inline-flex;align-items:center;gap:8px;border:0;background:var(--fill);border-radius:999px;padding:8px 14px 8px 8px;font-size:13px;font-weight:600;cursor:pointer}
+.chk button .ck{width:20px;height:20px}
+.chk button .ck svg{width:12px;height:12px}
+/* 시트 */
+#layer .dim{position:absolute;inset:0;background:rgba(0,0,0,.42);display:flex;align-items:flex-end;z-index:5;animation:fd .2s}
+@keyframes fd{from{opacity:0}}
+.sheet{background:var(--bg);width:100%;border-radius:28px 28px 0 0;padding:10px 20px 22px;display:flex;flex-direction:column;gap:16px;animation:up .28s cubic-bezier(.2,.8,.2,1);max-height:90%;overflow-y:auto}
+@keyframes up{from{transform:translateY(60px);opacity:.3}}
+.sheet .h1{font-size:22px}
+.kv{display:grid;grid-template-columns:76px 1fr;gap:10px 12px;font-size:15px;margin:0}
+.kv dt{color:var(--ink3)} .kv dd{margin:0;font-weight:500}
+.toast{position:absolute;left:14px;right:14px;top:50px;background:rgba(40,44,52,.94);color:#fff;border-radius:18px;padding:14px 16px;font-size:13px;z-index:8;display:flex;gap:12px;align-items:center;box-shadow:0 12px 30px -12px rgba(0,0,0,.5);animation:dn .3s cubic-bezier(.2,.8,.2,1);backdrop-filter:blur(10px)}
+@keyframes dn{from{transform:translateY(-24px);opacity:0}}
+.toast b{display:block;font-size:14px}
+.toast .gi{width:34px;height:34px;background:var(--blue);border-radius:10px}
+.toast .gi svg{width:18px;height:18px;color:#fff}
+/* 카메라 */
+.cam{background:#000;color:#fff;flex:1;display:flex;flex-direction:column}
+.cam .nav{background:#000;color:#fff}
+.cam .ib{color:#fff}
+.vf{position:relative;flex:1;display:grid;place-items:center;min-height:360px}
+.vf .doc{width:62%;aspect-ratio:3/4;background:#F1EFEA;border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:10px;transform:rotate(-2deg);box-shadow:0 10px 40px rgba(255,255,255,.08)}
+.vf .doc b{font-size:13px;color:#333;text-align:center;letter-spacing:.35em}
+.vf .doc i{display:block;height:7px;border-radius:4px;background:#BFC3C7}
+.vf .doc i.x{background:#E7B3B3}
+.vf .c{position:absolute;width:34px;height:34px;border:4px solid #fff}
+.vf .tl{top:10%;left:12%;border-right:0;border-bottom:0;border-radius:12px 0 0 0}.vf .tr{top:10%;right:12%;border-left:0;border-bottom:0;border-radius:0 12px 0 0}
+.vf .bl{bottom:10%;left:12%;border-right:0;border-top:0;border-radius:0 0 0 12px}.vf .br{bottom:10%;right:12%;border-left:0;border-top:0;border-radius:0 0 12px 0}
+.scanline{position:absolute;left:12%;right:12%;height:3px;background:var(--blue);box-shadow:0 0 18px var(--blue);animation:scan 1.3s ease-in-out infinite alternate;top:10%}
+@keyframes scan{to{top:90%}}
+.camseg{display:flex;justify-content:center;gap:22px;font-size:14px;font-weight:700}
+.camseg button{border:0;background:none;color:#8A8F98;cursor:pointer;padding:6px}
+.camseg button[aria-pressed="true"]{color:#FFD60A}
+.shutter{width:74px;height:74px;border-radius:50%;border:4px solid #fff;background:none;display:grid;place-items:center;cursor:pointer;align-self:center}
+.shutter i{width:58px;height:58px;border-radius:50%;background:#fff;display:block}
+.shutter:disabled i{background:#777}
+.camfoot{padding:16px 20px 26px;display:flex;flex-direction:column;gap:16px;align-items:center}
+.camfoot p{margin:0;font-size:13px;color:#B5BAC2;text-align:center}
+/* OCR */
+.orow{background:var(--fill);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.otop{display:flex;align-items:center;gap:12px;border:0;background:none;padding:0;text-align:left;cursor:pointer;width:100%}
+.otop .t{flex:1;min-width:0}
+.otop b{font-size:15px;font-weight:700;display:block}
+.otop span{font-size:13px;color:var(--ink3)}
+.ostr{display:flex;gap:6px;flex-wrap:wrap;padding-left:36px}
+.ostr button{border:0;background:var(--bg);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink2)}
+.ostr button[aria-pressed="true"]{background:var(--blue);color:#fff}
+.orow.off{opacity:.55}
+.mfds{font-size:10px;font-weight:700;color:var(--blue);background:var(--blue-soft);border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:2px}
+/* 약국 상세 */
+.hero{height:230px;background:linear-gradient(180deg,var(--blue-soft),var(--group));position:relative;display:grid;place-items:end center;flex:none}
+.hero>svg{width:200px;height:170px}
+.hero .nav{position:absolute;top:0;left:0;right:0;background:none}
+.pcard{background:var(--bg);border-radius:26px 26px 0 0;margin-top:-26px;position:relative;padding:24px 22px 0;display:flex;flex-direction:column;gap:16px;flex:1}
+.pcard .now{font-size:13px;font-weight:700;color:var(--blue)}
+.pcard .now.off{color:var(--ink3)}
+.pcard h2{margin:0;font-size:26px;font-weight:800;letter-spacing:-.03em;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pcard .addr{font-size:14px;color:var(--ink2);display:flex;gap:8px;align-items:center}
+.pcard .addr i{width:1px;height:12px;background:var(--line)}
+.hr{height:1px;background:var(--line)}
+.hours{display:grid;grid-template-columns:76px 1fr;gap:12px;font-size:15px}
+.hours dt{color:var(--ink3);font-weight:600} .hours dd{margin:0}
+/* 탭바 */
+.tabbar{flex:none;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--bg);padding:8px 4px 22px}
+.tabbar button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:var(--ink3);cursor:pointer;padding:2px 0;position:relative}
+.tabbar svg{width:24px;height:24px}
+.tabbar button[aria-current="page"]{color:var(--ink);font-weight:700}
+.tabbar .dot{top:-2px;right:calc(50% - 20px)}
+/* 마이 */
+.prof{display:flex;align-items:center;gap:14px}
+.prof .av{width:56px;height:56px;border-radius:50%;background:var(--blue-soft);display:grid;place-items:center;color:var(--blue)}
+.prof .av svg{width:30px;height:30px}
+.prof b{font-size:20px;font-weight:800;display:block}
+.grp{background:var(--bg);border-radius:20px;padding:4px 18px}
+.grp .li span.r{color:var(--ink3);font-size:14px}
+.grp-h{font-size:13px;font-weight:600;color:var(--ink3);padding:0 8px}
+.big4{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.big4 button{border:0;border-radius:14px;padding:16px 8px;font-size:15px;font-weight:700;background:var(--fill);cursor:pointer}
+.big4 button[aria-pressed="true"]{background:var(--blue);color:#fff}
+.big4 button:disabled{opacity:.5;cursor:default}
+.info{font-size:13px;color:var(--ink3);line-height:1.6;background:var(--fill);border-radius:14px;padding:14px 16px;display:flex;gap:10px;align-items:flex-start}
+.info svg{width:18px;height:18px;flex:none;color:var(--ink3);margin-top:1px}
+/* 로그인 */
+.auth{background:var(--bg);flex:1;display:flex;flex-direction:column}
+.auth .skip{border:0;background:var(--fill);color:var(--ink2);font-size:14px;font-weight:600;border-radius:999px;padding:8px 14px;cursor:pointer}
+.auth .hero2{flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;padding:0 24px}
+.appic{width:68px;height:68px;border-radius:20px;background:var(--blue);display:grid;place-items:center;color:#fff;box-shadow:0 14px 30px -14px var(--blue)}
+.appic svg{width:44px;height:44px}
+.auth .h1{font-size:30px;line-height:1.3}
+.vals{display:flex;flex-direction:column;gap:14px;margin-top:6px}
+[hidden]{display:none!important}
+.vals>div{display:flex;gap:12px;align-items:center;font-size:15px;font-weight:600;line-height:1.35}
+.vals .gi{width:36px;height:36px;border-radius:11px}
+.vals .gi svg{width:20px;height:20px}
+.vals>div>div>span{display:block;font-size:13px;font-weight:400;color:var(--ink3)}
+.vals .gi{display:grid;place-items:center}
+.authfoot{padding:16px 20px 22px;display:flex;flex-direction:column;gap:10px}
+.authfoot small{font-size:12px;color:var(--ink3);text-align:center;line-height:1.6}
+.lnk{display:flex;justify-content:center;gap:14px;font-size:14px;color:var(--ink3)}
+.lnk button{border:0;background:none;color:var(--ink2);font-weight:600;cursor:pointer;padding:4px}
+.lnk i{width:1px;height:12px;background:var(--line);align-self:center}
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld label{font-size:13px;font-weight:600;color:var(--ink3)}
+.fld input{border:0;border-bottom:2px solid var(--line);background:none;font:inherit;font-size:19px;font-weight:600;color:var(--ink);padding:10px 0;outline:none;border-radius:0}
+.fld input:focus{border-bottom-color:var(--blue)}
+.fld .err{font-size:13px;color:var(--red)}
+.guest{display:flex;align-items:center;gap:10px;background:var(--blue-soft);color:var(--blue);border-radius:16px;padding:12px 14px;font-size:13px;font-weight:600;border:0;width:100%;text-align:left;cursor:pointer}
+.guest b{flex:1;font-weight:600}
+.guest span{font-weight:800}
+.guest svg{width:18px;height:18px;flex:none}
+/* 단골 약국 카드 */
+.mine{background:var(--bg);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.mine .hd{display:flex;align-items:center;gap:12px}
+.mine .hd .t{flex:1;min-width:0}
+.mine .hd b{font-size:18px;font-weight:800;display:block}
+.mine .hd span{font-size:13px;color:var(--ink3)}
+.news{display:flex;gap:10px;align-items:center;background:var(--fill);border-radius:12px;padding:11px 13px;font-size:13px;color:var(--ink2)}
+.news em{font-style:normal;font-weight:700;color:var(--orange);flex:none}
+.acts.a3{grid-template-columns:1fr 1fr 1fr}
+.acts.a2{grid-template-columns:1fr 1fr}
+.eyebrow{font-size:12px;font-weight:700;color:var(--yellow);display:inline-flex;gap:4px;align-items:center}
+.eyebrow svg{width:13px;height:13px}
+/* 카테고리 */
+.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 6px}
+.cats button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--ink);line-height:1.3;text-align:center;padding:0}
+.cats .em{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;font-size:28px}
+.ctabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:4px 20px 12px}
+.ctabs::-webkit-scrollbar{display:none}
+.chead{padding:6px 20px 18px;display:flex;gap:14px;align-items:center}
+.chead .em{width:60px;height:60px;border-radius:20px;display:grid;place-items:center;font-size:32px;flex:none}
+.chead p{margin:4px 0 0;font-size:14px;color:var(--ink3)}
+.kgrp{padding:0 20px 8px}
+.kgrp h5{margin:14px 0 2px;font-size:14px;font-weight:700;color:var(--ink2);display:flex;justify-content:space-between;align-items:center}
+.kgrp h5 small{font-size:12px;font-weight:500;color:var(--ink3)}
+.pi{display:flex;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left}
+.pi:last-child{border-bottom:0}
+.thumb{width:64px;height:64px;border-radius:16px;background:var(--fill);display:grid;place-items:center;font-size:30px;flex:none}
+.pi .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.pi .t b{font-size:15px;font-weight:600;line-height:1.35}
+.pi .t span{font-size:13px;color:var(--ink3)}
+.pi .t .pr{font-size:15px;font-weight:800;color:var(--ink)}
+.kind{font-size:11px;font-weight:700;border-radius:5px;padding:2px 6px;align-self:flex-start}
+.k-otc{background:var(--blue-soft);color:var(--blue)} .k-quasi{background:var(--teal-soft);color:var(--teal)} .k-hf{background:var(--green-soft);color:var(--green)} .k-derma{background:var(--indigo-soft);color:var(--indigo)}
+.prepay{font-size:11px;font-weight:700;color:var(--orange)}
+/* 상품 상세 */
+.phero{height:210px;background:var(--fill);display:grid;place-items:center;font-size:96px;position:relative;flex:none}
+.phero .nav{position:absolute;top:0;left:0;right:0;background:none}
+.pbody{padding:20px 20px 8px;display:flex;flex-direction:column;gap:10px}
+.pbody h2{margin:0;font-size:23px;font-weight:800;letter-spacing:-.03em;line-height:1.35}
+.pbody .price{font-size:24px;font-weight:800}
+.pbody .price small{font-size:13px;font-weight:500;color:var(--ink3);margin-left:6px}
+.blk{padding:16px 20px;border-top:8px solid var(--group);display:flex;flex-direction:column;gap:12px}
+.blk h4{margin:0;font-size:16px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.blk h4 button{border:0;background:none;color:var(--blue);font-weight:700;font-size:14px;cursor:pointer}
+.opt{display:flex;align-items:center;gap:12px;background:var(--fill);border:2px solid transparent;border-radius:16px;padding:14px;cursor:pointer;width:100%;text-align:left}
+.opt[aria-pressed="true"]{border-color:var(--blue);background:var(--blue-soft)}
+.opt[disabled]{opacity:.45;cursor:not-allowed}
+.opt .t{flex:1;min-width:0}
+.opt b{display:block;font-size:15px;font-weight:700}
+.opt span{display:block;font-size:13px;color:var(--ink3);margin-top:2px}
+.opt .r{font-size:14px;font-weight:700;white-space:nowrap}
+.opt .gi{width:38px;height:38px;border-radius:12px;font-size:20px}
+.qty{display:inline-flex;align-items:center;background:var(--fill);border-radius:12px}
+.qty button{border:0;background:none;width:40px;height:40px;font-size:20px;font-weight:600;cursor:pointer;color:var(--ink)}
+.qty b{min-width:28px;text-align:center;font-size:16px}
+.sumr{display:flex;justify-content:space-between;font-size:15px;color:var(--ink2)}
+.sumr.tot{font-size:18px;font-weight:800;color:var(--ink)}
+.paid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px 24px;text-align:center}
+.paid .okc{width:76px;height:76px;border-radius:50%;background:var(--blue);display:grid;place-items:center;color:#fff;animation:pop .45s cubic-bezier(.2,1.5,.4,1)}
+.paid .okc svg{width:38px;height:38px}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+.ostep{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;width:100%}
+.ostep div{height:6px;border-radius:6px;background:var(--fill2)}
+.ostep div.on{background:var(--blue)}
+.otl{display:flex;justify-content:space-between;font-size:12px;color:var(--ink3)}
+.switch{width:51px;height:31px;border-radius:999px;background:var(--fill2);border:0;position:relative;cursor:pointer;flex:none;transition:background .2s}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}
+.switch[aria-pressed="true"]{background:var(--green)}
+.switch[aria-pressed="true"]::after{transform:translateX(20px)}
+.benefit{display:flex;flex-direction:column;gap:14px}
+.benefit>div{display:flex;gap:12px;align-items:flex-start;font-size:15px;font-weight:600}
+.benefit span{display:block;font-size:13px;font-weight:400;color:var(--ink3);margin-top:2px}
+.benefit .gi{width:36px;height:36px;border-radius:11px;font-size:18px}
+.pwrap{position:relative;display:flex}
+.pwrap input{flex:1;min-width:0;width:100%;padding-right:64px}
+.peek{position:absolute;right:0;bottom:8px;border:0;background:var(--fill);color:var(--ink2);border-radius:8px;padding:5px 10px;font-size:13px;font-weight:600;cursor:pointer}
+.pbtns{display:grid;grid-template-columns:1fr 1.6fr;gap:8px}
+.pbtns .cta{min-height:56px}
+.ci{display:flex;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.ci:last-child{border-bottom:0}
+.ci .t{flex:1;min-width:0}
+.ci .t b{display:block;font-size:15px;font-weight:600;line-height:1.35}
+.ci .t span{font-size:14px;font-weight:800}
+.ci .thumb{width:52px;height:52px;font-size:24px;border-radius:14px}
+.ci .rm{border:0;background:none;color:var(--ink3);cursor:pointer;padding:6px;align-self:flex-start}
+.ci .rm svg{width:18px;height:18px}
+.ci .qty button{width:34px;height:34px;font-size:18px}
+.osum{width:100%;background:var(--fill);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:8px;text-align:left}
+.osum .sumr{font-size:14px}
+.tmap{height:330px}
+.tmap .route{position:absolute;inset:0;width:100%;height:100%}
+.tpin{position:absolute;transform:translate(-50%,-50%);width:40px;height:40px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:19px;box-shadow:0 4px 14px rgba(0,0,0,.22)}
+.tpin.rider{width:50px;height:50px;font-size:24px;background:var(--blue);box-shadow:0 0 0 8px rgba(49,130,246,.2),0 6px 16px rgba(0,0,0,.25);z-index:2}
+.tpin em{position:absolute;top:100%;margin-top:6px;font-style:normal;font-size:11px;font-weight:700;background:var(--bg);color:var(--ink);padding:2px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.tsteps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tsteps div{display:flex;flex-direction:column;gap:7px;font-size:12px;color:var(--ink3);font-weight:600}
+.tsteps i{height:4px;border-radius:4px;background:var(--fill2)}
+.tsteps .on i{background:var(--blue)} .tsteps .on{color:var(--ink2)} .tsteps .cur{color:var(--blue)}
+.trk{display:flex;align-items:center;gap:10px;background:var(--blue-soft);border:0;border-radius:14px;padding:12px 14px;cursor:pointer;width:100%;text-align:left;color:var(--ink);font-size:15px}
+.trk b{flex:1;font-weight:700}
+.trk span{color:var(--blue);font-weight:700;font-size:13px}
+.trk.done{background:var(--fill)}
+.opts{display:flex;flex-direction:column}
+.optrow{display:flex;align-items:center;gap:12px;padding:15px 0;border:0;border-bottom:1px solid var(--line);background:none;width:100%;text-align:left;cursor:pointer;color:var(--ink)}
+.optrow:last-child{border-bottom:0}
+.optrow .t{flex:1;min-width:0}
+.optrow b{display:block;font-size:15px;font-weight:600}
+.optrow span.s{display:block;font-size:13px;color:var(--ink3);margin-top:2px}
+.optrow .tick{width:22px;height:22px;color:var(--blue);opacity:0;flex:none}
+.optrow[aria-checked="true"] .tick{opacity:1}
+.optrow .tick svg{width:22px;height:22px}
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.themes button{border:2px solid transparent;background:var(--fill);border-radius:16px;padding:10px 8px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:600;color:var(--ink)}
+.themes button[aria-pressed="true"]{border-color:var(--blue);color:var(--blue)}
+.themes i{width:100%;height:64px;border-radius:10px;display:block;position:relative;overflow:hidden}
+.themes i::before{content:"";position:absolute;left:10px;right:10px;top:10px;height:10px;border-radius:4px;background:currentColor;opacity:.25}
+.themes i::after{content:"";position:absolute;left:10px;width:50%;top:28px;height:24px;border-radius:6px;background:#3182F6}
+.th-light{background:#F2F4F6;color:#191F28}.th-dark{background:#17171C;color:#F2F4F6}.th-sys{background:linear-gradient(90deg,#F2F4F6 50%,#17171C 50%);color:#8B95A1}
+.tsize{display:flex;flex-direction:column;gap:12px}
+.tsize .lbl{display:flex;justify-content:space-between;align-items:flex-end;color:var(--ink3);font-weight:700}
+.tsize input{width:100%;accent-color:var(--blue)}
+.tprev{background:var(--fill);border-radius:14px;padding:14px 16px;line-height:1.5}
+.tprev b{display:block;font-size:calc(17px*var(--ts));}
+.tprev span{font-size:calc(14px*var(--ts));color:var(--ink3)}
+.nrow{display:grid;grid-template-columns:1fr 64px 64px;align-items:center;gap:6px;padding:14px 0;border-bottom:1px solid var(--line)}
+.nrow:last-child{border-bottom:0}
+.nrow b{display:block;font-size:15px;font-weight:600}
+.nrow span.s{display:block;font-size:12.5px;color:var(--ink3);margin-top:2px;line-height:1.45}
+.nrow .switch{justify-self:center}
+.nhead{display:grid;grid-template-columns:1fr 64px 64px;gap:6px;font-size:12px;font-weight:700;color:var(--ink3);padding-bottom:4px}
+.nhead span{text-align:center}
+.switch:disabled{opacity:.35;cursor:not-allowed}
+.push{position:absolute;left:10px;right:10px;top:8px;z-index:9;background:rgba(246,246,248,.92);color:#111;border-radius:22px;padding:12px 14px;display:flex;gap:11px;align-items:flex-start;box-shadow:0 14px 34px -12px rgba(0,0,0,.45);backdrop-filter:blur(18px);animation:dn .35s cubic-bezier(.2,.8,.2,1);font-size:14px}
+.push .ic{width:38px;height:38px;border-radius:9px;background:#3182F6;color:#fff;display:grid;place-items:center;flex:none}
+.push .ic svg{width:24px;height:24px}
+.push .t{flex:1;min-width:0}
+.push .h{display:flex;justify-content:space-between;font-size:12.5px;color:#6b6f76;margin-bottom:1px}
+.push b{display:block;font-size:14px}
+.alert{position:absolute;inset:0;z-index:12;background:rgba(0,0,0,.4);display:grid;place-items:center;animation:fd .2s}
+.alert>div{width:270px;background:rgba(242,242,247,.97);color:#111;border-radius:14px;text-align:center;overflow:hidden}
+.alert p{margin:0;padding:18px 16px 14px;font-size:13px;line-height:1.4}
+.alert p b{display:block;font-size:16px;margin-bottom:4px}
+.alert .ab{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid rgba(60,60,67,.29)}
+.alert .ab button{border:0;background:none;padding:12px;font-size:16px;color:#0A7AFF;cursor:pointer}
+.alert .ab button+button{border-left:1px solid rgba(60,60,67,.29);font-weight:700}
+.phone.ts .scr{zoom:var(--ts)}
+.phone.reduce *{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="app">
+  <div class="phone">
+    <div class="sbar" id="sbar"><span>9:41</span><i><svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg><b></b></i></div>
+    <div class="scr" id="scr"></div>
+    <nav class="tabbar" id="tabbar"></nav>
+    <div id="layer"></div>
+    <div id="splash" role="img" aria-label="약리"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M32 60C25.5 52.6 12 39.6 12 26a20 20 0 0 1 40 0c0 13.6-13.5 26.6-20 34ZM30.87 33.49L40.49 23.87A5.2 5.2 0 0 0 33.13 16.51L23.51 26.13A5.2 5.2 0 0 0 30.87 33.49Z"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M36.03 29.03L27.97 20.97"/></svg><b>약리</b><span>약을 찾는 길을 잇다</span></div>
+  </div>
+</div>
+
+<script>
+(function(){
+const MARK='<svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M32 60C25.5 52.6 12 39.6 12 26a20 20 0 0 1 40 0c0 13.6-13.5 26.6-20 34ZM30.87 33.49L40.49 23.87A5.2 5.2 0 0 0 33.13 16.51L23.51 26.13A5.2 5.2 0 0 0 30.87 33.49Z"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M36.03 29.03L27.97 20.97"/></svg>';
+const sv=(p,o)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${(o&&o.w)||2}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const I={
+ home:sv('<path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/>'),
+ map:sv('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
+ rec:sv('<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h3"/>'),
+ me:sv('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'),
+ search:sv('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',{w:2.3}),
+ bell:sv('<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>'),
+ back:sv('<path d="M19 12H5M11 5l-7 7 7 7"/>',{w:2.2}),
+ x:sv('<path d="M6 6l12 12M18 6 6 18"/>',{w:2.2}),
+ chev:sv('<path d="m9 6 6 6-6 6"/>',{w:2.2}),
+ check:sv('<path d="m5 12 5 5 9-10"/>',{w:3.4}),
+ pin:sv('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'),
+ shield:sv('<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>'),
+ star:sv('<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'),
+ send:sv('<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>'),
+ refresh:sv('<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>'),
+ gear:sv('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',{w:1.8}),
+ cart:sv('<path d="M3 4h2.2l2.2 11h10.4L20 8H6.4"/><circle cx="9.5" cy="19.5" r="1.5"/><circle cx="16.5" cy="19.5" r="1.5"/>'),
+ info:sv('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>')
+};
+/* 컬러 아이콘 (채움형) */
+const C={
+ rx:`<svg viewBox="0 0 28 28"><rect x="6" y="3" width="16" height="22" rx="3" fill="#5B9BFF"/><rect x="9" y="8" width="10" height="2" rx="1" fill="#fff"/><rect x="9" y="12" width="10" height="2" rx="1" fill="#fff"/><rect x="9" y="16" width="6" height="2" rx="1" fill="#fff"/><circle cx="20" cy="21" r="5" fill="#FFB547"/><path d="M18 21h4M20 19v4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+ bag:`<svg viewBox="0 0 28 28"><path d="M6 9h16l-1.2 14a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8z" fill="#38C3B9"/><path d="M10 9V7a4 4 0 0 1 8 0v2" stroke="#1E8F87" stroke-width="2" fill="none"/><path d="M14 13v7M10.5 16.5h7" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>`,
+ pill:`<svg viewBox="0 0 28 28"><g transform="rotate(-40 14 14)"><rect x="4" y="9.5" width="20" height="9" rx="4.5" fill="#E9EEF5"/><path d="M14 9.5h5.5a4.5 4.5 0 0 1 0 9H14z" fill="#4C8DF6"/></g></svg>`,
+ open:`<svg viewBox="0 0 28 28"><path d="M5 11h18v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z" fill="#2FBF71"/><path d="M4 11 6 5h16l2 6z" fill="#7EDDA6"/><path d="M14 14v6M11 17h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>`,
+ night:`<svg viewBox="0 0 28 28"><path d="M19 18.5A8.5 8.5 0 0 1 11.5 6a8.5 8.5 0 1 0 10.4 10.4 8.4 8.4 0 0 1-2.9 2.1z" fill="#7C7CF0"/><circle cx="20" cy="7" r="1.4" fill="#FFD042"/><circle cx="23" cy="11" r="1" fill="#FFD042"/></svg>`,
+ hol:`<svg viewBox="0 0 28 28"><rect x="4" y="6" width="20" height="18" rx="3" fill="#FF9F43"/><rect x="4" y="6" width="20" height="6" rx="3" fill="#F27A00"/><rect x="8" y="3.5" width="2.4" height="5" rx="1.2" fill="#B85C00"/><rect x="17.6" y="3.5" width="2.4" height="5" rx="1.2" fill="#B85C00"/><circle cx="14" cy="18" r="3" fill="#fff"/></svg>`,
+ hist:`<svg viewBox="0 0 28 28"><rect x="5" y="4" width="18" height="20" rx="3" fill="#A3ADBA"/><path d="M9 10h10M9 14h10M9 18h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>`,
+ fav:`<svg viewBox="0 0 28 28"><path d="m14 3.5 3.2 6.6 7.2 1-5.2 5.1 1.2 7.2L14 20l-6.4 3.4 1.2-7.2-5.2-5.1 7.2-1z" fill="#FFC21A"/></svg>`,
+ live:`<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10" fill="#4C8DF6"/><path d="M14 8v6l4 3" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>`,
+ box:`<svg viewBox="0 0 28 28"><path d="M4 9 14 4l10 5v11l-10 5-10-5z" fill="#FFB547"/><path d="M4 9l10 5 10-5M14 14v11" stroke="#C97C00" stroke-width="1.6" fill="none" stroke-linejoin="round"/></svg>`,
+ store:`<svg viewBox="0 0 28 28"><path d="M5 11h18v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z" fill="#4C8DF6"/><path d="M4 11 6 5h16l2 6z" fill="#9CC2FF"/><path d="M14 14v6M11 17h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>`
+};
+const tint={rx:'var(--blue-soft)',bag:'var(--teal-soft)',pill:'var(--blue-soft)',open:'var(--green-soft)',night:'var(--indigo-soft)',hol:'var(--orange-soft)',hist:'var(--fill)',fav:'var(--yellow-soft)',live:'var(--blue-soft)',store:'var(--blue-soft)',box:'var(--orange-soft)'};
+const gi=(k,s)=>`<span class="gi" style="background:${tint[k]}${s?';width:'+s+'px;height:'+s+'px':''}">${C[k]}</span>`;
+
+const MEDS=[
+ {name:'타이레놀정 500mg',maker:'한국존슨앤드존슨판매',ing:'아세트아미노펜',str:['500mg']},
+ {name:'아모잘탄정',maker:'한미약품',ing:'암로디핀·로사르탄',str:['5/50mg','5/100mg','10/50mg']},
+ {name:'리피토정',maker:'비아트리스코리아',ing:'아토르바스타틴',str:['10mg','20mg','40mg']},
+ {name:'자누비아정',maker:'한국엠에스디',ing:'시타글립틴',str:['50mg','100mg']},
+ {name:'노바스크정',maker:'비아트리스코리아',ing:'암로디핀',str:['5mg','10mg']},
+ {name:'아로나민골드정',maker:'일동제약',ing:'푸르설티아민 외 · 활성비타민 B군',str:['1정']},
+ {name:'지르텍정',maker:'한국유씨비제약',ing:'세티리진염산염',str:['10mg']},
+ {name:'챔프시럽',maker:'동아제약',ing:'아세트아미노펜 · 어린이 시럽',str:['100mL']},
+ {name:'부루펜시럽',maker:'삼일제약',ing:'이부프로펜 · 어린이 시럽',str:['90mL']},
+ {name:'판콜에이내복액',maker:'동화약품',ing:'아세트아미노펜 외 · 종합감기',str:['30mL']},
+ {name:'키미테패취',maker:'명문제약',ing:'스코폴라민 · 멀미',str:['1.5mg']},
+ {name:'베아제정',maker:'대웅제약',ing:'판크레아틴 외 · 소화효소',str:['1정']},
+ {name:'이지엔6애니연질캡슐',maker:'대웅제약',ing:'이부프로펜 · 생리통 진통',str:['200mg']}
+];
+const PH=[
+ {id:1,name:'은행동온누리약국',d:180,x:58,y:46,open:true,yak:true,hol:true,shop:true,deliv:true,parcel:true,news:'11월 30일(일)은 쉬어요 · KF94 마스크가 새로 들어왔어요',hours:'09:00 ~ 21:00',tel:'042-111-2233',addr:'대전 중구 중앙로 164'},
+ {id:2,name:'중앙로바른약국',d:420,x:36,y:62,open:true,yak:true,night:true,shop:true,deliv:true,news:'밤 12시까지 문을 열어요',hours:'09:00 ~ 24:00',tel:'042-222-3344',addr:'대전 중구 중앙로 121'},
+ {id:3,name:'으능정이약국',d:650,x:70,y:30,open:true,yak:true,shop:true,parcel:true,hours:'09:30 ~ 19:30',tel:'042-333-4455',addr:'대전 중구 중교로 45'},
+ {id:4,name:'대흥동가족약국',d:880,x:26,y:34,open:false,hours:'09:00 ~ 18:00',tel:'042-444-5566',addr:'대전 중구 대흥로 88'},
+ {id:5,name:'선화동건강약국',d:1350,x:84,y:70,open:true,yak:true,night:true,hol:true,shop:true,parcel:true,hours:'08:00 ~ 23:00',tel:'042-555-6677',addr:'대전 중구 선화로 30'},
+ {id:6,name:'목척교약국',d:1720,x:14,y:78,open:true,hol:true,hours:'10:00 ~ 20:00',tel:'042-666-7788',addr:'대전 동구 중앙로 203'}
+];
+const PLACES=['대전 중구 은행동','대전 서구 둔산동','대전 동구 대전역','대전 유성구 궁동'];
+const FILTERS=[['all','전체'],['open','영업 중'],['night','야간'],['hol','휴일'],['yak','약리 문의 가능']];
+const fpass=(p,f)=>f==='all'||!!p[f];
+const STATUS={ok:['원처방약 확인됨','tg-green','c-green'],cand:['상담 가능한 후보 있음','tg-blue','c-blue'],no:['없음','tg-gray','c-gray'],chk:['방문 전 확인 필요','tg-orange','c-orange']};
+const WHEN=[['now','지금 바로','약국에 도착하면 응답 화면을 약사에게 보여주세요.'],['30','30분 안에','응답 유효시간 안에 도착하도록 표시해 둘게요.'],['today','오늘 중','오늘 문 닫기 전까지 방문 예정으로 남겨둘게요.']];
+const BANNERS=[['주변 약국에\n한 번에 물어보세요','약 이름만 고르면 돼요','send'],['야간·휴일 약국도\n지도에서 바로 찾아요','약국찾기로 가기','map'],['처방전 사진은\n기기 밖으로 나가지 않아요','개인정보는 이렇게 지켜요','shield']];
+const KIND={otc:['일반의약품','k-otc'],quasi:['의약외품','k-quasi'],hf:['건강기능식품','k-hf'],derma:['더마 코스메틱','k-derma']};
+const CATS=[
+ {id:'exam',name:'수험생',em:'📚',tint:'var(--blue-soft)',desc:'오래 앉아 공부할 때 챙기는 피로·눈 건강'},
+ {id:'allergy',name:'알레르기',em:'🤧',tint:'var(--yellow-soft)',desc:'콧물·재채기·눈 가려움이 심해질 때'},
+ {id:'kids',name:'어린이 해열제',em:'🧸',tint:'var(--orange-soft)',desc:'아이 열이 날 때 집에 두는 상비약'},
+ {id:'skin',name:'스킨케어',em:'🧴',tint:'var(--indigo-soft)',desc:'민감·건조 피부를 위한 더마 코스메틱'},
+ {id:'season',name:'환절기',em:'🍂',tint:'var(--green-soft)',desc:'일교차 큰 날, 감기 기운과 면역 관리'},
+ {id:'travel',name:'여행 상비약',em:'🧳',tint:'var(--teal-soft)',desc:'멀미·소화·상처 처치를 한 번에'},
+ {id:'digest',name:'숙취·소화',em:'🍵',tint:'var(--fill)',desc:'더부룩하고 속이 불편할 때'},
+ {id:'women',name:'여성 건강',em:'🌸',tint:'var(--red-soft)',desc:'생리통·철분 관리'}
+];
+const PROD=[
+ {id:1,k:'otc',c:['exam'],em:'💊',name:'활성비타민 B군 영양제',sub:'푸르설티아민 성분 · 피로 회복',q:'활성비타민'},
+ {id:2,k:'hf',c:['exam','season'],em:'🫚',name:'홍삼정 스틱 30포',sub:'면역력·피로 개선에 도움',price:39000},
+ {id:3,k:'hf',c:['exam'],em:'👁️',name:'루테인 지아잔틴 30캡슐',sub:'눈 건강에 도움',price:24000},
+ {id:4,k:'hf',c:['exam'],em:'🐟',name:'rTG 오메가3 60캡슐',sub:'혈중 중성지질 개선에 도움',price:22000},
+ {id:5,k:'otc',c:['allergy'],em:'💊',name:'세티리진 성분 알레르기약',sub:'콧물·재채기·가려움 완화',q:'세티리진'},
+ {id:6,k:'quasi',c:['allergy','season'],em:'😷',name:'KF94 황사 마스크 10매',sub:'미세먼지·꽃가루 차단',price:9900},
+ {id:7,k:'quasi',c:['allergy'],em:'💧',name:'생리식염수 코세척 키트',sub:'분말 30포 + 세척기',price:12000},
+ {id:8,k:'otc',c:['kids'],em:'🍓',name:'어린이 해열 시럽',sub:'아세트아미노펜·이부프로펜 성분',q:'어린이 시럽'},
+ {id:9,k:'hf',c:['kids'],em:'🦠',name:'어린이 유산균 30포',sub:'장 건강에 도움 · 딸기맛',price:19800},
+ {id:10,k:'quasi',c:['kids'],em:'😷',name:'어린이 KF94 마스크 소형 10매',sub:'얼굴이 작은 아이용',price:9900},
+ {id:11,k:'derma',c:['skin'],em:'🧴',name:'판테놀 진정 크림 50mL',sub:'붉고 예민한 피부 진정',price:21000},
+ {id:12,k:'derma',c:['skin'],em:'🫧',name:'세라마이드 보습 로션 200mL',sub:'건조한 피부 장벽 보습',price:18500},
+ {id:13,k:'derma',c:['skin'],em:'☀️',name:'무기자차 선크림 SPF50+',sub:'민감 피부용 · 50mL',price:16000},
+ {id:14,k:'quasi',c:['skin'],em:'🩹',name:'하이드로콜로이드 여드름 패치 24매',sub:'뾰루지 보호',price:4500},
+ {id:15,k:'otc',c:['season'],em:'🍯',name:'종합감기약 (마시는 타입)',sub:'콧물·기침·발열',q:'종합감기'},
+ {id:16,k:'hf',c:['season'],em:'🍊',name:'비타민C 1000 120정',sub:'항산화에 도움',price:15000},
+ {id:17,k:'hf',c:['season'],em:'⚡',name:'아연 셀레늄 60정',sub:'정상적인 면역 기능에 필요',price:13000},
+ {id:18,k:'derma',c:['season'],em:'💋',name:'저자극 립밤',sub:'갈라진 입술 보습',price:5500},
+ {id:19,k:'otc',c:['travel'],em:'🚌',name:'붙이는 멀미약',sub:'스코폴라민 성분',q:'멀미'},
+ {id:20,k:'quasi',c:['travel'],em:'🩹',name:'방수 밴드 20매',sub:'물에 강한 상처 보호',price:3500},
+ {id:21,k:'quasi',c:['travel'],em:'🧼',name:'휴대용 손소독 겔 60mL',sub:'에탄올 70%',price:2500},
+ {id:22,k:'otc',c:['travel','digest'],em:'💊',name:'소화효소제',sub:'판크레아틴 성분 · 더부룩할 때',q:'소화효소'},
+ {id:23,k:'hf',c:['digest'],em:'🌿',name:'밀크씨슬 30정',sub:'간 건강에 도움',price:18000},
+ {id:24,k:'otc',c:['women'],em:'💊',name:'생리통 진통제',sub:'이부프로펜 성분',q:'생리통'},
+ {id:25,k:'hf',c:['women'],em:'🩸',name:'철분 엽산 30정',sub:'혈액 생성에 필요',price:16000},
+ {id:26,k:'quasi',c:['women'],em:'🌸',name:'순면 생리대 중형 18P',sub:'유기농 순면 커버',price:7800}
+];
+const METHODS=[
+ {id:'pick',name:'매장 픽업',em:'🏪',desc:'약국이 준비되면 픽업 번호를 보내드려요',fee:0,need:'shop'},
+ {id:'deliv',name:'배달',em:'🛵',desc:'1시간 안팎 · 1.5km 이내',fee:3000,need:'deliv',no:'이 약국은 배달을 하지 않아요'},
+ {id:'parcel',name:'택배',em:'📦',desc:'1~2일 도착 · 3만 원 이상 무료',fee:3000,need:'parcel',no:'이 약국은 택배를 보내지 않아요'}
+];
+const PAYM=[['card','신용·체크카드','등록한 카드로 결제'],['easy','간편결제','토스페이·카카오페이·네이버페이'],['acct','계좌 간편결제','내 계좌에서 바로 결제']];
+const EN={'홈':'Home','약국찾기':'Pharmacies','내역':'Records','내 정보':'My info','알림':'Notifications','약 문의하기':'Ask pharmacies','약 이름으로':'By name','사진으로':'By photo','어떤 약을 찾으세요?':'Which medicine do you need?','상황별로 찾아보기':'Browse by situation','지금 갈 수 있는 약국':'Open near you','영업 중':'Open now','야간 약국':'Late night','휴일 약국':'Holidays','내 단골 약국':'My pharmacy','재고 문의':'Ask stock','전화':'Call','픽업 상품':'Pickup items','진행 중':'Active','지난 문의':'Past','주문':'Orders','설정':'Settings','언어':'Language','화면':'Display','복용 중인 약':'My medicines','단골 약국':'My pharmacies','주문 내역':'Orders','동의 내역·서명 보관':'Consents & signatures','개인정보 삭제':'Delete my data','로그아웃':'Log out','약국 담당자 업무함':'Pharmacy staff inbox','승인된 계정만 볼 수 있어요':'Approved accounts only','처방전 찍기':'Scan a prescription','약봉투 찍기':'Scan a medicine bag','수험생':'Exam season','알레르기':'Allergy','어린이 해열제':'Kids fever','스킨케어':'Skin care','환절기':'Season change','여행 상비약':'Travel kit','숙취·소화':'Digestion','여성 건강':'Women\'s health','시스템 설정':'System','한국어':'한국어 (Korean)','English':'English','테마':'Theme','라이트':'Light','다크':'Dark','글자 크기':'Text size','움직임 줄이기':'Reduce motion','인앱':'In-app','푸시':'Push','작게':'Small','기본':'Default','크게':'Large','아주 크게':'Extra large'};
+const T=s=>S.lang==='en'||(S.lang==='sys'&&!/^ko/.test(navigator.language||'ko'))?(EN[s]||s):s;
+const NCATS=[['resp','문의 응답','약국 응답 도착·응답 만료 30분 전'],['order','주문·배달','결제·준비·픽업 대기·배달 상태'],['fav','단골 약국 소식','휴무·영업시간 변경·입고 소식'],['mkt','혜택·이벤트 (선택)','광고성 정보 · 별도 동의가 필요해요']];
+const S={lang:'ko',theme:'sys',ts:1,reduce:false,pushOS:null,quiet:true,ns:{resp:{inapp:true,push:true},order:{inapp:true,push:true},fav:{inapp:true,push:false},mkt:{inapp:false,push:false}},pushQ:null,cart:[],cartPh:null,buy:'now',prodBack:'cat',guest:false,amode:'login',em:'',pw:'',main:1,cat:'exam',catBack:'home',prod:null,shopP:1,method:'pick',qty:1,pm:'easy',orders:[],ordSeq:2417,lastOrd:null,favAlert:true,
+ tab:'home',view:'login',back:'home',q:'',med:null,str:null,medList:null,fromScan:false,sheet:null,sheetP:null,radius:1000,picked:new Set([1,2,3]),inq:null,toast:null,
+ rtab:'live',rf:'all',staffSel:{},saved:['아모잘탄정 5/50mg','리피토정 10mg'],fav:new Set([1]),loc:'대전 중구 은행동',scanType:'rx',scanStep:'cam',homeSeg:'name',banner:0,nf:'all',permDismissed:false,when:'30',
+ ocr:[{idx:1,str:'5/50mg',on:true},{idx:2,str:'10mg',on:true},{idx:0,str:'500mg',on:false}],
+ noti:[{b:'중앙로바른약국 방문 완료로 기록했어요',t:'11월 18일'},{b:'리피토정 10mg 문의 응답이 만료됐어요',t:'11월 2일'}],notiNew:0,notiHi:0,
+ past:[{m:'노바스크정 5mg',d:'2026. 11. 18.',ph:'중앙로바른약국',kind:'done',fb:'같았어요'},{m:'아모잘탄정 5/50mg 외 1개',d:'2026. 11. 9.',ph:'은행동온누리약국',kind:'done',fb:'달랐어요'},{m:'리피토정 10mg',d:'2026. 11. 2.',ph:'응답 3곳',kind:'expired'}],checks:{}};
+let timers=[];
+const $=s=>document.querySelector(s), scr=$('#scr'), layer=$('#layer');
+const km=m=>m<1000?m+'m':(m/1000).toFixed(1)+'km';
+const inRange=()=>PH.filter(p=>p.d<=S.radius&&p.yak);
+const P=id=>PH.find(x=>x.id===id);
+const medName=i=>MEDS[i].name.replace(/ \d.*$/,'');
+const ptags=p=>`${S.fav.has(p.id)?'<span class="tag tg-yellow">단골</span>':''}${p.open?'<span class="tag tg-green">영업 중</span>':'<span class="tag tg-gray">영업 종료</span>'}${p.night?'<span class="tag tg-indigo">야간</span>':''}${p.hol?'<span class="tag tg-orange">휴일</span>':''}`;
+const won=n=>n.toLocaleString('ko-KR')+'원';
+const starF=I.star.replace('fill="none"','fill="currentColor"');
+const PR=id=>PROD.find(x=>x.id===id);
+const items=()=>S.buy==='cart'?S.cart.map(c=>({p:PR(c.id),qty:c.qty})):[{p:PR(S.prod),qty:S.qty}];
+const subOf=L=>L.reduce((s,x)=>s+x.p.price*x.qty,0);
+const feeFor=(m,sub)=>m.id==='parcel'&&sub>=30000?0:m.fee;
+const fee=()=>feeFor(METHODS.find(x=>x.id===S.method),subOf(items()));
+const buyPh=()=>P(S.buy==='cart'?S.cartPh:S.shopP);
+const cartN=()=>S.cart.reduce((s,c)=>s+c.qty,0);
+const cartBtn=()=>`<button class="ib" aria-label="장바구니 ${cartN()}개" data-go="cart">${I.cart}${cartN()?`<span class="dot" style="background:var(--blue)">${cartN()}</span>`:''}</button>`;
+const methodOpts=(ph,sub)=>METHODS.map(x=>{const ok=!!ph[x.need],fe=feeFor(x,sub);return `<button class="opt" data-method="${x.id}" aria-pressed="${S.method===x.id}" ${ok?'':'disabled'}><span class="gi" style="background:var(--bg)">${x.em}</span><span class="t"><b>${x.name}</b><span>${ok?x.desc:x.no}</span></span><span class="r">${ok?(fe?won(fe):'무료'):''}</span></button>`}).join('');
+const OST=o=>o.m==='deliv'?['결제 완료','약국 준비 중','배달 중','배달 완료']:['결제 완료','약국 준비 중',o.m==='pick'?'픽업 대기':'배송 중'];
+const DSTART=12000,DRIDE=60000; /* 데모: 60초 = 실제 약 15분 */
+const dprog=o=>Math.min(1,Math.max(0,(Date.now()-o.t-DSTART)/DRIDE));
+const dleft=o=>Math.max(1,Math.ceil((1-dprog(o))*15));
+const clock=ms=>{const d=new Date(ms),h=d.getHours();return `${h<12?'오전':'오후'} ${h%12||12}:${String(d.getMinutes()).padStart(2,'0')}`};
+const ck=on=>`<span class="ck${on?' on':''}">${I.check}</span>`;
+function quietNow(){const h=new Date().getHours();return S.quiet&&(h>=21||h<8)}
+function notify(cat,a,b){const n=S.ns[cat];S.noti.unshift({b:`${a} · ${b}`,t:'방금'});S.notiNew++;
+ if(n.inapp){toast(a,b,2600);return}
+ if(n.push&&S.pushOS==='on'&&!(cat==='mkt'&&quietNow())){showPush(a,b)}else render()}
+function showPush(a,b){S.pushQ=[a,b];render();const k=S.pushQ;setTimeout(()=>{if(S.pushQ===k){S.pushQ=null;render()}},3200)}
+function toast(a,b,ms){S.toast=[a,b];render();const k=S.toast;setTimeout(()=>{if(S.toast===k){S.toast=null;render()}},ms||2400)}
+function go(view,tab){S.view=view;if(tab)S.tab=tab;S.sheet=null;render();scr.scrollTop=0}
+const nav=(title,backTo,right,icon)=>`<div class="nav"><button class="ib" aria-label="뒤로" data-go="${backTo}">${icon||I.back}</button><h4>${title||''}</h4>${right||'<span class="sp"></span>'}</div>`;
+const locBar=()=>`<button class="loc" data-act="loc">${I.pin}<b>${S.loc}</b><span>변경</span></button>`;
+
+/* ---------- 홈 ---------- */
+function vHome(){
+ const q=S.inq, got=q?q.resp.length:0, tot=q?q.ph.length:0, b=BANNERS[S.banner];
+ let card='';
+ if(q&&q.visit){const p=P(q.visitP),r=q.resp.find(x=>x.p.id===p.id);const w=WHEN.find(x=>x[0]===q.when);
+  card=`<div class="livec" style="cursor:default"><div class="top"><span class="pulse"><i></i>${w[1]} 방문 예정</span><span>${km(p.d)}</span></div>
+   <div><b class="big">${p.name}</b><div class="sub" style="margin-top:2px">${q.med}</div></div>
+   <div class="call ${STATUS[r.s][2]}"><p>${STATUS[r.s][0]}</p></div>
+   <div class="chk">${[['rx','원본 처방전'],['bag','먹던 약 봉투']].map(c=>`<button data-chk="${c[0]}">${ck(S.checks[c[0]])}${c[1]} 챙기기</button>`).join('')}</div>
+   <div class="acts"><button data-act="call" data-p="${p.id}">전화</button><button data-act="route">길찾기</button><button class="pri" data-act="done">방문 완료</button></div></div>`}
+ else if(q){card=`<button class="livec" data-go="live" data-tab="rec"><div class="top"><span class="pulse"><i></i>문의 진행 중</span><span class="timer" data-el>${elapsed()}</span></div>
+   <b class="big">${q.med}</b><div class="bar"><i style="width:${tot?Math.round(got/tot*100):0}%"></i></div>
+   <div class="top"><span>약국 ${tot}곳 중 <b style="color:var(--ink)">${got}곳 응답</b></span><span style="color:var(--blue);font-weight:700">응답 보기 ›</span></div></button>`}
+ return `<div class="view gray">
+  <div class="nav" style="padding:4px 12px 4px 20px"><span class="wm" aria-label="약리">${MARK}<b>약리</b></span><span style="flex:1"></span><button class="ib" aria-label="알림" data-go="noti">${I.bell}${S.notiNew?`<span class="dot">${S.notiNew}</span>`:''}</button></div>
+  <div class="gwrap">
+  ${S.guest?`<button class="guest" data-go="login">${I.info}<b>둘러보는 중이에요 · 예시 데이터로 보여드려요</b><span>로그인 ›</span></button>`:''}
+  <button class="banner" data-act="banner"><div><b>${b[0]}</b><span>${b[1]} ›</span></div>${b[2]==='send'?C.store:b[2]==='map'?C.night:C.rx}<em>${S.banner+1} / ${BANNERS.length}</em></button>
+  ${card}
+  <section class="sc"><h3>${T('약 문의하기')}</h3>
+   <div class="seg"><button data-hseg="name" aria-pressed="${S.homeSeg==='name'}">${T('약 이름으로')}</button><button data-hseg="photo" aria-pressed="${S.homeSeg==='photo'}">${T('사진으로')}</button></div>
+   ${S.homeSeg==='name'?`<button class="field" data-go="search">${I.search}<span>${T('어떤 약을 찾으세요?')}</span></button>
+    <div class="rows">${S.saved.map(s=>`<button class="row" data-quick="${s}">${gi('pill')}<span class="t"><b>${s}</b><span>복용 중인 약 · 바로 약국 고르기</span></span><span class="chev">${I.chev}</span></button>`).join('')}</div>`
+   :`<div class="rows"><button class="row" data-photo="rx">${gi('rx')}<span class="t"><b>${T('처방전 찍기')}</b><span>약 여러 개를 한 번에 찾아요</span></span><span class="chev">${I.chev}</span></button>
+    <button class="row" data-photo="bag">${gi('bag')}<span class="t"><b>${T('약봉투 찍기')}</b><span>먹던 약을 다시 찾을 때</span></span><span class="chev">${I.chev}</span></button></div>
+    <div class="info">${I.shield}<span>사진은 기기 안에서만 읽고 바로 지워요.</span></div>`}
+  </section>
+  ${mineCard()}
+  <section class="sc"><h3>${T('상황별로 찾아보기')}</h3>
+   <div class="cats">${CATS.map(c=>`<button data-cat="${c.id}"><span class="em" style="background:${c.tint}">${c.em}</span>${T(c.name)}</button>`).join('')}</div></section>
+  <section class="sc"><h3>${T('지금 갈 수 있는 약국')}</h3>
+   <div class="ig">
+    <button data-nf="open">${gi('open')}${T('영업 중')}<small>${PH.filter(p=>p.open).length}곳</small></button>
+    <button data-nf="night">${gi('night')}${T('야간 약국')}<small>${PH.filter(p=>p.night).length}곳</small></button>
+    <button data-nf="hol">${gi('hol')}${T('휴일 약국')}<small>${PH.filter(p=>p.hol).length}곳</small></button>
+   </div></section>
+  </div></div>`}
+
+function mineCard(){const p=P(S.main);
+ if(!p||!S.fav.has(p.id))return `<section class="mine"><div class="hd">${gi('fav')}<div class="t"><b style="font-size:16px">단골 약국을 정해 보세요</b><span>문의할 때 먼저 골라지고, 휴무·입고 소식을 받아요</span></div></div><button class="cta soft" style="min-height:48px;padding:12px;font-size:15px" data-go="nearby" data-tab="near">약국찾기에서 고르기</button></section>`;
+ return `<section class="mine"><span class="eyebrow">${starF}${T('내 단골 약국')}${S.fav.size>1?` · ${S.fav.size}곳`:''}</span>
+  <div class="hd" data-pd="${p.id}" style="cursor:pointer">${gi('store')}<div class="t"><b>${p.name}</b><span>${p.open?'영업 중':'영업 종료'} · ${p.hours.split('~')[1].trim()}까지 · ${km(p.d)}</span></div><span class="chev">${I.chev}</span></div>
+  ${p.news?`<div class="news"><em>소식</em><span>${p.news}</span></div>`:''}
+  <div class="acts a3"><button data-act="askhere" data-p="${p.id}">${T('재고 문의')}</button><button data-act="call" data-p="${p.id}">${T('전화')}</button>${p.shop?`<button data-shopp="${p.id}">${T('픽업 상품')}</button>`:`<button data-pd="${p.id}">약국 정보</button>`}</div></section>`}
+
+/* ---------- 로그인 ---------- */
+function vLogin(){return `<div class="view auth"><div class="nav" style="padding:4px 16px"><span class="sp"></span><h4></h4><button class="skip" data-act="guest">건너뛰기</button></div>
+ <div class="hero2">
+  <span class="appic">${MARK}</span>
+  <h1 class="h1">약 재고,<br>돌아다니며 묻지 말고<br>약리로 물어보세요</h1>
+  <div class="vals">
+   <div>${gi('store')}<div>가까운 약국에 한 번에 문의<span>약국이 직접 재고를 알려줘요</span></div></div>
+   <div>${gi('fav')}<div>단골 약국 소식<span>휴무·입고 소식을 먼저 받아요</span></div></div>
+   <div>${gi('box')}<div>건강식품·더마 픽업·배달<span>미리 결제하고 바로 받아요</span></div></div>
+  </div>
+ </div>
+ <div class="authfoot">
+  <button class="cta" data-amode="login">이메일로 로그인</button>
+  <button class="cta soft" data-amode="signup">회원가입</button>
+  <small>건너뛰면 로그인과 서버 연결 없이 예시 데이터로 모든 화면을 볼 수 있어요.</small>
+ </div></div>`}
+function vEmail(){const su=S.amode==='signup';return `<div class="view auth">${nav('','login','<button class="skip" data-act="guest" style="margin-right:6px">건너뛰기</button>')}
+ <div class="pad" style="gap:28px;padding-top:12px">
+  <div><div class="eb">${su?'회원가입 1 / 2':'다시 만나서 반가워요'}</div><h1 class="h1">${su?'이메일로<br>가입할게요':'이메일로<br>로그인할게요'}</h1></div>
+  <div class="fld"><label for="em">이메일</label><input id="em" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" value="${S.em}" aria-describedby="emerr"><span class="err" id="emerr" hidden>이메일 형식을 확인해 주세요</span></div>
+  <div class="fld"><label for="pw">비밀번호</label><div class="pwrap"><input id="pw" type="password" autocomplete="${su?'new-password':'current-password'}" placeholder="${su?'8자 이상':'비밀번호'}"><button class="peek" type="button" id="peek" aria-pressed="false">보기</button></div>${su?'<span class="err" id="pwerr" hidden>8자 이상 입력해 주세요</span>':''}</div>
+  ${su?'<div class="fld"><label for="nk">닉네임 (선택)</label><input id="nk" autocomplete="nickname" placeholder="약국에는 보이지 않아요"></div>':'<div class="lnk"><button data-act="findpw">비밀번호 찾기</button><i></i><button data-amode="signup">회원가입</button></div>'}
+ </div>
+ <div class="bottom"><button class="cta" id="authgo" data-act="auth" disabled>${su?'다음 · 약관 동의':'로그인'}</button></div></div>`}
+
+/* ---------- 카테고리 · 상품 · 결제 ---------- */
+const pi=p=>`<button class="pi" data-prod="${p.id}"><span class="thumb">${p.em}</span><span class="t"><span class="kind ${KIND[p.k][1]}">${KIND[p.k][0]}</span><b>${p.name}</b><span>${p.sub}</span>${p.k==='otc'?'<span style="color:var(--blue);font-weight:600">약국에 재고 문의 ›</span>':`<span class="pr">${won(p.price)} <span class="prepay">· 미리 결제</span></span>`}</span></button>`;
+function vCat(){const shop=S.cat==='shop',c=shop?null:CATS.find(x=>x.id===S.cat),ph=shop?P(S.shopP):null;
+ const L=(shop?PROD.filter(p=>p.k!=='otc'):PROD.filter(p=>p.c.includes(S.cat))).slice().sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+ const otc=L.filter(p=>p.k==='otc'),buy=L.filter(p=>p.k!=='otc');
+ return `<div class="view">${nav(shop?'픽업 상품':'상황별로 찾아보기',S.catBack||'home',cartBtn())}
+ ${shop?'':`<div class="ctabs">${CATS.map(x=>`<button class="chip" data-cat="${x.id}" aria-pressed="${x.id===S.cat}">${x.em} ${x.name}</button>`).join('')}</div>`}
+ <div class="chead"><span class="em" style="background:${shop?'var(--yellow-soft)':c.tint}">${shop?'⭐':c.em}</span><div><h1 class="h1" style="font-size:23px">${shop?ph.name:c.name}</h1><p>${shop?'미리 결제하고 픽업·배달·택배로 받아요':c.desc}</p></div></div>
+ ${otc.length?`<div class="kgrp"><h5>약사에게 문의하는 의약품<small>결제·배달 불가</small></h5>${otc.map(pi).join('')}</div>`:''}
+ ${buy.length?`<div class="kgrp"><h5>미리 결제하고 받는 상품<small>픽업·배달·택배</small></h5>${buy.map(pi).join('')}</div>`:''}
+ <p class="sub" style="font-size:12px;padding:8px 20px 28px;margin:0">가나다순으로 보여줘요. 광고나 판매량 순위는 없어요. 의약품 선택과 복용은 약사와 상담해 주세요.</p></div>`}
+function vProd(){const p=PROD.find(x=>x.id===S.prod),k=KIND[p.k];
+ const head=`<div class="phero">${nav('',S.prodBack||'cat',p.k==='otc'?'':cartBtn())}${p.em}</div><div class="pbody"><span class="kind ${k[1]}">${k[0]}</span><h2>${p.name}</h2><span class="sub">${p.sub}</span>`;
+ if(p.k==='otc')return `<div class="view">${head}</div>
+  <div class="blk"><div class="info">${I.info}<span>일반의약품은 약사 상담 후 약국에서만 살 수 있어요. 앱에서 결제하거나 배달받을 수 없어요.</span></div>
+   <div class="benefit">${[['1','공식 제품과 함량 고르기','같은 성분이라도 제품마다 달라요'],['2','가까운 약국에 재고 문의','약국이 직접 있는지 알려줘요'],['3','약국에서 약사와 상담 후 구매','복용법은 약사에게 확인하세요']].map(s=>`<div><span class="gi" style="background:var(--blue-soft);color:var(--blue);font-weight:800;font-size:15px">${s[0]}</span><div>${s[1]}<span>${s[2]}</span></div></div>`).join('')}</div></div>
+  <div class="bottom"><button class="cta" data-askq="${p.q}">공식 제품 고르고 재고 문의</button></div></div>`;
+ const ph=P(S.shopP),f=feeFor(METHODS.find(x=>x.id===S.method),p.price*S.qty),tot=p.price*S.qty+f;
+ return `<div class="view">${head}<div class="price">${won(p.price)}<small>${ph.name} 판매가</small></div></div>
+  ${p.k==='hf'?`<div style="padding:0 20px 14px"><div class="info">${I.info}<span>건강기능식품은 질병의 예방·치료를 위한 의약품이 아니에요.</span></div></div>`:''}
+  <div class="blk"><h4>구매할 약국<button data-act="shopsheet">변경</button></h4>
+   <div class="opt" style="cursor:default">${gi(S.fav.has(ph.id)?'fav':'store')}<span class="t"><b>${ph.name}</b><span>${S.fav.has(ph.id)?'단골 약국 · ':''}${km(ph.d)} · ${ph.hours}</span></span></div></div>
+  <div class="blk"><h4>받는 방법</h4>${methodOpts(ph,p.price*S.qty)}</div>
+  <div class="blk"><h4>수량<span class="qty"><button data-qty="-1" aria-label="하나 빼기">−</button><b>${S.qty}</b><button data-qty="1" aria-label="하나 더하기">+</button></span></h4></div>
+  <div class="bottom"><div class="pbtns"><button class="cta soft" data-act="addcart">장바구니</button><button class="cta" data-act="buynow">${won(tot)} 바로 주문</button></div></div></div>`}
+function vCart(){const ph=P(S.cartPh),L=(S.buy='cart',items()),sub=subOf(L),f=L.length?fee():0;
+ if(!L.length)return `<div class="view">${nav('장바구니',S.cartBack||'home')}<div style="padding:60px 20px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center">${gi('box',56)}<b style="font-size:17px">장바구니가 비어 있어요</b><span class="sub">건강식품·의약외품·더마 코스메틱을 담아 한 번에 받아 보세요.</span><button class="cta soft" data-cat="season" style="width:auto;padding:12px 22px;min-height:auto;font-size:15px">상황별 상품 보기</button></div></div>`;
+ return `<div class="view gray">${nav('장바구니',S.cartBack||'home')}<div class="gwrap">
+ <section class="sc" style="gap:4px"><div class="hd" style="display:flex;gap:12px;align-items:center;margin-bottom:6px">${gi(S.fav.has(ph.id)?'fav':'store')}<div style="flex:1"><b style="display:block;font-size:16px">${ph.name}</b><span class="sub">${km(ph.d)} · 한 약국 상품만 함께 담을 수 있어요</span></div></div>
+  ${L.map(x=>`<div class="ci"><span class="thumb">${x.p.em}</span><div class="t"><b>${x.p.name}</b><span>${won(x.p.price*x.qty)}</span></div><span class="qty"><button data-cq="${x.p.id}:-1" aria-label="${x.p.name} 하나 빼기">−</button><b>${x.qty}</b><button data-cq="${x.p.id}:1" aria-label="${x.p.name} 하나 더하기">+</button></span><button class="rm" data-cq="${x.p.id}:x" aria-label="${x.p.name} 빼기">${I.x}</button></div>`).join('')}</section>
+ <section class="sc"><h3>받는 방법</h3><div class="rows">${methodOpts(ph,sub)}</div></section>
+ <section class="sc" style="gap:10px"><div class="sumr"><span>상품 금액</span><span>${won(sub)}</span></div><div class="sumr"><span>${METHODS.find(x=>x.id===S.method).name} 비용</span><span>${f?won(f):'무료'}</span></div><div class="hr"></div><div class="sumr tot"><span>결제 예정 금액</span><span>${won(sub+f)}</span></div></section>
+ </div><div class="bottom"><button class="cta" data-act="cartpay">${won(sub+f)} 주문하기</button></div></div>`}
+function vPay(){const L=items(),ph=buyPh(),m=METHODS.find(x=>x.id===S.method),sub=subOf(L),f=fee();
+ return `<div class="view gray">${nav('주문서',S.buy==='cart'?'cart':'prod')}<div class="gwrap">
+ <section class="sc" style="gap:4px"><h3 style="margin-bottom:8px">주문 상품 <span class="sub" style="font-weight:500;font-size:14px">${ph.name}</span></h3>${L.map(x=>`<div class="ci"><span class="thumb">${x.p.em}</span><div class="t"><b>${x.p.name}</b><span class="sub" style="font-weight:500">${x.qty}개 · ${won(x.p.price*x.qty)}</span></div></div>`).join('')}</section>
+ <section class="sc"><h3>${m.em} ${m.name}</h3>${S.method==='pick'?`<div class="row" style="cursor:default">${gi('store')}<span class="t"><b>${ph.name}</b><span>${ph.addr} · ${ph.hours}</span></span></div><span class="sub">약국이 준비를 마치면 알림과 픽업 번호를 보내드려요.</span>`
+  :`<div class="row" style="cursor:default"><span class="gi" style="background:var(--blue-soft);color:var(--blue)">${I.pin}</span><span class="t"><b>대전 중구 중앙로 101, 302호</b><span>김약리 · 010-****-1234</span></span><span class="mini gray">변경</span></div><label class="field"><input placeholder="요청사항 (예: 문 앞에 두고 벨 눌러 주세요)" aria-label="요청사항"></label>`}</section>
+ <section class="sc"><h3>결제 수단</h3><div class="rows">${PAYM.map(x=>`<button class="opt" data-pm="${x[0]}" aria-pressed="${S.pm===x[0]}"><span class="t"><b>${x[1]}</b><span>${x[2]}</span></span>${ck(S.pm===x[0])}</button>`).join('')}</div></section>
+ <section class="sc" style="gap:10px"><div class="sumr"><span>상품 금액</span><span>${won(sub)}</span></div><div class="sumr"><span>${m.name} 비용</span><span>${f?won(f):'무료'}</span></div><div class="hr"></div><div class="sumr tot"><span>결제 금액</span><span>${won(sub+f)}</span></div></section>
+ <div class="info">${I.info}<span>약국이 준비를 시작하기 전까지는 앱에서 바로 취소할 수 있어요. ${S.guest?'둘러보기 중이라':'프로토타입이라'} 실제로 결제되지 않아요.</span></div>
+ </div><div class="bottom"><button class="cta" data-act="pay">${won(sub+f)} 결제하기</button></div></div>`}
+function vPaid(){const o=S.lastOrd,m=METHODS.find(x=>x.id===o.m);return `<div class="view"><div class="paid"><span class="okc">${I.check}</span><h1 class="h1">결제를 마쳤어요</h1>
+ <p class="sub" style="margin:0">${o.ph.name}이 주문을 확인하고 있어요.<br>${o.m==='pick'?'준비가 끝나면 픽업 번호로 받아 가세요.':o.m==='deliv'?'준비가 끝나면 바로 배달을 시작해요.':'준비가 끝나면 택배로 보내드려요.'}</p>
+ ${o.m==='pick'?`<div class="sc" style="background:var(--fill);width:100%;align-items:center;gap:2px"><span class="sub">픽업 번호</span><b style="font-size:36px;letter-spacing:.08em">${o.no}</b></div>`:''}
+ <div class="osum"><div class="sumr"><span>주문 상품</span><b>${o.label}</b></div><div class="sumr"><span>약국</span><span>${o.ph.name}</span></div><div class="sumr"><span>받는 방법</span><span>${m.name}</span></div><div class="hr"></div><div class="sumr tot" style="font-size:16px"><span>결제 금액</span><span>${won(o.tot)}</span></div></div>
+ </div><div class="bottom"><button class="cta" data-ord="1">주문 상태 보기</button><button class="cta text" data-go="home" data-tab="home">홈으로</button></div></div>`}
+
+/* ---------- 알림 ---------- */
+function vNoti(){return `<div class="view">${nav(T('알림'),'home')}<div class="pad" style="gap:0">
+ ${S.noti.map((n,i)=>`<div class="li" style="cursor:default">${gi(i<S.notiHi?'live':'hist')}<span class="t"><b style="font-weight:${i<S.notiHi?700:500}">${n.b}</b><span>${n.t}</span></span></div>`).join('')}
+ </div></div>`}
+
+/* ---------- ① 약 고르기 ---------- */
+function vSearch(){
+ const r=S.q?MEDS.filter(m=>(m.name+m.ing).includes(S.q)):MEDS.slice(0,4);
+ return `<div class="view">${nav('','home')}<div class="pad">
+  <div><div class="eb">1 / 3 단계</div><h1 class="h1">어떤 약을 찾으세요?</h1></div>
+  <label class="field">${I.search}<input id="q" placeholder="약 이름, 마스크, 비타민…" value="${S.q}" autocomplete="off"></label>
+  <div class="chips"><button class="chip" data-photo="rx">처방전 사진으로</button>${S.saved.map(s=>`<button class="chip" data-quick="${s}">${s}</button>`).join('')}</div>
+  ${S.q&&!r.length&&PROD.some(p=>p.k!=='otc'&&(p.name+p.sub).includes(S.q))?'':`<div class="sel"><span>${S.q?'의약품':'자주 찾는 약'}</span><span>식약처 기준정보</span></div>`}
+  <div class="list">${r.map(m=>`<button class="li" data-med="${MEDS.indexOf(m)}">${gi('pill')}<span class="t"><b>${m.name}<span class="mfds">공식</span></b><span>${m.ing} · ${m.maker}</span></span><span class="chev">${I.chev}</span></button>`).join('')||(PROD.some(p=>p.k!=='otc'&&(p.name+p.sub).includes(S.q))?'':'<p class="sub">찾는 약이 없어요. 이름과 함량을 다시 확인하거나 약국에 직접 물어봐 주세요.</p>')}</div>
+  ${S.q&&PROD.some(p=>p.k!=='otc'&&(p.name+p.sub).includes(S.q))?`<div class="sel"><span>미리 결제하는 상품</span><span>의약외품·건기식·더마</span></div><div style="margin-top:-12px">${PROD.filter(p=>p.k!=='otc'&&(p.name+p.sub).includes(S.q)).map(pi).join('')}</div>`:''}
+ </div></div>`}
+function sheetMed(){const m=MEDS[S.med];const need=!S.str;return `<div class="sheet" role="dialog" aria-label="함량 선택">
+  <span class="grab"></span><div><div class="eb">${m.ing} · ${m.maker}</div><h2 class="h1">${medName(S.med)}<br>함량을 골라 주세요</h2></div>
+  <div class="popts">${m.str.map(s=>`<button class="popt" data-str="${s}" aria-pressed="${S.str===s}">${s}</button>`).join('')}</div>
+  <p class="pnote">처방전이나 약봉투에 적힌 함량과 같은지 확인해 주세요.<br>함량이 다르면 다른 약으로 응답될 수 있어요.</p>
+  <button class="cta dark" data-act="medok" ${need?'disabled':''}>${need?'함량을 선택해 주세요':'이 약으로 약국 고르기'}</button></div>`}
+
+/* ---------- 사진 ---------- */
+function vScan(){
+ if(S.scanStep!=='ocr'){const reading=S.scanStep==='reading';
+  return `<div class="view cam">${nav('',S.back||'home','',I.x)}
+   <div class="vf"><div class="doc">${S.scanType==='rx'?'<b>처 방 전</b>':'<b>약 봉 투</b>'}<i style="width:60%"></i><i class="x" style="width:40%"></i><i style="width:85%"></i><i style="width:70%"></i><i style="width:78%"></i><i class="x" style="width:50%"></i><i style="width:65%"></i></div><span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span>${reading?'<span class="scanline"></span>':''}</div>
+   <div class="camfoot"><p>${reading?'글자를 읽고 있어요…':'네모 안에 맞춰 주세요 · 사진은 기기 밖으로 나가지 않아요'}</p>
+    <div class="camseg"><button data-scan="rx" aria-pressed="${S.scanType==='rx'}">처방전</button><button data-scan="bag" aria-pressed="${S.scanType==='bag'}">약봉투</button></div>
+    <button class="shutter" data-act="shoot" aria-label="촬영" ${reading?'disabled':''}><i></i></button></div></div>`}
+ const n=S.ocr.filter(o=>o.on).length;
+ return `<div class="view">${nav('','scanback')}<div class="pad">
+  <div><div class="eb">${S.scanType==='rx'?'처방전':'약봉투'}에서 찾았어요</div><h1 class="h1">약 ${S.ocr.length}개 중<br>문의할 약을 골라 주세요</h1></div>
+  <div class="rows">${S.ocr.map((o,i)=>`<div class="orow${o.on?' on':' off'}"><button class="otop" data-ocr="${i}">${ck(o.on)}<span class="t"><b>${medName(o.idx)}<span class="mfds">공식</span></b><span>${MEDS[o.idx].ing}</span></span></button>
+   <div class="ostr">${MEDS[o.idx].str.map(s=>`<button data-ostr="${i}:${s}" aria-pressed="${o.str===s}">${s}</button>`).join('')}</div></div>`).join('')}</div>
+  <div class="info">${I.shield}<span>이름·주민번호·병원 연락처·복용 안내는 약 이름 후보에서 뺐어요.</span></div>
+ </div><div class="bottom"><button class="cta" data-act="ocrok" ${n?'':'disabled'}>${n?`${n}개 약으로 계속하기`:'약을 하나 이상 골라 주세요'}</button></div></div>`}
+
+/* ---------- 저장할까요? (두 선택 카드) ---------- */
+function vSave(){return `<div class="view">${nav('','scanres')}<div class="pad" style="padding-top:16px;gap:28px">
+ <div><h1 class="h1">다음에 더 빨리 찾도록<br>복용 중인 약에 저장할까요?</h1><p class="sub" style="margin:8px 0 0">${S.medList.join(', ')}</p></div>
+ <div class="rows">
+  <button class="row" style="background:var(--bg);box-shadow:0 0 0 1px var(--line)" data-save="1">${gi('pill')}<span class="t"><b>저장하고 약국 고르기</b><span>홈에서 한 번에 다시 문의할 수 있어요</span></span><span class="chev">${I.chev}</span></button>
+  <button class="row" style="background:var(--bg);box-shadow:0 0 0 1px var(--line)" data-save="0"><span class="gi" style="background:var(--fill);color:var(--blue)">${I.send}</span><span class="t"><b>저장하지 않고 약국 고르기</b><span>이번 문의에만 사용해요</span></span><span class="chev">${I.chev}</span></button>
+ </div>
+ <p class="sub" style="font-size:12px">저장한 약은 내 정보 → 복용 중인 약에서 언제든 지울 수 있어요.</p></div></div>`}
+
+/* ---------- ② 약국 고르기 ---------- */
+function mapSvg(){return `<svg class="bg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+  <rect width="100" height="100" fill="var(--map1)"/><path d="M0 72 Q30 66 50 76 T100 68 V100 H0z" fill="var(--water)"/>
+  <rect x="8" y="10" width="22" height="16" rx="1.5" fill="var(--map2)"/><rect x="62" y="8" width="26" height="14" rx="1.5" fill="var(--map2)"/><rect x="40" y="28" width="14" height="20" rx="1.5" fill="var(--map2)"/><rect x="74" y="40" width="18" height="18" rx="1.5" fill="var(--map2)"/>
+  <path d="M0 40 H100 M48 0 V100 M0 20 L100 55 M20 0 L32 100" stroke="var(--road)" stroke-width="3" fill="none"/></svg>`}
+function vPick(){
+ const list=inRange(), n=[...S.picked].filter(id=>list.some(p=>p.id===id)).length;
+ const rpx={500:28,1000:52,2000:96}[S.radius], multi=S.medList&&S.medList.length>1;
+ const backTo=S.fromScan?'scanres':'search';
+ return `<div class="view">
+  <div class="map">${mapSvg()}
+   <div class="radius" style="left:50%;top:52%;width:${rpx*2}%;height:${rpx*2*1.5}%;"></div><div class="me" style="left:50%;top:52%"></div>
+   ${list.map(p=>`<button class="pin" style="left:${p.x}%;top:${p.y}%" data-tog="${p.id}" aria-pressed="${S.picked.has(p.id)}">${S.fav.has(p.id)?'★ ':''}${km(p.d)}</button>`).join('')}
+   <div style="position:absolute;top:8px;left:8px;right:8px;display:flex;gap:8px;align-items:center"><button class="ib" style="background:var(--bg);box-shadow:var(--shadow);flex:none" aria-label="뒤로" data-go="${backTo}">${I.back}</button>${locBar().replace('class="loc"','class="loc" style="position:static;flex:1"')}</div>
+  </div>
+  <div class="lsheet"><span class="grab"></span>
+   <div><div class="eb">2 / 3 단계</div><h1 class="h1" style="font-size:22px">문의할 약국을 골라 주세요</h1></div>
+   <div class="medbar">${gi('pill')}<span class="t"><b>${multi?`약 ${S.medList.length}개`:S.medLabel}</b><span>${multi?S.medList.join(' · '):(MEDS[S.med]?.ing||'')}</span></span><button data-go="${backTo}">변경</button></div>
+   <div class="seg">${[500,1000,2000].map(r=>`<button data-rad="${r}" aria-pressed="${S.radius===r}">${km(r)}</button>`).join('')}</div>
+   <div class="sel"><span>약리 참여 약국 ${list.length}곳 · 가까운 순</span><button data-act="all">${n===list.length&&n?'전체 해제':'전체 선택'}</button></div>
+   <div>${list.map(p=>`<div class="prow" data-tog="${p.id}"><button class="cbx" aria-label="${p.name} 선택" aria-pressed="${S.picked.has(p.id)}" tabindex="-1">${I.check}</button><span class="t"><b>${p.name}</b><span class="m">${ptags(p)}</span></span><span class="dist">${km(p.d)}</span></div>`).join('')||'<p class="sub">이 반경에는 약리 참여 약국이 없어요. 반경을 넓혀 보세요.</p>'}</div>
+   <p class="sub" style="font-size:12px;margin:0">다른 약국은 약국찾기에서 전화로 확인할 수 있어요.</p>
+  </div>
+  <div class="bottom"><button class="cta" data-act="send" ${n?'':'disabled'}>${n?`${n}곳에 문의 보내기`:'약국을 한 곳 이상 골라 주세요'}</button></div>
+ </div>`}
+
+/* ---------- 문의 진행 ---------- */
+function elapsed(){if(!S.inq)return '';const s=Math.floor((Date.now()-S.inq.t)/1000);return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`}
+function stage(){const q=S.inq;if(!q)return 0;if(q.visit)return 4;if(q.resp.length)return 3;if(Date.now()-q.t>2500)return 2;return 1}
+const left=r=>Math.max(0,r.min-Math.floor((Date.now()-r.at)/60000));
+function vLive(){
+ const q=S.inq; if(!q) return emptyLive();
+ const st=stage(), sorted=[...q.resp].sort((a,b)=>a.p.d-b.p.d), waiting=q.ph.filter(p=>!q.resp.some(r=>r.p.id===p.id));
+ return `<div class="view gray">${nav('문의 진행','home')}<div class="gwrap">
+  <section class="sc"><div class="sel"><span>${q.ph.length}곳에 보냄</span><span class="timer" data-el>${elapsed()}</span></div><h3 style="margin-top:-10px">${q.med}</h3>
+   <div class="stepper">${['보냄','약국 확인 중','응답 도착','방문'].map((t,i)=>`<div class="${st>i?'on':''}"><i>${st>i+1||(st===4&&i===3)?'✓':i+1}</i>${t}</div>`).join('')}</div></section>
+  <div class="sel" style="padding:4px 8px"><span>응답 ${q.resp.length}/${q.ph.length}곳 · 가까운 순</span></div>
+  ${sorted.map(r=>{const vis=q.visit&&q.visitP===r.p.id;return `<div class="rc${vis?' vis':''}"><div class="h"><div><b>${r.p.name}</b><span class="s">${km(r.p.d)} · ${left(r)}분 동안 유효</span></div>${vis?'<span class="tag tg-blue">방문 예정</span>':''}</div>
+    <div class="call ${STATUS[r.s][2]}">${r.items.length>1?r.items.map(it=>`<p class="${STATUS[it.s][2]}" style="justify-content:space-between"><span style="flex:1">${it.m}</span><span class="tag ${STATUS[it.s][1]}">${STATUS[it.s][0]}</span></p>`).join(''):`<p>${STATUS[r.s][0]}</p>`}</div>
+    ${r.s!=='no'&&!q.visit?`<div class="acts"><button data-act="call" data-p="${r.p.id}">전화</button><button data-act="route">길찾기</button><button class="pri" data-act="visit" data-p="${r.p.id}">방문할게요</button></div>`:''}
+    ${vis?`<div class="acts" style="grid-template-columns:1fr 1fr"><button data-act="call" data-p="${r.p.id}">전화</button><button class="pri" data-act="done">방문 완료</button></div>`:''}</div>`}).join('')}
+  ${q.visit?'':waiting.map(p=>`<div class="waitrow"><span class="spin"></span><span style="flex:1;color:var(--ink)">${p.name}</span><span>확인 중</span></div>`).join('')}
+  <div class="info">${I.info}<span>응답은 약국이 직접 확인한 내용이에요. 방문 전에 전화로 한 번 더 확인하세요.</span></div>
+  ${q.visit?'':'<button class="cta text" data-act="cancelask">문의 취소하기</button>'}
+ </div></div>`}
+function emptyLive(){return `<div style="padding:40px 20px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center">${gi('live',56)}<b style="font-size:17px">진행 중인 문의가 없어요</b><span class="sub">홈에서 약을 고르면 주변 약국에 한 번에 물어볼 수 있어요.</span></div>`}
+
+/* ---------- 문의기록 ---------- */
+function recBody(){
+ let body='';
+ if(S.rtab==='live'){body=S.inq?`<div class="rec"><span class="d">오늘</span><button class="tt" data-go="live"><span>${S.inq.med}</span><span class="chev">${I.chev}</span></button><span class="ph">약국 ${S.inq.ph.length}곳에 문의</span><div class="tags">${S.inq.visit?'<span class="tag tg-blue">방문 예정</span>':`<span class="tag tg-blue">응답 ${S.inq.resp.length}/${S.inq.ph.length}</span>`}</div></div>`:emptyLive()}
+ else if(S.rtab==='past'){const F=[['all','전체'],['done','방문 완료'],['diff','응답이 달랐어요'],['end','취소·만료']];
+  const L=S.past.filter(p=>S.rf==='all'||(S.rf==='done'&&p.kind==='done')||(S.rf==='diff'&&p.fb==='달랐어요')||(S.rf==='end'&&p.kind!=='done'));
+  body=`<div class="chips" style="margin:0;padding:6px 20px 10px">${F.map(f=>`<button class="chip" data-rf="${f[0]}" aria-pressed="${S.rf===f[0]}">${f[1]}</button>`).join('')}</div>
+   ${L.map(p=>`<div class="rec"><span class="d">${p.d}</span><button class="tt" data-quick="${p.m.replace(/ 외 \d+개$/,'')}"><span>${p.m}</span><span class="chev">${I.chev}</span></button><span class="ph">${p.ph} · ${p.kind==='done'?'방문 완료':p.kind==='cancel'?'취소':'만료'}</span>
+    ${p.kind==='done'&&p.fb?`<div class="call ${p.fb==='같았어요'?'c-green':'c-red'}"><p>약국 응답이 실제와 ${p.fb}</p>${p.fb==='달랐어요'?'<div class="tags"><span class="tag tg-red">재고 없음</span><span class="tag tg-red">함량 다름</span></div>':''}</div>`:''}
+    ${p.kind!=='done'?`<div class="call c-gray"><p>${p.kind==='cancel'?'문의를 취소했어요':'응답 유효시간이 지났어요'}</p></div>`:''}</div>`).join('')||'<p class="sub" style="padding:20px">해당하는 기록이 없어요.</p>'}`}
+ else if(S.rtab==='ord'){body=S.orders.length?S.orders.map(o=>`<div class="rec"><span class="d">주문번호 ${o.no} · ${o.ph.name} · ${METHODS.find(x=>x.id===o.m).name}</span><div class="tt" style="cursor:default"><span>${o.label}</span><span style="font-size:15px;flex:none">${won(o.tot)}</span></div>
+   ${o.cancel?'<div class="call c-gray"><p>주문을 취소했어요 · 결제도 취소됐어요</p></div>':`<div class="ostep">${OST(o).map((_,i)=>`<div class="${o.st>=i?'on':''}"></div>`).join('')}</div><div class="otl">${OST(o).map((s,i)=>`<span style="${o.st===i?'color:var(--blue);font-weight:700':''}">${s}</span>`).join('')}</div>
+   ${o.st===0?`<div class="acts a2"><button data-act="call" data-p="${o.ph.id}">약국 전화</button><button data-ocancel="${o.no}">주문 취소</button></div>`:o.st===2&&o.m==='pick'?`<div class="call c-blue"><p>약국에서 픽업 번호 ${o.no}를 말씀해 주세요</p></div>`:''}
+   ${o.m==='deliv'&&o.st>=1?`<button class="trk${o.st===3?' done':''}" data-track="${o.no}"><span style="font-size:20px">${o.st===3?'✅':'🛵'}</span><b>${o.st===3?'문 앞에 두고 갔어요':o.st===2?`약 ${dleft(o)}분 후 도착`:'약국에서 포장하고 있어요'}</b><span>배달 현황 ›</span></button>`:''}`}</div>`).join('')
+  :`<div style="padding:40px 20px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center">${gi('box',56)}<b style="font-size:17px">아직 주문이 없어요</b><span class="sub">홈의 상황별 상품에서 미리 결제하고 받아 보세요.</span></div>`}
+ else if(S.rtab==='meds'){body=`<div class="pad" style="gap:0">${S.saved.map(s=>`<div class="li" style="cursor:default">${gi('pill')}<span class="t"><b>${s}</b><span>복용 중인 약</span></span><button class="mini" data-quick="${s}">다시 문의</button></div>`).join('')}<div class="info" style="margin-top:12px">${I.shield}<span>복용 중인 약은 선택 동의한 경우에만 계정에 저장돼요.</span></div></div>`}
+ else {body=`<div class="pad" style="gap:0">${[...S.fav].map(P).map(p=>`<div class="li" data-pd="${p.id}">${gi('fav')}<span class="t"><b>${p.name}${S.main===p.id?' <span class="tag tg-yellow" style="margin-left:4px">대표</span>':''}</b><span>${km(p.d)} · ${p.hours}</span></span>${S.main===p.id?`<span class="chev">${I.chev}</span>`:`<button class="mini gray" data-act="setmain" data-p="${p.id}">대표로</button>`}</div>`).join('')||'<p class="sub">아직 단골 약국이 없어요. 약국 상세에서 저장할 수 있어요.</p>'}</div>`}
+ return body}
+function vRec(){if(!['live','past','ord'].includes(S.rtab))S.rtab='live';
+ return `<div class="view"><div class="nav"><span class="sp"></span><h4>${T('내역')}</h4><span class="sp"></span></div>
+  <div style="padding:2px 20px 10px"><div class="seg">${[['live','진행 중'],['past','지난 문의'],['ord','주문']].map(t=>`<button data-rtab="${t[0]}" aria-pressed="${S.rtab===t[0]}">${T(t[1])}${t[0]==='ord'&&S.orders.some(o=>!o.cancel&&o.st<(o.m==='deliv'?3:2))?' •':''}</button>`).join('')}</div></div>
+  ${recBody()}</div>`}
+function vMy(){const keep=S.rtab;S.rtab=S.my;const b=recBody();S.rtab=keep;
+ return `<div class="view">${nav(S.my==='meds'?'복용 중인 약':'단골 약국','me')}${b}</div>`}
+
+/* ---------- 배달 현황 ---------- */
+function vTrack(){const o=S.orders.find(x=>x.no===S.trackNo),st=o.st,pr=st>=3?1:st===2?dprog(o):0;
+ const A={x:24,y:28},B={x:76,y:72},R={x:A.x+(B.x-A.x)*pr,y:A.y+(B.y-A.y)*pr};
+ const head=st>=3?'배달을 완료했어요':st===2?`${dleft(o)}분 후 도착 예정`:'곧 배달을 시작해요';
+ const msg=st<1?'약국이 주문을 확인하고 있어요':st<2?'약국에서 상품을 포장하고 있어요':st<3?`라이더가 상품을 들고 가고 있어요 · 도착 예정 ${clock(o.t+DSTART+15*60000)}`:'문 앞에 두고 갔어요. 상품을 확인해 주세요.';
+ return `<div class="view">
+ <div class="map tmap">${mapSvg()}
+  <svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M${A.x} ${A.y} L${B.x} ${B.y}" stroke="var(--blue)" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round" fill="none" vector-effect="non-scaling-stroke" opacity=".55"/><path d="M${A.x} ${A.y} L${R.x} ${R.y}" stroke="var(--blue)" stroke-width="4" stroke-linecap="round" fill="none" vector-effect="non-scaling-stroke"/></svg>
+  <span class="tpin" style="left:${A.x}%;top:${A.y}%">🏪<em>${o.ph.name}</em></span>
+  <span class="tpin" style="left:${B.x}%;top:${B.y}%">🏠<em>우리 집</em></span>
+  ${st>=2&&st<3?`<span class="tpin rider" style="left:${R.x}%;top:${R.y}%" role="img" aria-label="라이더 위치">🛵</span>`:''}
+  <button class="ib" style="position:absolute;top:8px;left:8px;background:var(--bg);box-shadow:var(--shadow)" aria-label="뒤로" data-go="rec">${I.back}</button>
+ </div>
+ <div class="lsheet"><span class="grab"></span>
+  <div><div class="eb">${o.ph.name}</div><h1 class="h1" style="font-size:26px">${head}</h1><p class="sub" style="margin:6px 0 0">${msg}</p></div>
+  <div class="tsteps">${OST(o).map((s,i)=>`<div class="${st>=i?'on':''}${st===i?' cur':''}"><i></i>${s}</div>`).join('')}</div>
+  ${st===2?`<div class="row" style="cursor:default"><span class="gi" style="background:var(--blue-soft);font-size:20px">🛵</span><span class="t"><b>배달 파트너</b><span>안심번호로 연결돼요</span></span><button class="mini" data-act="rcall">전화</button></div>`:''}
+  <dl class="kv" style="padding:4px 0 8px"><dt>주문번호</dt><dd>${o.no}</dd><dt>상품</dt><dd>${o.label}</dd><dt>받는 곳</dt><dd>대전 중구 중앙로 101, 302호</dd><dt>결제 금액</dt><dd>${won(o.tot)}</dd></dl>
+  <button class="cta text" data-act="call" data-p="${o.ph.id}" style="margin-bottom:16px">약국에 전화하기</button>
+ </div></div>`}
+
+/* ---------- 약국찾기 ---------- */
+function vNearby(){const L=PH.filter(p=>fpass(p,S.nf));return `<div class="view">
+ <div class="nav"><span class="sp"></span><h4>${T('약국찾기')}</h4><span class="sp"></span></div>
+ <div class="chips" style="margin:0 0 10px;padding:2px 16px">${FILTERS.map(f=>`<button class="chip" data-nf="${f[0]}" aria-pressed="${S.nf===f[0]}">${f[1]}</button>`).join('')}</div>
+ <div class="map">${mapSvg()}<div class="me" style="left:50%;top:52%"></div>${L.map(p=>`<button class="pin" style="left:${p.x}%;top:${p.y}%" data-pd="${p.id}">${p.name.replace('약국','')}</button>`).join('')}${locBar()}</div>
+ <div class="lsheet"><span class="grab"></span>
+ ${S.permDismissed?'':`<div class="row" style="cursor:default;flex-direction:column;align-items:stretch;gap:12px"><div style="display:flex;gap:12px;align-items:center">${gi('open')}<span class="t"><b>위치 권한 없이도 쓸 수 있어요</b><span>허용하지 않아도 동·역 이름으로 찾을 수 있어요</span></span></div><div class="acts" style="grid-template-columns:1fr 1fr"><button style="background:var(--bg)" data-act="loc" data-perm="1">주소로 찾기</button><button class="pri" data-perm="1">위치 허용</button></div></div>`}
+ <div class="sel"><span>${FILTERS.find(f=>f[0]===S.nf)[1]} ${L.length}곳 · 가까운 순</span></div>
+ <div>${L.map(p=>`<div class="prow" data-pd="${p.id}"><span class="t"><b>${p.name}</b><span class="m">${ptags(p)}${p.yak?'<span class="tag tg-blue">약리 문의</span>':''}</span><span class="m">${p.hours}</span></span><span style="display:flex;flex-direction:column;align-items:flex-end;gap:8px"><span class="dist">${km(p.d)}</span><button class="mini" data-act="call" data-p="${p.id}">전화</button></span></div>`).join('')||'<p class="sub">조건에 맞는 약국이 없어요. 필터를 바꾸거나 위치를 옮겨 보세요.</p>'}</div>
+ <p class="sub" style="font-size:12px;margin:0 0 20px">운영 시간은 공공데이터 기준이라 실제와 다를 수 있어요.</p></div></div>`}
+
+/* ---------- 약국 상세 (프로필 카드형) ---------- */
+function storeArt(){return `<svg viewBox="0 0 200 170" aria-hidden="true"><rect x="30" y="60" width="140" height="110" rx="6" fill="var(--bg)"/><path d="M22 62 36 30h128l14 32z" fill="#4C8DF6"/><path d="M36 30h20l-6 32H22zM76 30h20l-2 32H70zM116 30h20l2 32h-24zM156 30h8l14 32h-20z" fill="#9CC2FF"/><rect x="88" y="4" width="24" height="24" rx="5" fill="#2FBF71"/><path d="M100 9v14M93 16h14" stroke="#fff" stroke-width="4" stroke-linecap="round"/><rect x="48" y="84" width="44" height="40" rx="4" fill="var(--blue-soft)"/><rect x="110" y="84" width="42" height="86" rx="4" fill="var(--fill2)"/><circle cx="144" cy="128" r="3" fill="var(--ink3)"/><rect x="56" y="98" width="10" height="18" rx="5" fill="#FFB547"/><rect x="70" y="102" width="14" height="14" rx="3" fill="#38C3B9"/></svg>`}
+function vPd(){const p=P(S.sheetP),fav=S.fav.has(p.id);return `<div class="view">
+ <div class="hero">${nav('',S.pdBack||'nearby')}${storeArt()}</div>
+ <div class="pcard"><div><span class="now${p.open?'':' off'}">${p.open?'지금 영업 중':'영업 종료'}</span><h2>${p.name}</h2><div class="addr"><span>${p.addr}</span><i></i><span>${km(p.d)}</span></div></div>
+  <div class="tags">${ptags(p)}${p.yak?'<span class="tag tg-blue">약리 문의 가능</span>':'<span class="tag tg-gray">전화 확인만 가능</span>'}</div>
+  <div class="acts a2"><button data-act="fav" data-p="${p.id}" aria-pressed="${fav}" style="${fav?'background:var(--yellow-soft);color:#B98800':''}">${fav?'★ 단골 약국':'☆ 단골로 등록'}</button><button data-act="call" data-p="${p.id}">전화</button></div>
+  ${p.news?`<div class="news"><em>소식</em><span>${p.news}</span></div>`:''}
+  ${fav?`<div class="li" style="cursor:default;border:0;padding:0"><span class="t"><b>휴무·입고 소식 알림</b><span>이 약국이 직접 올린 소식만 알려드려요</span></span><button class="switch" data-act="favalert" aria-pressed="${S.favAlert}" aria-label="단골 약국 소식 알림"></button></div>`:''}
+  ${p.shop?`<button class="row" data-shopp="${p.id}">${gi('box')}<span class="t"><b>픽업·배달 상품 보기</b><span>건강식품·의약외품·더마 코스메틱</span></span><span class="chev">${I.chev}</span></button>`:''}
+  <div class="hr"></div>
+  <dl class="hours"><dt>평일</dt><dd>${p.hours}</dd><dt>토요일</dt><dd>${p.hol?'10:00 ~ 18:00':'휴무'}</dd><dt>일·공휴일</dt><dd>${p.hol?'10:00 ~ 17:00':'휴무'}</dd><dt>전화</dt><dd style="user-select:all">${p.tel}</dd></dl>
+  <div class="hr"></div>
+  <p class="sub" style="font-size:12px;margin:0 0 8px">운영시간은 공공데이터 기준이라 실제와 다를 수 있어요.</p>
+ </div>
+ <div class="bottom">${p.yak?`<button class="cta" data-act="askhere" data-p="${p.id}">이 약국에 문의하기</button>`:`<button class="cta" data-act="call" data-p="${p.id}">전화로 재고 확인</button>`}</div></div>`}
+
+/* ---------- 내 정보 / 담당자 ---------- */
+function vMe(){return `<div class="view gray"><div class="nav"><span class="sp"></span><h4>${T('내 정보')}</h4><span class="sp"></span></div><div class="gwrap">
+ <div class="sc"><div class="prof"><span class="av">${I.me}</span><div style="flex:1"><b>${S.guest?'둘러보는 중':'김약리 님'}</b><span class="sub">${S.guest?'로그인하면 문의·주문 기록이 저장돼요':'환자 계정'}</span></div>${S.guest?'<button class="mini" data-go="login">로그인</button>':''}</div></div>
+ <div class="grp">${[['복용 중인 약',S.saved.length+'개','meds','my'],['단골 약국',S.fav.size+'곳','fav','my'],['지난 문의',S.past.length+'건','past','rtab'],['주문 내역',S.orders.length+'건','ord','rtab']].map(r=>`<button class="li" data-${r[3]}="${r[2]}"><span class="t"><b>${T(r[0])}</b></span><span class="r">${r[1]}</span><span class="chev">${I.chev}</span></button>`).join('')}</div>
+ <div class="grp-h">${T('설정')}</div>
+ <div class="grp">${[['알림',notiSummary(),'set_noti'],['화면',dispSummary(),'set_disp'],['언어',langName(),'set_lang'],['동의 내역·서명 보관','',''],['개인정보 삭제','','']].map(r=>`<button class="li" ${r[2]?`data-go="${r[2]}"`:''}><span class="t"><b>${T(r[0])}</b></span><span class="r">${r[1]}</span><span class="chev">${I.chev}</span></button>`).join('')}</div>
+ ${S.guest?'':`<div class="grp"><button class="li" data-act="logout"><span class="t"><b style="color:var(--red)">${T('로그아웃')}</b></span></button></div>`}
+ <div class="grp"><button class="li" data-go="staff"><span class="t"><b>${T('약국 담당자 업무함')}</b><span>${T('승인된 계정만 볼 수 있어요')}</span></span><span class="chev">${I.chev}</span></button></div>
+ </div></div>`}
+const langName=()=>S.lang==='sys'?T('시스템 설정'):S.lang==='en'?'English':'한국어';
+const dispSummary=()=>`${T(S.theme==='sys'?'시스템 설정':S.theme==='light'?'라이트':'다크')} · ${T([['0.9','작게'],['1','기본'],['1.15','크게'],['1.3','아주 크게']].find(x=>+x[0]===S.ts)[1])}`;
+const notiSummary=()=>{const on=Object.values(S.ns).filter(n=>n.inapp||n.push).length;return S.pushOS==='off'?'푸시 꺼짐':`${on}개 켜짐`};
+const tick=`<span class="tick">${I.check.replace('stroke-width="3.4"','stroke-width="2.6"')}</span>`;
+function vSetLang(){const L=[['sys','시스템 설정','기기 언어를 따라가요'],['ko','한국어','Korean'],['en','English','영어']];
+ return `<div class="view gray">${nav(T('언어'),'me')}<div class="gwrap">
+ <div class="grp"><div class="opts" role="radiogroup" aria-label="${T('언어')}">${L.map(l=>`<button class="optrow" role="radio" data-lang="${l[0]}" aria-checked="${S.lang===l[0]}"><span class="t"><b>${l[0]==='sys'?T(l[1]):l[1]}</b><span class="s">${l[2]}</span></span>${tick}</button>`).join('')}</div></div>
+ <p class="sub" style="padding:0 8px;margin:0;font-size:12px;line-height:1.6">${S.lang==='en'?'Tabs, home and settings are translated in this prototype. Medicine names and pharmacy responses stay as written by the pharmacy.':'바꾸면 다시 로그인하지 않고 바로 적용돼요. 약 이름과 약국 응답은 약국이 쓴 그대로 보여줘요.'}</p></div></div>`}
+function vSetDisp(){const SZ=[[0.9,'작게'],[1,'기본'],[1.15,'크게'],[1.3,'아주 크게']],i=SZ.findIndex(x=>x[0]===S.ts);
+ return `<div class="view gray">${nav(T('화면'),'me')}<div class="gwrap">
+ <section class="sc"><h3>${T('테마')}</h3><div class="themes">${[['sys','시스템 설정','th-sys'],['light','라이트','th-light'],['dark','다크','th-dark']].map(t=>`<button data-theme-set="${t[0]}" aria-pressed="${S.theme===t[0]}"><i class="${t[2]}"></i>${T(t[1])}</button>`).join('')}</div>
+  <span class="sub" style="font-size:12.5px">시스템 설정은 기기의 라이트·다크 모드를 따라가요.</span></section>
+ <section class="sc"><h3>${T('글자 크기')}</h3><div class="tsize">
+  <div class="lbl"><span style="font-size:13px">가</span><b style="color:var(--blue);font-size:15px">${T(SZ[i][1])}</b><span style="font-size:20px">가</span></div>
+  <input type="range" id="tsr" min="0" max="3" step="1" value="${i}" aria-label="${T('글자 크기')}" aria-valuetext="${SZ[i][1]}">
+  <div class="tprev" style="--ts:${S.ts}"><b>타이레놀정 500mg</b><span>은행동온누리약국 · 원처방약 확인됨</span></div>
+  <span class="sub" style="font-size:12.5px">기기에서 설정한 큰 글씨와 함께 적용돼요.</span></div></section>
+ <div class="grp"><div class="li" style="cursor:default"><span class="t"><b>${T('움직임 줄이기')}</b><span>화면 전환·스플래시 애니메이션을 줄여요</span></span><button class="switch" data-act="reduce" aria-pressed="${S.reduce}" aria-label="${T('움직임 줄이기')}"></button></div></div>
+ </div></div>`}
+function vSetNoti(){const off=S.pushOS!=='on';
+ return `<div class="view gray">${nav(T('알림'),'me')}<div class="gwrap">
+ ${S.pushOS==='on'?'':`<section class="sc" style="gap:12px"><div style="display:flex;gap:12px;align-items:center"><span class="gi" style="background:var(--blue-soft);color:var(--blue)">${I.bell}</span><span style="flex:1"><b style="display:block">${S.pushOS==='off'?'기기에서 푸시 알림이 꺼져 있어요':'앱을 닫아도 응답을 알려드릴까요?'}</b><span class="sub" style="font-size:13px">${S.pushOS==='off'?'기기 설정 → 약리 → 알림에서 켤 수 있어요':'푸시를 켜야 앱 밖에서도 받아요'}</span></span></div>
+  <button class="cta soft" style="min-height:46px;padding:11px;font-size:15px" data-act="${S.pushOS==='off'?'ossettings':'askpush'}">${S.pushOS==='off'?'기기 설정 열기':'푸시 알림 켜기'}</button></section>`}
+ <section class="sc" style="gap:6px"><div class="nhead"><span style="text-align:left">종류</span><span>${T('인앱')}</span><span>${T('푸시')}</span></div>
+  ${NCATS.map(c=>`<div class="nrow"><span><b>${c[1]}</b><span class="s">${c[2]}</span></span>
+   <button class="switch" data-ns="${c[0]}:inapp" aria-pressed="${S.ns[c[0]].inapp}" aria-label="${c[1]} ${T('인앱')}"></button>
+   <button class="switch" data-ns="${c[0]}:push" aria-pressed="${!off&&S.ns[c[0]].push}" aria-label="${c[1]} ${T('푸시')}" ${off?'disabled':''}></button></div>`).join('')}
+ </section>
+ <div class="grp"><div class="li" style="cursor:default"><span class="t"><b>야간 광고성 알림 끄기</b><span>21시~다음 날 8시에는 혜택·이벤트 푸시를 보내지 않아요</span></span><button class="switch" data-act="quiet" aria-pressed="${S.quiet}" aria-label="야간 광고성 알림 끄기"></button></div></div>
+ <div class="info">${I.info}<span><b style="color:var(--ink)">인앱</b>은 앱을 쓰는 중에 화면 위로, <b style="color:var(--ink)">푸시</b>는 앱을 닫았을 때 휴대폰 알림으로 받아요. 둘 다 꺼도 알림 목록에는 남아요.</span></div>
+ <button class="cta soft" data-act="testnoti" ${off&&!Object.values(S.ns).some(n=>n.inapp)?'disabled':''}>알림 미리 받아보기</button>
+ </div></div>`}
+function vStaff(){const items=[['아모잘탄정 5/50mg','은행동 · 180m','2분 전'],['리피토정 10mg','대흥동 · 640m','6분 전']];
+ const n=items.filter((_,i)=>S.staffSel[i]!=='sent').length;
+ return `<div class="view gray">${nav('약국 업무함','me')}<div class="gwrap">
+ <div class="sc" style="padding:18px 20px"><div class="eb">새 문의 ${n}건</div><span class="sub">상태를 누르고 보내면 끝나요. 이용자 개인정보는 보이지 않아요.</span></div>
+ ${items.map((it,i)=>{const sent=S.staffSel[i]==='sent';return `<div class="sc"${sent?' style="opacity:.55"':''}><div class="sel"><span>${it[1]} 이용자</span><span>${it[2]}</span></div><h3 style="margin-top:-8px">${it[0]}</h3>
+ <div class="big4">${[['ok','원처방약 있음'],['cand','후보 상담 가능'],['no','없음'],['chk','확인 필요']].map(b=>`<button data-staff="${i}:${b[0]}" aria-pressed="${S.staffSel[i]===b[0]}" ${sent?'disabled':''}>${b[1]}</button>`).join('')}</div>
+ <button class="cta${sent?'':' dark'}" ${S.staffSel[i]&&!sent?'':'disabled'} data-act="staffsend" data-i="${i}">${sent?'응답 보냄 ✓':'30분 유효로 응답 보내기'}</button></div>`}).join('')}</div></div>`}
+
+/* ---------- 시트 ---------- */
+function sheetCall(){const p=P(S.sheetP);return `<div class="sheet"><span class="grab"></span><div><div class="eb">${p.name}</div><h2 class="h1">전화로 재고를<br>확인해 주세요</h2></div><div class="row" style="cursor:default;justify-content:center;font-size:24px;font-weight:800;user-select:all;letter-spacing:.02em">${p.tel}</div><p class="pnote" style="min-height:0">내 번호는 약국에 전달되지 않아요.</p><button class="cta dark" data-close="1">닫기</button></div>`}
+function sheetVisit(){const p=P(S.sheetP);const w=WHEN.find(x=>x[0]===S.when);return `<div class="sheet"><div style="display:flex;justify-content:flex-end"><button class="ib" data-close="1" aria-label="닫기">${I.x}</button></div>
+ <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:8px"><h2 class="h1">언제 방문하실<br>건가요?</h2>${gi('store',64)}</div>
+ <div class="popts" style="padding-top:10px">${WHEN.map(x=>`<button class="popt" data-when="${x[0]}" aria-pressed="${S.when===x[0]}">${x[1]}</button>`).join('')}</div>
+ <p class="pnote">${w[2]}<br>방문 예정으로 표시하면 응답하지 않은 약국의 문의는 닫혀요.</p>
+ <button class="cta dark" data-act="visitok" data-p="${p.id}">${p.name} 방문 예정으로 표시</button></div>`}
+function sheetCancel(){const w=S.inq.ph.length-S.inq.resp.length;return `<div class="sheet"><span class="grab"></span><h2 class="h1">문의를 취소할까요?</h2><p class="sub" style="margin:-6px 0 0">${w?`아직 응답하지 않은 약국 ${w}곳에 취소가 전달돼요.`:'받은 응답은 지난 문의에 남아요.'}</p><div class="acts" style="grid-template-columns:1fr 1fr"><button data-close="1">계속 기다리기</button><button style="background:var(--red);color:#fff" data-act="cancel">취소하기</button></div></div>`}
+function sheetFb(){const p=P(S.inq.visitP);return `<div class="sheet"><span class="grab"></span><div><div class="eb">${p.name}</div><h2 class="h1">약국 응답이<br>실제와 같았나요?</h2></div><div class="rows"><button class="row" data-fb="같았어요"><span class="ck on">${I.check}</span><span class="t"><b>네, 같았어요</b><span>응답대로 약을 받았어요</span></span></button><button class="row" data-fb="달랐어요"><span class="ck" style="background:var(--red)">${I.x.replace('stroke-width="2.2"','stroke-width="3.4" style="opacity:1;color:#fff"')}</span><span class="t"><b>아니요, 달랐어요</b><span>재고가 없었거나 함량이 달랐어요</span></span></button></div><button class="cta text" data-fb="건너뜀">건너뛰기</button></div>`}
+function sheetLoc(){return `<div class="sheet"><span class="grab"></span><h2 class="h1">어디 근처 약국을<br>찾을까요?</h2>
+ <label class="field">${I.search}<input id="locq" placeholder="동·도로명·역·건물 이름" autocomplete="off"></label>
+ <button class="row" data-setloc="대전 중구 은행동"><span class="gi" style="background:var(--blue-soft);color:var(--blue)">${I.pin}</span><span class="t"><b>현재 위치 사용</b><span>위치 권한이 필요해요</span></span></button>
+ <div class="list">${PLACES.map(pl=>`<button class="li" data-setloc="${pl}"><span class="t"><b>${pl}</b><span>${pl===S.loc?'지금 설정된 위치':'주소로 설정'}</span></span>${pl===S.loc?ck(true):''}</button>`).join('')}</div></div>`}
+function sheetFavok(){const p=P(S.sheetP);return `<div class="sheet"><span class="grab"></span><div><div class="eb">${p.name}</div><h2 class="h1">단골 약국으로<br>등록했어요</h2></div>
+ <div class="benefit">${[['📨','var(--blue-soft)','문의할 때 먼저 골라져요','다른 약국과 함께 거리순으로 보이고, 직접 뺄 수 있어요'],['📢','var(--orange-soft)','휴무·입고 소식을 받아요','약국이 직접 올린 소식만 알려드려요'],['🛍️','var(--green-soft)','상품을 살 때 기본 약국이 돼요','픽업·배달 약국으로 먼저 골라져요']].map(b=>`<div><span class="gi" style="background:${b[1]}">${b[0]}</span><div>${b[2]}<span>${b[3]}</span></div></div>`).join('')}</div>
+ ${S.fav.size>1?`<button class="row" data-act="setmain" data-p="${p.id}">${ck(S.main===p.id)}<span class="t"><b>대표 단골 약국으로 정하기</b><span>홈 화면에 이 약국이 보여요</span></span></button>`:''}
+ <button class="cta dark" data-close="1">확인</button></div>`}
+function sheetShop(){const L=PH.filter(x=>x.shop).sort((a,b)=>(S.fav.has(b.id)-S.fav.has(a.id))||a.d-b.d);return `<div class="sheet"><span class="grab"></span><h2 class="h1">어느 약국에서<br>살까요?</h2>
+ <div class="list">${L.map(p=>`<button class="li" data-setshop="${p.id}"><span class="t"><b>${S.fav.has(p.id)?'★ ':''}${p.name}</b><span>${km(p.d)} · 픽업${p.deliv?' · 배달':''}${p.parcel?' · 택배':''}</span></span>${p.id===S.shopP?ck(true):''}</button>`).join('')}</div>
+ <p class="sub" style="font-size:12px;margin:0">단골 약국을 먼저, 나머지는 가까운 순으로 보여줘요.</p></div>`}
+function sheetCartswap(){return `<div class="sheet"><span class="grab"></span><h2 class="h1">다른 약국 상품이<br>담겨 있어요</h2><p class="sub" style="margin:-6px 0 0">장바구니에는 한 약국 상품만 담을 수 있어요. ${P(S.cartPh).name} 상품을 비우고 새로 담을까요?</p><div class="acts a2"><button data-close="1">그대로 두기</button><button class="pri" data-act="cartreplace">비우고 담기</button></div></div>`}
+const SHEETS={cartswap:sheetCartswap,favok:sheetFavok,shop:sheetShop,med:sheetMed,call:sheetCall,visit:sheetVisit,cancel:sheetCancel,fb:sheetFb,loc:sheetLoc};
+
+const VIEWS={set_lang:vSetLang,set_disp:vSetDisp,set_noti:vSetNoti,my:vMy,track:vTrack,cart:vCart,login:vLogin,email:vEmail,cat:vCat,prod:vProd,pay:vPay,paid:vPaid,home:vHome,search:vSearch,scan:vScan,save:vSave,pick:vPick,live:vLive,rec:vRec,nearby:vNearby,pd:vPd,me:vMe,staff:vStaff,noti:vNoti};
+const TABS=[['home','홈',I.home,'home'],['near','약국찾기',I.map,'nearby'],['rec','내역',I.rec,'rec'],['me','내 정보',I.me,'me']];
+function render(){
+ const st=scr.scrollTop;
+ const root=document.documentElement;if(S.theme==='sys')delete root.dataset.theme;else root.dataset.theme=S.theme;
+ const ph=$('.phone');ph.style.setProperty('--ts',S.ts);ph.classList.toggle('ts',S.ts!==1);ph.classList.toggle('reduce',S.reduce);
+ document.documentElement.lang=S.lang==='en'?'en':'ko';
+ scr.innerHTML=VIEWS[S.view]();
+ scr.scrollTop=st;
+ const v=scr.firstElementChild;
+ $('#sbar').style.setProperty('--sbar',S.view==='scan'&&S.scanStep!=='ocr'?'#000':S.view==='pd'?'var(--blue-soft)':S.view==='prod'?'var(--fill)':getComputedStyle(v).backgroundColor);
+ $('#sbar').style.color=S.view==='scan'&&S.scanStep!=='ocr'?'#fff':'';
+ $('#tabbar').hidden=['set_lang','set_disp','set_noti','track','my','cart','login','email','prod','pay','paid','scan','save','pick','pd','search','live','staff','noti'].includes(S.view);
+ layer.innerHTML=(S.sheet&&SHEETS[S.sheet]?`<div class="dim" data-close="1">${SHEETS[S.sheet]()}</div>`:'')+(S.pushQ?`<div class="push" role="status"><span class="ic">${MARK}</span><span class="t"><span class="h"><span>약리</span><span>지금</span></span><b>${S.pushQ[0]}</b>${S.pushQ[1]}</span></div>`:'')
+  +(S.alert?`<div class="alert" role="alertdialog" aria-label="알림 권한"><div><p><b>'약리'에서 알림을 보내고자 합니다</b>경고, 사운드 및 아이콘 배지가 알림에 포함될 수 있습니다. 설정에서 이를 구성할 수 있습니다.</p><div class="ab"><button data-act="pushdeny">허용 안 함</button><button data-act="pushallow">허용</button></div></div></div>`:'')
+  +(S.toast?`<div class="toast"><span class="gi">${I.bell}</span><div><b>${S.toast[0]}</b>${S.toast[1]}</div></div>`:'');
+ $('#tabbar').innerHTML=TABS.map(t=>`<button data-go="${t[3]}" data-tab="${t[0]}" ${S.tab===t[0]?'aria-current="page"':''}>${t[2]}${T(t[1])}${t[0]==='rec'&&S.inq&&S.unseen?'<span class="dot"></span>':''}</button>`).join('');
+ const em=$('#em'); if(em){const pw=$('#pw'),upd=()=>{S.em=em.value.trim();S.pw=pw.value;const okE=/^\S+@\S+\.\S+$/.test(S.em),okP=S.pw.length>=(S.amode==='signup'?8:1);$('#authgo').disabled=!(okE&&okP);$('#emerr').hidden=okE||!S.em||document.activeElement===em;const pe=$('#pwerr');if(pe)pe.hidden=okP||!S.pw};em.oninput=upd;pw.oninput=upd;em.onblur=upd;upd();
+  $('#peek').onclick=()=>{const on=pw.type==='password';pw.type=on?'text':'password';$('#peek').textContent=on?'숨기기':'보기';$('#peek').setAttribute('aria-pressed',on)}}
+ const tsr=$('#tsr');if(tsr){tsr.oninput=e=>{S.ts=[0.9,1,1.15,1.3][+e.target.value];render();$('#tsr').focus()}}
+ const q=$('#q'); if(q){q.oninput=e=>{S.q=e.target.value.trim();const pos=e.target.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(pos,pos)}}
+}
+function startInquiry(){
+ timers.forEach(clearTimeout);timers=[];S._s2=0;
+ const ph=inRange().filter(p=>S.picked.has(p.id));
+ const meds=S.medList&&S.medList.length?S.medList:[S.medLabel];
+ S.inq={med:S.medLabel,meds,ph,resp:[],t:Date.now(),visit:false,visitP:null,when:'30'};S.unseen=false;S.checks={};
+ const pool=['ok','cand','chk','no','ok'];
+ ph.forEach((p,i)=>{timers.push(setTimeout(()=>{if(!S.inq||S.inq.visit)return;
+   const items=meds.map((m,j)=>({m,s:pool[(i+j)%pool.length]}));
+   const s=items.some(x=>x.s==='ok')?'ok':items.some(x=>x.s==='cand')?'cand':items.some(x=>x.s==='chk')?'chk':'no';
+   S.inq.resp.push({p,s,items,min:[30,20,45,30,15][i%5],at:Date.now()});S.unseen=S.view!=='live';
+   notify('resp','응답이 도착했어요',`${p.name} · ${STATUS[s][0]}`)},3500+i*2800))});
+ go('live','rec');
+}
+function quick(label){const base=label.replace(/ [\d/]+mg$/,'');const idx=MEDS.findIndex(m=>m.name.startsWith(base));S.med=idx<0?0:idx;S.str=(label.match(/[\d/]+mg$/)||[null])[0];S.medLabel=label;S.medList=null;S.fromScan=false;go('pick','home')}
+function today(){return '2026. 11. 24.'}
+function finish(fb){const q=S.inq;const p=P(q.visitP);S.past.unshift({m:q.med,d:today(),ph:p.name,kind:'done',fb:fb==='건너뜀'?null:fb});S.noti.unshift({b:`${p.name} 방문 완료로 기록했어요`,t:'방금'});S.inq=null;S.unseen=false;S.rtab='past';S.rf='all';go('home','home');toast('방문 완료로 기록했어요',fb!=='건너뜀'?'알려주셔서 고마워요':'문의기록에서 다시 볼 수 있어요')}
+
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-go],[data-act],[data-med],[data-quick],[data-tog],[data-rad],[data-close],[data-staff],[data-nf],[data-perm],[data-scan],[data-ocr],[data-ostr],[data-setloc],[data-pd],[data-chk],[data-fb],[data-hseg],[data-photo],[data-rtab],[data-rf],[data-str],[data-when],[data-save],[data-amode],[data-cat],[data-prod],[data-shopp],[data-method],[data-qty],[data-pm],[data-setshop],[data-askq],[data-ord],[data-ocancel],[data-cq],[data-track],[data-my],[data-lang],[data-theme-set],[data-ns]');
+ if(!t)return;
+ const d=t.dataset;
+ if(d.close&&e.target!==t&&!t.matches('button'))return;
+ if(d.close){S.sheet=null;render();return}
+ if(d.amode){S.amode=d.amode;S.pw='';go('email');return}
+ if(d.cat){if(S.view!=='cat')S.catBack=S.view;S.cat=d.cat;go('cat');return}
+ if(d.shopp){S.catBack=S.view;S.cat='shop';S.shopP=+d.shopp;go('cat');return}
+ if(d.lang){S.lang=d.lang;render();toast(d.lang==='en'?'Language changed':'언어를 바꿨어요',d.lang==='en'?'Applied right away':'바로 적용됐어요',1800);return}
+ if(d.themeSet){S.theme=d.themeSet;render();return}
+ if(d.ns){const [c,k]=d.ns.split(':');S.ns[c][k]=!S.ns[c][k];if(c==='mkt'&&S.ns[c][k])toast('혜택·이벤트 알림 수신에 동의했어요',`${today()} · 설정에서 언제든 끌 수 있어요`,2600);else render();return}
+ if(d.track){S.trackNo=+d.track;go('track');return}
+ if(d.my){S.my=d.my;go('my','me');return}
+ if(d.cq){const [id,v]=d.cq.split(':'),c=S.cart.find(x=>x.id===+id);if(c){if(v==='x')S.cart=S.cart.filter(x=>x!==c);else c.qty=Math.max(1,Math.min(9,c.qty+(+v)))}if(!S.cart.length)S.cartPh=null;render();return}
+ if(d.prod){S.prodBack=S.view==='search'?'search':'cat';S.prod=+d.prod;S.qty=1;S.method='pick';if(S.cat!=='shop'){const m=P(S.main);S.shopP=m&&S.fav.has(m.id)&&m.shop?m.id:PH.filter(x=>x.shop).sort((a,b)=>a.d-b.d)[0].id}go('prod');return}
+ if(d.method){S.method=d.method;render();return}
+ if(d.qty){S.qty=Math.max(1,Math.min(9,S.qty+(+d.qty)));render();return}
+ if(d.pm){S.pm=d.pm;render();return}
+ if(d.setshop){S.shopP=+d.setshop;const m=METHODS.find(x=>x.id===S.method);if(!P(S.shopP)[m.need])S.method='pick';S.sheet=null;render();return}
+ if(d.askq!=null){S.q=d.askq;S.fromScan=false;go('search','home');return}
+ if(d.ord){S.rtab='ord';go('rec','rec');return}
+ if(d.ocancel){const o=S.orders.find(x=>x.no===+d.ocancel);if(o&&o.st===0){o.cancel=true;toast('주문을 취소했어요','결제도 함께 취소돼요')}return}
+ if(d.perm){S.permDismissed=true;if(d.act!=='loc'){toast('위치를 허용했어요','내 주변 약국을 거리순으로 보여드려요')}}
+ if(d.nf){S.nf=d.nf;go('nearby','near');return}
+ if(d.rtab){S.rtab=d.rtab;go('rec','rec');return}
+ if(d.rf){S.rf=d.rf;render();return}
+ if(d.hseg){S.homeSeg=d.hseg;render();return}
+ if(d.photo){S.scanType=d.photo;S.scanStep='cam';S.back=S.view;go('scan');return}
+ if(d.go){const g=d.go;
+  if(g==='scanback'){S.scanStep='cam';go('scan');return}
+  if(g==='scanres'){S.scanStep='ocr';go('scan');return}
+  if(g==='live')S.unseen=false;
+  if(g==='noti'){S.notiHi=S.notiNew;S.notiNew=0}
+  if(g==='search')S.fromScan=false;
+  if(g==='cart'){if(S.view!=='cart'&&S.view!=='pay')S.cartBack=S.view;S.buy='cart';const ph=P(S.cartPh);if(ph&&!ph[METHODS.find(x=>x.id===S.method).need])S.method='pick'}
+  go(g,d.tab);return}
+ if(d.med!=null){S.med=+d.med;const m=MEDS[S.med];S.str=m.str.length===1?m.str[0]:null;S.sheet='med';render();return}
+ if(d.str){S.str=d.str;render();return}
+ if(d.quick){quick(d.quick);return}
+ if(d.tog){const id=+d.tog;S.picked.has(id)?S.picked.delete(id):S.picked.add(id);render();return}
+ if(d.rad){S.radius=+d.rad;render();return}
+ if(d.scan){S.scanType=d.scan;render();return}
+ if(d.ocr!=null){const o=S.ocr[+d.ocr];o.on=!o.on;render();return}
+ if(d.ostr){const [i,s]=d.ostr.split(':');S.ocr[+i].str=s;S.ocr[+i].on=true;render();return}
+ if(d.save!=null){if(d.save==='1'){S.medList.forEach(m=>{if(!S.saved.includes(m))S.saved.push(m)});toast('복용 중인 약에 저장했어요',`${S.medList.length}개 · 홈에서 바로 다시 문의할 수 있어요`)}go('pick');return}
+ if(d.setloc){S.loc=d.setloc;S.sheet=null;toast('위치를 바꿨어요',`${S.loc} 기준으로 다시 찾았어요`);return}
+ if(d.pd&&!d.act){S.sheetP=+d.pd;S.pdBack=['rec','home','my'].includes(S.view)?S.view:'nearby';go('pd');return}
+ if(d.chk){S.checks[d.chk]=!S.checks[d.chk];render();return}
+ if(d.when){S.when=d.when;render();return}
+ if(d.fb){S.sheet=null;finish(d.fb);return}
+ if(d.staff){const [i,v]=d.staff.split(':');S.staffSel[i]=v;render();return}
+ switch(d.act){
+  case 'banner':S.banner=(S.banner+1)%BANNERS.length;render();break;
+  case 'medok':{S.medLabel=medName(S.med)+' '+S.str;S.medList=null;S.fromScan=false;go('pick');break}
+  case 'all':{const l=inRange();const allOn=l.length&&l.every(p=>S.picked.has(p.id));l.forEach(p=>allOn?S.picked.delete(p.id):S.picked.add(p.id));render();break}
+  case 'send':startInquiry();break;
+  case 'call':S.sheet='call';S.sheetP=+d.p;render();break;
+  case 'visit':S.sheet='visit';S.sheetP=+d.p;S.when='30';render();break;
+  case 'visitok':{S.inq.visit=true;S.inq.visitP=+d.p;S.inq.when=S.when;timers.forEach(clearTimeout);S.sheet=null;toast('방문 예정으로 표시했어요','응답하지 않은 약국의 문의는 닫았어요',2600);break}
+  case 'done':S.sheet='fb';render();break;
+  case 'cancelask':S.sheet='cancel';render();break;
+  case 'cancel':{timers.forEach(clearTimeout);const q=S.inq;S.past.unshift({m:q.med,d:today(),ph:`응답 ${q.resp.length}/${q.ph.length}곳`,kind:'cancel'});S.inq=null;S.unseen=false;go('home','home');toast('문의를 취소했어요','받은 응답은 문의기록에 남아요');break}
+  case 'fav':{const id=+d.p;if(S.fav.has(id)){S.fav.delete(id);if(S.main===id)S.main=[...S.fav][0]||null;toast('단골 약국에서 뺐어요',P(id).name)}else{S.fav.add(id);if(!S.main||!S.fav.has(S.main))S.main=id;S.picked.add(id);S.sheetP=id;S.sheet='favok';render()}break}
+  case 'setmain':{S.main=+d.p;if(S.sheet)render();else toast('대표 단골 약국을 바꿨어요',`${P(S.main).name}이 홈에 보여요`);break}
+  case 'favalert':S.favAlert=!S.favAlert;render();break;
+  case 'shopsheet':S.sheet='shop';render();break;
+  case 'addcart':{if(S.cart.length&&S.cartPh!==S.shopP){S.sheet='cartswap';render();break}
+   const c=S.cart.find(x=>x.id===S.prod);c?c.qty=Math.min(9,c.qty+S.qty):S.cart.push({id:S.prod,qty:S.qty});S.cartPh=S.shopP;toast('장바구니에 담았어요',`${P(S.shopP).name} · ${cartN()}개`,2000);break}
+  case 'cartreplace':S.cart=[{id:S.prod,qty:S.qty}];S.cartPh=S.shopP;S.sheet=null;toast('장바구니를 새로 담았어요',`${P(S.shopP).name} · ${cartN()}개`,2000);break;
+  case 'buynow':S.buy='now';go('pay');break;
+  case 'cartpay':S.buy='cart';go('pay');break;
+  case 'pay':{const L=items(),ph=buyPh(),n=L.reduce((s,x)=>s+x.qty,0),label=L.length>1?`${L[0].p.name} 외 ${L.length-1}개`:`${L[0].p.name} ${n}개`,o={no:S.ordSeq++,items:L,label,ph,m:S.method,tot:subOf(L)+fee(),t:Date.now(),st:0,cancel:false};S.orders.unshift(o);S.lastOrd=o;if(S.buy==='cart'){S.cart=[];S.cartPh=null}S.noti.unshift({b:`${ph.name} · ${label} 결제 완료`,t:'방금'});go('paid');break}
+  case 'guest':S.guest=true;go('home','home');break;
+  case 'reduce':S.reduce=!S.reduce;render();break;
+  case 'quiet':S.quiet=!S.quiet;render();break;
+  case 'askpush':S.alert=true;render();break;
+  case 'pushallow':S.alert=false;S.pushOS='on';render();toast('푸시 알림을 켰어요','앱을 닫아도 응답 도착을 알려드려요',2200);break;
+  case 'pushdeny':S.alert=false;S.pushOS='off';render();break;
+  case 'ossettings':S.pushOS='on';render();toast('기기 설정에서 알림을 켰어요','프로토타입에서는 바로 켠 것으로 보여줘요',2400);break;
+  case 'testnoti':{const c=NCATS.find(x=>S.ns[x[0]].inapp||(S.pushOS==='on'&&S.ns[x[0]].push))||NCATS[0];const n=S.ns[c[0]];
+   if(n.inapp)toast('알림 미리보기',`${c[1]} · 앱을 쓰는 중에는 이렇게 보여요`,2600);else showPush('알림 미리보기',`${c[1]} · 앱을 닫았을 때 이렇게 받아요`);break}
+  case 'rcall':toast('안심번호로 연결해요','실제 앱에서는 라이더에게 전화가 걸려요',2200);break;
+  case 'auth':{const su=S.amode==='signup';S.guest=false;S.pw='';go('home','home');toast(su?'가입을 시작했어요':'김약리 님, 반가워요',su?'실제 앱에서는 필수 약관 동의로 이어져요':'오늘도 가까운 약국에 물어보세요',2600);break}
+  case 'findpw':toast('비밀번호 재설정','입력한 이메일로 재설정 링크를 보내요',2200);break;
+  case 'logout':S.guest=false;S.em='';go('login','home');break;
+  case 'askhere':{S.picked=new Set([+d.p]);const p=P(+d.p);if(p.d>S.radius)S.radius=p.d>1000?2000:1000;go('search','home');toast(`${p.name}을 골라 뒀어요`,'약을 고르면 바로 문의할 수 있어요');break}
+  case 'route':toast('길찾기','실제 앱에서는 카카오맵 길찾기로 연결돼요',2200);break;
+  case 'refresh':toast('최신 상태예요','5초마다 자동으로 확인해요',1800);break;
+  case 'shoot':S.scanStep='reading';render();setTimeout(()=>{if(S.view==='scan'){S.scanStep='ocr';render()}},1600);break;
+  case 'ocrok':{const sel=S.ocr.filter(o=>o.on);S.medList=sel.map(o=>medName(o.idx)+' '+o.str);S.med=sel[0].idx;S.medLabel=sel.length>1?`${S.medList[0]} 외 ${sel.length-1}개`:S.medList[0];S.fromScan=true;go('save');break}
+  case 'loc':S.sheet='loc';render();break;
+  case 'staffsend':S.staffSel[d.i]='sent';toast('응답을 보냈어요','30분 동안 이용자에게 보여요',2000);break;
+ }
+});
+setInterval(()=>{let ch=null;S.orders.forEach(o=>{if(o.cancel)return;const a=Date.now()-o.t,ns=o.m==='deliv'&&a>DSTART+DRIDE?3:a>DSTART?2:a>5000?1:0;if(ns>o.st){o.st=ns;ch=o}});
+ if(ch){const s=OST(ch)[ch.st];notify('order',ch.st===1?'약국이 주문을 준비하고 있어요':s==='픽업 대기'?'픽업 준비가 끝났어요':s==='배달 중'?'배달을 시작했어요':s==='배달 완료'?'배달을 완료했어요':'택배를 보냈어요',ch.st===2&&ch.m==='pick'?`픽업 번호 ${ch.no} · ${ch.ph.name}`:`${ch.ph.name} · ${ch.label}`)}
+ else if(S.view==='track')render();
+ if(!S.inq||S.inq.visit)return;document.querySelectorAll('[data-el]').forEach(el=>el.textContent=elapsed());if(S.view==='live'&&stage()===2&&!S._s2){S._s2=1;render()}},1000);
+render();
+const sp=document.getElementById('splash');const hide=()=>sp.classList.add('out');sp.addEventListener('click',hide);setTimeout(hide,matchMedia('(prefers-reduced-motion: reduce)').matches?300:1500);
+})();
+</script>
+
+</body></html>

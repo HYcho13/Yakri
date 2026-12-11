@@ -123,6 +123,58 @@ async function searchSelectAndLocate() {
 }
 
 describe('PatientWebPage', () => {
+  it('키보드로 검색 후보를 선택하고 다른 약 찾기로 입력을 초기화한다', async () => {
+    render(<PatientWebPage repository={new FakePatientRepository()} accountRepository={acceptedAccountRepository()} />);
+    const input = await screen.findByRole('combobox');
+    expect((screen.getByRole('button', { name: '약품 찾기' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(input, { target: { value: '타이레놀' } });
+    const option = await screen.findByRole('option');
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(input.getAttribute('aria-activedescendant')).toBe(option.id);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(screen.getByText('선택한 약품')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '다른 약 찾기' }));
+    expect((input as HTMLInputElement).value).toBe('');
+    expect(document.activeElement).toBe(input);
+    expect(screen.queryByText('선택한 약품')).toBeNull();
+  });
+
+  it('한글 조합을 마치면 같은 입력값으로 자동완성을 시작한다', async () => {
+    const repository = new FakePatientRepository();
+    render(<PatientWebPage repository={repository} accountRepository={acceptedAccountRepository()} />);
+    const input = await screen.findByRole('combobox');
+    fireEvent.compositionStart(input);
+    fireEvent.change(input, { target: { value: '타이레놀' } });
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+    expect(repository.searchCalls).toEqual([]);
+    fireEvent.compositionEnd(input);
+    expect(await screen.findByRole('option')).toBeTruthy();
+    expect(repository.searchCalls).toEqual(['타이레놀']);
+  });
+
+  it('입력 변경은 늦게 도착한 이전 검색 결과를 무시한다', async () => {
+    let finish!: (results: MedicineResult[]) => void;
+    const repository = new FakePatientRepository();
+    repository.searchMedicines = () => new Promise((resolve) => { finish = resolve; });
+    render(<PatientWebPage repository={repository} accountRepository={acceptedAccountRepository()} />);
+    const input = await screen.findByRole('combobox');
+    fireEvent.change(input, { target: { value: '이전약' } });
+    fireEvent.click(screen.getByRole('button', { name: '약품 찾기' }));
+    fireEvent.change(input, { target: { value: '새약' } });
+    await act(async () => finish([TYLENOL]));
+    expect(screen.queryByText('1개 약품을 찾았어요')).toBeNull();
+  });
+
+  it('검색 오류를 같은 입력값으로 다시 시도한다', async () => {
+    const repository = new FakePatientRepository();
+    repository.searchMedicines = vi.fn().mockRejectedValueOnce(new Error('연결 실패')).mockResolvedValueOnce([TYLENOL]);
+    render(<PatientWebPage repository={repository} accountRepository={acceptedAccountRepository()} />);
+    const input = await screen.findByRole('combobox');
+    fireEvent.change(input, { target: { value: '타이레놀' } });
+    fireEvent.click(screen.getByRole('button', { name: '약품 찾기' }));
+    fireEvent.click(await screen.findByRole('button', { name: '다시 검색' }));
+    expect(await screen.findByText('1개 약품을 찾았어요')).toBeTruthy();
+  });
   it('비로그인 상태에서는 기존 계정 영역만 표시하고 검색을 숨긴다', async () => {
     const accountRepository = {
       currentUser: async () => null,

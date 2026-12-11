@@ -272,6 +272,9 @@ export function DemoInboxPage({ repository }: { repository?: DemoRepository }) {
                               : "확인 필요"}
                           </p>
                         ))}
+                        {row.response_origin === "staff_manual" && (
+                          <p>약국 직접 응답</p>
+                        )}
                         {row.response_origin === "demo_auto" && (
                           <small>
                             시연 환경의 자동 생성 응답입니다. 실제 재고 정보가

@@ -1,0 +1,219 @@
+.presentationPage {
+  max-width: 1920px;
+  margin: auto;
+  padding: clamp(16px, 2.5vw, 40px);
+  background: #fff;
+  color: var(--presentation-ink);
+  min-height: 80dvh;
+}
+.presentationHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 22px;
+}
+.presentationHeading span {
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  color: #6b7684;
+}
+.presentationHeading h1 {
+  font-size: clamp(25px, 3vw, 36px);
+  margin: 6px 0;
+}
+.presentationHeading p {
+  font-size: 13px;
+  line-height: 1.65;
+  margin: 0;
+  color: #6b7684;
+  max-width: 720px;
+}
+.presentationPage button {
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid #dbe0e7;
+  background: #fff;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  color: inherit;
+}
+.presentationPage button[aria-pressed="true"] {
+  background: #e8f3ff;
+  color: #1b64da;
+  border-color: #c3daf9;
+}
+.presentationPage button:focus-visible,
+.presentationPage a:focus-visible {
+  outline: 3px solid #3182f6;
+  outline-offset: 3px;
+}
+.presentationToolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-bottom: 16px;
+}
+.presentationToolbar [role="group"] {
+  display: flex;
+  gap: 5px;
+}
+.presentationToolbarSpace {
+  flex: 1;
+}
+.presentationStage {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: clamp(20px, 3vw, 48px);
+  padding: 24px;
+  border-radius: 28px;
+  background: var(--presentation-group);
+  min-height: 700px;
+}
+.presentationStage[hidden] {
+  display: none;
+}
+.presentationStage article[hidden] {
+  display: none;
+}
+.presentationStage article > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 0 4px 14px;
+}
+.presentationStage h2 {
+  margin: 0;
+  font-size: 15px;
+}
+.presentationStage a {
+  font-size: 11px;
+  color: #4e5968;
+}
+.presentationPatient {
+  width: 366px;
+  max-width: 100%;
+  flex: 0 0 auto;
+}
+.presentationTerminal {
+  flex: 1;
+  min-width: 0;
+  max-width: 1200px;
+}
+.presentationPhone {
+  height: 748px;
+  padding: 9px;
+  background: #1b1d21;
+  border-radius: 40px;
+  box-shadow: 0 14px 30px #191f2820;
+}
+.presentationTablet {
+  height: 748px;
+  padding: 10px;
+  background: #1b1d21;
+  border-radius: 28px;
+  box-shadow: 0 14px 30px #191f2820;
+}
+.presentationPhone iframe,
+.presentationTablet iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+  border-radius: 30px;
+}
+.presentationTablet iframe {
+  border-radius: 18px;
+}
+.presentationStage[data-screen="patient"] .presentationPatient {
+  width: 390px;
+}
+.presentationStage[data-screen="terminal"] .presentationTablet {
+  height: min(78dvh, 900px);
+  min-height: 650px;
+}
+.presentationWorkflow {
+  width: 100%;
+  min-height: 80dvh;
+  border: 1px solid #e5e8eb;
+  border-radius: 20px;
+}
+.presentationPage[data-fullscreen="true"] {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  overflow: auto;
+  max-width: none;
+  padding: 16px;
+}
+.presentationPage[data-fullscreen="true"] .presentationHeading {
+  margin-bottom: 10px;
+}
+.presentationPage[data-fullscreen="true"] .presentationHeading p,
+.presentationPage[data-fullscreen="true"] .presentationHeading span {
+  display: none;
+}
+.presentationPage[data-fullscreen="true"] .presentationStage {
+  min-height: calc(100dvh - 160px);
+}
+@media (max-width: 1050px) {
+  .presentationStage[data-screen="both"] {
+    flex-direction: column;
+    align-items: center;
+  }
+  .presentationStage[data-screen="both"] .presentationTerminal {
+    width: 100%;
+    flex: none;
+  }
+  .presentationToolbarSpace {
+    display: none;
+  }
+  .presentationTablet {
+    height: 780px;
+  }
+}
+@media (max-width: 500px) {
+  .presentationPage {
+    padding: 14px 10px;
+  }
+  .presentationHeading {
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .presentationHeading p {
+    font-size: 12px;
+  }
+  .presentationHeading > button {
+    max-width: 100px;
+  }
+  .presentationStage {
+    padding: 12px 8px;
+    border-radius: 18px;
+  }
+  .presentationPatient {
+    width: 100%;
+  }
+  .presentationPhone {
+    height: 750px;
+    padding: 5px;
+    border-radius: 30px;
+  }
+  .presentationTablet {
+    padding: 5px;
+    height: 780px;
+    border-radius: 18px;
+  }
+  .presentationPhone iframe {
+    border-radius: 25px;
+  }
+  .presentationToolbar button {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+}

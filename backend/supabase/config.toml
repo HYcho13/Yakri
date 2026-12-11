@@ -1,6 +1,6 @@
 [auth]
-site_url = "https://yakri-demo.pages.dev/?auth_callback=1"
-additional_redirect_urls = ["kr.ac.daelim.yakri://login-callback/", "https://yakri-demo.pages.dev/?auth_callback=1", "https://yakri-demo.pages.dev/?auth_callback=staff"]
+site_url = "http://127.0.0.1:4173/?auth_callback=1"
+additional_redirect_urls = ["kr.ac.daelim.yakri://login-callback/", "http://127.0.0.1:4173/**", "http://localhost:4173/**"]
 
 [functions.delete-account]
 verify_jwt = false

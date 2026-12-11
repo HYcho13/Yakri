@@ -1,3 +1,4 @@
+import 'package:yakri_patient/ui/features/presentation/presentation_app.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -13,6 +14,10 @@ import 'counter_showcase/counter_controls.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (const bool.fromEnvironment('YAKRI_PRESENTATION_UI')) {
+    runApp(const PresentationApp(terminal: true));
+    return;
+  }
   WidgetBuilder? liveWorkspace;
   if (const bool.fromEnvironment('YAKRI_COUNTER_LIVE_ACCESS')) {
     const url = String.fromEnvironment('SUPABASE_URL');

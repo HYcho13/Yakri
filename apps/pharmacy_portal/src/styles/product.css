@@ -1,4 +1,47 @@
 /* The search and partner routes use the service introduction's editorial language. */
+.searchHelp { color: var(--muted); line-height: 1.6; }
+.suggestField input { padding-right: 50px; }
+.clearSearch {
+  position: absolute; top: 4px; right: 4px;
+  width: 44px; height: 44px; border: 0;
+  background: transparent; color: var(--muted); font-size: 24px; cursor: pointer;
+}
+.suggestList [aria-selected="true"] button { background: var(--surface-accent); }
+.appPage .scanOption { cursor: default; transform: none; }
+.inquiryFilters { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 8px 18px; }
+.inquiryFilters button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px;
+  padding: 8px 12px; border: 1px solid var(--border); background: var(--surface);
+  color: var(--muted); font-weight: 700; cursor: pointer;
+}
+.inquiryFilters button[aria-pressed="true"] {
+  border-color: var(--accent); background: var(--surface-accent); color: var(--text-primary);
+}
+.inquiryFilters span { font-variant-numeric: tabular-nums; }
+.inquirySearch { display: grid; gap: 8px; font-size: 13px; font-weight: 700; }
+.inquirySearch input {
+  width: 100%; min-width: 0; min-height: 48px; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: 0; background: var(--surface);
+}
+.filterResultCount { margin-block: 12px; font-size: 12px; color: var(--muted); }
+.responseProgress { display: grid; gap: 10px; margin-bottom: 24px; }
+.responseProgress > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.responseProgress span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.responseProgress progress { width: 100%; height: 8px; accent-color: var(--accent); }
+.responseProgress .linkButton { justify-self: start; min-height: 44px; }
+.medicineResponseCard:focus { outline: 2px solid var(--accent); outline-offset: 4px; }
+.medicineResponseCard legend { max-width: 100%; overflow-wrap: anywhere; }
+.medicineResponseCard legend span { flex-shrink: 0; }
+.medicineList article > div { min-width: 0; overflow-wrap: anywhere; }
+.searchPanel, .resultPanel, .inquiryListPanel, .inquiryDetail { min-width: 0; }
+.detailHeader > div { min-width: 0; overflow-wrap: anywhere; }
+.appPage button, .portalPage button { touch-action: manipulation; }
+.clearSearch:focus-visible, .inquiryFilters button:focus-visible, .inquirySearch input:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 3px;
+}
+@media (pointer: coarse) {
+  .appPage input, .appPage select, .portalPage input, .portalPage select { font-size: 16px; }
+}
 .appPage,
 .portalPage {
   width: min(1360px, calc(100% - 80px));

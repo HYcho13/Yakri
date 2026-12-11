@@ -1,3 +1,4 @@
+import 'package:yakri_patient/ui/features/presentation/presentation_app.dart';
 import 'package:yakri_patient/data/repositories/saved_pharmacy_repository.dart';
 import 'package:yakri_patient/ui/core/widgets/saved_pharmacy_scope.dart';
 import 'package:yakri_patient/data/repositories/app_language_repository.dart';
@@ -32,6 +33,10 @@ import 'package:yakri_patient/ui/core/map/kakao_map_availability.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (const bool.fromEnvironment('YAKRI_PRESENTATION_UI')) {
+    runApp(const PresentationApp(terminal: false));
+    return;
+  }
 
   const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
   const supabasePublishableKey = String.fromEnvironment(

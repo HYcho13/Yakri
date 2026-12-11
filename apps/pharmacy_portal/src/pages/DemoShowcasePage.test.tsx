@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DemoShowcasePage } from "./DemoShowcasePage";
 
+beforeEach(() => vi.stubEnv('VITE_YAKRI_FULL_SHOWCASE', 'false'));
 afterEach(() => {
   cleanup();
   vi.unstubAllEnvs();

@@ -329,6 +329,9 @@ export function ProjectInquiryPanel({
                     {new Date(record.response_expires_at).toLocaleString()}
                   </p>
                 )}
+                {record.response_origin === "staff_manual" && record.status === "responded" && (
+                  <small>약국 직접 응답</small>
+                )}
                 {record.response_origin === "demo_auto" && (
                   <small>
                     시연 환경의 자동 생성 응답입니다. 실제 재고 정보가 아닙니다.

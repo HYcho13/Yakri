@@ -59,6 +59,7 @@ class _MedicineSearchScreenState extends State<MedicineSearchScreen> {
   String? _searchQueryBeforeSelection;
   late final TextEditingController _controller;
   late final MedicineCatalogSearchViewModel _catalogViewModel;
+  final _inputFocus = FocusNode();
 
   @override
   void initState() {
@@ -79,6 +80,7 @@ class _MedicineSearchScreenState extends State<MedicineSearchScreen> {
   @override
   void dispose() {
     _controller.dispose();
+    _inputFocus.dispose();
     _catalogViewModel.removeListener(_refresh);
     _catalogViewModel.dispose();
     super.dispose();
@@ -194,6 +196,16 @@ class _MedicineSearchScreenState extends State<MedicineSearchScreen> {
       selection: TextSelection.collapsed(offset: query.length),
     );
     _catalogViewModel.queryChanged(query);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _selectedMedicine == null) _inputFocus.requestFocus();
+    });
+  }
+
+  void _clearQuery() {
+    _controller.clear();
+    setState(() => _selectedMedicine = null);
+    _catalogViewModel.queryChanged('');
+    _inputFocus.requestFocus();
   }
 
   @override
@@ -222,6 +234,7 @@ class _MedicineSearchScreenState extends State<MedicineSearchScreen> {
                   maxLines: 3,
                   key: const Key('medicine-name-field'),
                   controller: _controller,
+                  focusNode: _inputFocus,
                   autofocus: widget.initialMedicine == null,
                   textInputAction: TextInputAction.search,
                   onTapOutside: (_) => FocusScope.of(context).unfocus(),
@@ -230,11 +243,19 @@ class _MedicineSearchScreenState extends State<MedicineSearchScreen> {
                     _catalogViewModel.queryChanged(value);
                   },
                   onSubmitted: (_) => _submit(),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: '약품명',
                     hintText: '예: 타이레놀정 500mg',
-                    prefixIcon: Icon(LucideIcons.pill),
-                    border: OutlineInputBorder(),
+                    prefixIcon: const Icon(LucideIcons.pill),
+                    border: const OutlineInputBorder(),
+                    suffixIcon: _controller.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: '약품명 지우기',
+                            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                            onPressed: YakriButtonHaptics.tap(_clearQuery),
+                            icon: const Icon(LucideIcons.x),
+                          ),
                   ),
                 ),
                 const SizedBox(height: 12),

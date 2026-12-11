@@ -1,3 +1,4 @@
+import { PresentationPage } from "../features/presentation/PresentationPage";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { LocalizedContent } from "../features/localization/LocalizedContent";
 import { useWebsiteLanguage } from "../features/localization/websiteLanguage";
@@ -389,6 +390,11 @@ function evaluateShadowTrial(
 }
 
 export function DemoShowcasePage() {
+  if (import.meta.env.MODE !== "test" && import.meta.env.VITE_YAKRI_FULL_SHOWCASE !== "false") return <PresentationPage />;
+  return <LegacyDemoShowcasePage />;
+}
+
+function LegacyDemoShowcasePage() {
   const hasFlutterApps = import.meta.env.VITE_YAKRI_FLUTTER_PREVIEWS === "true";
   const [liveMode, setLiveMode] = useState(hasFlutterApps);
   const [syntheticOpened, setSyntheticOpened] = useState(false);

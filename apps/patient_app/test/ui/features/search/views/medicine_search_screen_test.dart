@@ -105,6 +105,41 @@ void main() {
     await tester.pump();
   }
 
+  testWidgets('clear input resets results and keeps the keyboard focus', (tester) async {
+    await openSearch(tester);
+    final field = find.byKey(const Key('medicine-name-field'));
+    await tester.enterText(field, '게보린');
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    expect(find.byKey(const Key('medicine-catalog-TEST-G')), findsOneWidget);
+    await tester.tap(find.byTooltip('약품명 지우기'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+    expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
+    expect(find.byKey(const Key('medicine-catalog-TEST-G')), findsNothing);
+    expect(
+      tester.widget<FilledButton>(find.byKey(const Key('start-inquiry-button'))).onPressed,
+      isNull,
+    );
+  });
+
+  testWidgets('returning from selected medicine restores the query and input focus', (
+    tester,
+  ) async {
+    await openSearch(tester);
+    final field = find.byKey(const Key('medicine-name-field'));
+    await tester.enterText(field, '게보린');
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    await tester.tap(find.byKey(const Key('medicine-catalog-TEST-G')));
+    await tester.pumpAndSettle();
+    final edit = find.byKey(const Key('edit-selected-medicine-button'));
+    await tester.ensureVisible(edit);
+    await tester.pumpAndSettle();
+    await tester.tap(edit);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(field).controller!.text, '게보린');
+    expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
+  });
+
   testWidgets('touching outside the field dismisses the keyboard without clearing medicine', (
     tester,
   ) async {
