@@ -8,7 +8,7 @@ const {
 } = require("../../apps/pharmacy_portal/node_modules/jsdom");
 const root = path.join(__dirname, "../..");
 const settle = () => new Promise((resolve) => setTimeout(resolve, 15));
-async function open(kind) {
+async function open(kind, search = "") {
   const errors = [],
     log = new VirtualConsole();
   log.on("jsdomError", (e) => {
@@ -23,7 +23,7 @@ async function open(kind) {
       "utf8",
     ),
     {
-      url: "https://presentation.yakri.invalid/" + kind + "/",
+      url: "https://presentation.yakri.invalid/" + kind + "/" + search,
       runScripts: "dangerously",
       pretendToBeVisual: true,
       virtualConsole: log,
@@ -46,6 +46,127 @@ function click(doc, selector) {
   assert.ok(button, selector);
   button.click();
 }
+
+test("server-only terminal never seeds or falls back to synthetic pharmacy data", async () => {
+  const { dom, w, doc, errors } = await open("terminal", "?mode=server");
+  let expired = false;
+  class LiveSession {
+    async signIn() {
+      this.session = { access_token: "synthetic-test-only" };
+    }
+    async signOut() {
+      this.session = null;
+    }
+    async staffPharmacies() {
+      return [
+        { pharmacy_id: "assigned-only", display_name: "Assigned pharmacy" },
+      ];
+    }
+    async inquiries() {
+      if (expired)
+        throw Object.assign(new Error("Session ended"), { status: 403 });
+      return [
+        {
+          id: "server-inquiry",
+          status: "queued",
+          created_at: new Date().toISOString(),
+          expires_at: new Date(Date.now() + 600000).toISOString(),
+          medicine_items: [{ productCode: "qa", displayName: "Server item" }],
+          response_items: [],
+        },
+      ];
+    }
+    async allInventory() {
+      return { rows: [] };
+    }
+    async rpc() {
+      return { receiving: true, pause_until: null };
+    }
+  }
+  async function signIn() {
+    const form = doc.querySelector("[data-server-login] form");
+    form.elements.email.value = "qa@example.invalid";
+    form.elements.password.value = "synthetic-test-only";
+    form.dispatchEvent(
+      new w.Event("submit", { bubbles: true, cancelable: true }),
+    );
+    await settle();
+    assert.equal(form.elements.password.value, "");
+  }
+  try {
+    assert.equal(doc.getElementById("dev").hidden, true);
+    assert.equal(w.YakriRepository.get().stock.length, 0);
+    assert.ok(doc.querySelector(".presentationServerEntry"));
+    assert.equal(doc.querySelector("[data-login-close]"), null);
+    assert.equal(
+      doc.querySelector("[data-presentation-scope]").options.length,
+      0,
+    );
+    w.YakriLiveRepository = LiveSession;
+    await signIn();
+    assert.equal(doc.getElementById("dev").hidden, false);
+    assert.ok(doc.body.textContent.includes("Server item"));
+    const scope = doc.querySelector("[data-presentation-scope]");
+    assert.equal(scope.options.length, 1);
+    assert.equal(scope.value, "assigned-only");
+    assert.equal(doc.querySelector(".who b").textContent, "약국 담당자");
+    assert.equal(doc.querySelector(".who .av").textContent, "약");
+    assert.equal(
+      doc.querySelector(".who > div > span").textContent,
+      "연결된 약국 업무 중",
+    );
+    expired = true;
+    [...doc.querySelectorAll("button")]
+      .find((b) => b.textContent === "서버 연결 중")
+      .click();
+    await settle();
+    assert.equal(doc.getElementById("dev").hidden, true);
+    assert.ok(!doc.body.textContent.includes("Server item"));
+    expired = false;
+    await signIn();
+    click(doc, '[data-go="set"]');
+    assert.ok(!doc.querySelector(".main").textContent.includes("김약사"));
+    assert.ok(!doc.querySelector(".main").textContent.includes("09:00~21:00"));
+    assert.ok(!doc.querySelector(".main").textContent.includes("iPad mini"));
+    [...doc.querySelectorAll("button")]
+      .find((b) => b.textContent.trim() === "로그아웃")
+      .click();
+    await settle();
+    assert.equal(doc.getElementById("dev").hidden, true);
+    assert.ok(!doc.body.textContent.includes("Server item"));
+    assert.equal(w.YakriRepository.get().stock.length, 0);
+    assert.equal(
+      doc.querySelector("[data-presentation-scope]").options.length,
+      0,
+    );
+    assert.equal(errors.length, 0, errors.map((e) => e.message).join("\n"));
+  } finally {
+    dom.window.close();
+  }
+});
+
+test("terminal applies only a valid same-origin parent theme", async () => {
+  const { dom, w, doc } = await open("terminal", "?mode=server");
+  try {
+    const message = (origin, source, dark) =>
+      w.dispatchEvent(
+        new w.MessageEvent("message", {
+          origin,
+          source,
+          data: { yakriPresentationTheme: true, dark },
+        }),
+      );
+    message("https://other.invalid", w.parent, true);
+    message(w.location.origin, null, true);
+    assert.notEqual(doc.documentElement.dataset.theme, "dark");
+    message(w.location.origin, w.parent, true);
+    assert.equal(doc.documentElement.dataset.theme, "dark");
+    message(w.location.origin, w.parent, false);
+    assert.equal(doc.documentElement.dataset.theme, "light");
+  } finally {
+    dom.window.close();
+  }
+});
 
 test("a revoked live terminal session clears server data and offers a usable password reconnect form", async () => {
   const { dom, w, doc, errors } = await open("terminal");

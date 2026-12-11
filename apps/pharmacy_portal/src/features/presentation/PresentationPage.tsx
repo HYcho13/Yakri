@@ -57,6 +57,7 @@ function DeviceFrame({
   src,
   title,
   frameRef,
+  onReady,
 }: {
   role: "patient" | "terminal";
   live?: boolean;
@@ -64,6 +65,7 @@ function DeviceFrame({
   src: string;
   title: string;
   frameRef?: Ref<HTMLIFrameElement>;
+  onReady?: (frame: HTMLIFrameElement) => void;
 }) {
   const [ready, setReady] = useState(false);
   return (
@@ -104,7 +106,10 @@ function DeviceFrame({
           ref={frameRef}
           src={src}
           title={title}
-          onLoad={() => setReady(true)}
+          onLoad={(event) => {
+            setReady(true);
+            onReady?.(event.currentTarget);
+          }}
         />
       </div>
       <p className="presentationDeviceCaption">
@@ -131,12 +136,13 @@ export function PresentationPage() {
   const container = useRef<HTMLElement>(null);
   const patient = useRef<HTMLIFrameElement>(null);
   const terminal = useRef<HTMLIFrameElement>(null);
+  const livePatient = useRef<HTMLIFrameElement>(null);
+  const liveTerminal = useRef<HTMLIFrameElement>(null);
   const [session] = useState(
     () =>
       new URLSearchParams(window.location.hash.split("?")[1]).get("session") ||
       "rehearsal",
   );
-  const nativePreviews = import.meta.env.VITE_YAKRI_FLUTTER_PREVIEWS === "true";
   const query = `?session=${encodeURIComponent(session)}`;
   const palette = dark ? tokens.patientApp.dark : tokens.patientApp.light;
   const style = {
@@ -162,6 +168,32 @@ export function PresentationPage() {
     "--presentation-motion": `${tokens.motion.fastMs}ms`,
     "--presentation-target": `${tokens.presentation.touchTarget}px`,
   } as CSSProperties;
+  function syncTheme(frame: HTMLIFrameElement | null) {
+    frame?.contentWindow?.postMessage(
+      { yakriPresentationTheme: true, dark },
+      window.location.origin,
+    );
+  }
+  useEffect(() => {
+    const apply = (frame: HTMLIFrameElement | null) =>
+      frame?.contentWindow?.postMessage(
+        { yakriPresentationTheme: true, dark },
+        window.location.origin,
+      );
+    const ready = (event: MessageEvent) => {
+      if (
+        event.origin !== window.location.origin ||
+        event.data?.yakriPresentationReady !== true
+      )
+        return;
+      for (const frame of [livePatient.current, liveTerminal.current])
+        if (frame?.contentWindow === event.source) apply(frame);
+    };
+    for (const frame of [livePatient.current, liveTerminal.current])
+      apply(frame);
+    window.addEventListener("message", ready);
+    return () => window.removeEventListener("message", ready);
+  }, [dark]);
   useEffect(() => {
     const sync = () => {
       if (!document.fullscreenElement) setFullscreen(false);
@@ -405,17 +437,19 @@ export function PresentationPage() {
                 role="patient"
                 live
                 hidden={screen === "terminal"}
-                src={nativePreviews ? "/live-app/" : "/#/web?view=patient"}
+                src="/?presentation=live#/web?view=patient"
                 title="서버 환자 앱"
+                frameRef={livePatient}
+                onReady={syncTheme}
               />
               <DeviceFrame
                 role="terminal"
                 live
                 hidden={screen === "patient"}
-                src={
-                  nativePreviews ? "/live-terminal/" : "/#/pharmacy-workspace"
-                }
+                src="/terminal/index.html?mode=server"
                 title="서버 약국 업무"
+                frameRef={liveTerminal}
+                onReady={syncTheme}
               />
             </section>
           )}

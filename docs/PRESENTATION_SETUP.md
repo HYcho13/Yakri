@@ -13,7 +13,9 @@ npm run --prefix apps/pharmacy_portal dev -- --host 127.0.0.1
 
 브라우저에서 `http://127.0.0.1:4173/#/demo`를 연다. 전체 목업 동시 시연과 환자/단말 단독 표시, 전체화면, 응답 만료, 초기화를 제공한다. `/app/index.html?session=rehearsal`과 `/terminal/index.html?session=rehearsal`을 같은 브라우저에서 열어도 연결된다. 서로 다른 브라우저·기기는 합성 저장소를 공유하지 않는다.
 
-기존 서버 화면은 아래 Render 전체 빌드에 포함되는 `/live-app/`, `/live-terminal/`이다. `npm run dev`만으로 Flutter Web 산출물이 생성되지는 않는다. Flutter 미리보기가 없는 개발 서버에서는 기존 서버 앱 선택 시 `#/web?view=patient`, `#/pharmacy-workspace` 웹 업무 화면을 대신 연다. Flutter를 별도로 실행할 수도 있다.
+`서버 연결`은 로컬과 Render에서 같은 앱형 웹 화면을 연다. 환자는 `/?presentation=live#/web?view=patient`에서 로그인·약품 검색·약국 문의를 이용하고, 하단 메뉴로 내 문의·계정 설정으로 이동한다. 담당자는 `/terminal/index.html?mode=server`에서 로그인한다. 로그인 전·권한 만료·로그아웃 후에는 전용 진입 화면만 보이며 예시 문의·재고로 전환하지 않는다. 상위 시연 페이지의 라이트/다크 테마를 두 화면에 함께 적용하고, 환경·기기 전환 중에는 로그인과 입력 상태를 유지한다.
+
+환자는 기존 Supabase SDK 세션을, 단말기는 메모리 전용 세션을 사용해 서로 다른 계정으로 동시에 시연할 수 있다. 두 계정을 같은 브라우저의 기존 React 환자/담당자 포털에 각각 로그인하면 SDK 저장소를 공유하므로 이 동시 시연 경로를 사용한다. 별도 Flutter Web `/live-app/`, `/live-terminal/`도 Render 전체 빌드에 유지하며 직접 접속할 수 있다. `npm run dev`만으로 Flutter 산출물이 생성되지는 않는다.
 
 ## 발표 순서
 

@@ -1,4 +1,5 @@
 import "./demo-inbox.css";
+import { isLivePresentation } from "../features/presentation/LivePatientShell";
 import { LocalizedContent } from "../features/localization/LocalizedContent";
 import { PasswordField } from "../components/forms/PasswordField";
 import { withDeadline } from "../services/supabaseClient";
@@ -10,6 +11,7 @@ import {
 } from "../features/demo/demoRepository";
 
 export function DemoInboxPage({ repository }: { repository?: DemoRepository }) {
+  const embedded = isLivePresentation();
   const repo = useMemo(
     () => repository ?? createDemoRepository(),
     [repository],
@@ -142,16 +144,16 @@ export function DemoInboxPage({ repository }: { repository?: DemoRepository }) {
       {
         <main className="portalPage inboxPage contentWidth">
           <section className="portalState">
-            <p className="eyebrow">MY INQUIRIES</p>
+            {!embedded && <p className="eyebrow">MY INQUIRIES</p>}
             <h1>내 문의</h1>
-            <a className="smallButton" href="#/pharmacy-workspace">
+            {!embedded && <a className="smallButton" href="#/pharmacy-workspace">
               약국 담당자 문의함 열기
-            </a>
+            </a>}
             <p>
               앱과 같은 계정으로 로그인해 본인이 보낸 문의와 담당자의 응답을
               확인하세요.
             </p>
-            <p>약국으로 들어온 문의는 담당자 문의함에서 확인합니다.</p>
+            {!embedded && <p>약국으로 들어온 문의는 담당자 문의함에서 확인합니다.</p>}
             {busy && !signedIn && (
               <p role="status">로그인 상태와 문의를 확인하고 있어요…</p>
             )}

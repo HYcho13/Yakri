@@ -16,6 +16,28 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it('서버 시연도 로그인 전에는 계정 화면을 펼치고 검색을 차단한다', async () => {
+  const previous = window.location.href;
+  window.history.replaceState({}, '', '/?presentation=live#/web?view=patient');
+  try {
+    render(<PatientWebPage repository={null} accountRepository={acceptedAccountRepository({ currentUser: async () => null })} />);
+    expect(await screen.findByRole('heading', { name: '로그인' })).toBeTruthy();
+    expect(screen.getByText('내 계정 및 설정').closest('details')?.open).toBe(true);
+    expect(screen.queryByRole('heading', { name: '어떤 약을 찾고 있나요?' })).toBeNull();
+  } finally { cleanup(); window.history.replaceState({}, '', previous); }
+});
+
+it('서버 시연은 동의 확인 뒤 계정을 접고 기존 검색 화면을 연다', async () => {
+  const previous = window.location.href;
+  window.history.replaceState({}, '', '/?presentation=live#/web?view=patient');
+  try {
+    render(<PatientWebPage repository={null} accountRepository={acceptedAccountRepository()} />);
+    await screen.findByRole('heading', { name: '어떤 약을 찾고 있나요?' });
+    expect(screen.getByText('내 계정 및 설정').closest('details')?.open).toBe(false);
+    expect(screen.getByRole('heading', { name: '필요한 약,방문 전에 확인해요.' })).toBeTruthy();
+  } finally { cleanup(); window.history.replaceState({}, '', previous); }
+});
+
 
 function acceptedAccountRepository(overrides: Partial<PatientAccountRepository> = {}): PatientAccountRepository {
   return {

@@ -171,7 +171,10 @@ it("acknowledges only after the visible receipt has passed two animation frames"
   repo.acknowledge = vi.fn(async () => {});
   try {
     render(<ProjectInquiryPanel repository={repo} medicine={medicine} />);
-    fireEvent.click(await screen.findByText("선택한 약국에 문의 보내기"));
+    const sendButton = await screen.findByText("선택한 약국에 문의 보내기");
+    await act(async () => {
+      fireEvent.click(sendButton);
+    });
     await screen.findByText("문의 접수 완료 · 담당자 확인 대기");
     expect(repo.acknowledge).not.toHaveBeenCalled();
     visibility = "visible";

@@ -54,7 +54,7 @@ it("retains both connected frames while changing screens and environments", () =
   );
   fireEvent.click(screen.getByRole("button", { name: "서버 연결" }));
   expect(screen.getByTitle("서버 환자 앱").getAttribute("src")).toBe(
-    "/live-app/",
+    "/?presentation=live#/web?view=patient",
   );
   expect(screen.getByTitle("목업 기준 환자 앱")).toBe(patient);
 });
@@ -74,16 +74,38 @@ it("requires confirmation before resetting the local rehearsal", () => {
   );
 });
 
-it("uses the existing server web screens when Flutter previews are not built", () => {
+it("isolates the patient SDK session from the server-only terminal session", () => {
   vi.stubEnv("VITE_YAKRI_FLUTTER_PREVIEWS", "false");
   render(<PresentationPage />);
   fireEvent.click(screen.getByRole("button", { name: "서버 연결" }));
   expect(screen.getByTitle("서버 환자 앱").getAttribute("src")).toBe(
-    "/#/web?view=patient",
+    "/?presentation=live#/web?view=patient",
   );
   expect(screen.getByTitle("서버 약국 업무").getAttribute("src")).toBe(
-    "/#/pharmacy-workspace",
+    "/terminal/index.html?mode=server",
   );
+});
+
+it("sends theme changes and initial iframe load without reloading server sessions", () => {
+  render(<PresentationPage />);
+  fireEvent.click(screen.getByRole("button", { name: "서버 연결" }));
+  const patient = screen.getByTitle("서버 환자 앱") as HTMLIFrameElement;
+  const terminal = screen.getByTitle("서버 약국 업무") as HTMLIFrameElement;
+  const sendPatient = vi.spyOn(patient.contentWindow!, "postMessage");
+  const sendTerminal = vi.spyOn(terminal.contentWindow!, "postMessage");
+  fireEvent.load(patient);
+  expect(sendPatient).toHaveBeenLastCalledWith(
+    { yakriPresentationTheme: true, dark: false },
+    window.location.origin,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "다크 모드로 보기" }));
+  for (const send of [sendPatient, sendTerminal])
+    expect(send).toHaveBeenLastCalledWith(
+      { yakriPresentationTheme: true, dark: true },
+      window.location.origin,
+    );
+  expect(screen.getByTitle("서버 환자 앱")).toBe(patient);
+  expect(screen.getByTitle("서버 약국 업무")).toBe(terminal);
 });
 
 it("keeps server sessions mounted when navigating between environments", () => {
@@ -97,6 +119,30 @@ it("keeps server sessions mounted when navigating between environments", () => {
   fireEvent.click(screen.getByRole("button", { name: "서버 연결" }));
   expect(screen.getByTitle("서버 환자 앱")).toBe(patient);
   expect(screen.getByTitle("서버 약국 업무")).toBe(terminal);
+});
+it("resends the current theme when the patient app mounts after iframe load", () => {
+  render(<PresentationPage />);
+  fireEvent.click(screen.getByRole("button", { name: "다크 모드로 보기" }));
+  fireEvent.click(screen.getByRole("button", { name: "서버 연결" }));
+  const patient = screen.getByTitle("서버 환자 앱") as HTMLIFrameElement;
+  const send = vi.spyOn(patient.contentWindow!, "postMessage");
+  const ready = (origin: string, source: Window | null) =>
+    fireEvent(
+      window,
+      new MessageEvent("message", {
+        origin,
+        source,
+        data: { yakriPresentationReady: true },
+      }),
+    );
+  ready("https://other.invalid", patient.contentWindow);
+  ready(window.location.origin, window);
+  expect(send).not.toHaveBeenCalled();
+  ready(window.location.origin, patient.contentWindow);
+  expect(send).toHaveBeenLastCalledWith(
+    { yakriPresentationTheme: true, dark: true },
+    window.location.origin,
+  );
 });
 it("changes the presentation theme without replacing either device", () => {
   render(<PresentationPage />);

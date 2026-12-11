@@ -1,0 +1,369 @@
+body:has(.livePatientApp) {
+  min-width: 0;
+}
+:root .livePatientApp[data-theme] > .siteShell {
+  --intro-ink: var(--text-primary);
+  --intro-bg: var(--canvas);
+  --intro-green: var(--accent-text);
+  --intro-dark: var(--accent-deep);
+  --intro-soft: var(--surface-muted);
+  --intro-line: var(--border);
+  font-family: inherit;
+}
+.livePatientApp .siteShell .patientAccountMedicineForm {
+  grid-template-columns: 1fr;
+}
+.livePatientApp .siteShell .patientAccountMedicineForm > * {
+  grid-column: 1;
+  grid-row: auto;
+}
+.livePatientApp .siteShell .webLayout {
+  border: 0;
+}
+.livePatientApp .siteShell .regionFallback {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface-muted);
+  color: var(--text-primary);
+}
+.livePatientApp .siteShell .inboxPage {
+  padding: 22px 16px 100px;
+}
+.livePatientApp .siteShell .inboxPage .portalState {
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+.livePatientApp .siteShell .inboxPage h1 {
+  font-size: 28px;
+  letter-spacing: -1px;
+}
+.livePatientApp {
+  min-height: 100dvh;
+  background: var(--canvas);
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.5;
+  color-scheme: light;
+}
+.livePatientApp[data-theme="dark"] {
+  color-scheme: dark;
+}
+.livePatientApp > .siteShell {
+  min-height: calc(100dvh - 60px);
+  color: inherit;
+  background: transparent;
+}
+.livePatientApp .siteShell .siteHeader,
+.livePatientApp .siteShell .footer {
+  display: none;
+}
+.livePatientAppBar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 18px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.livePatientAppBar > a {
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-primary);
+}
+.livePatientAppBar strong {
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+.livePatientAppBar > span {
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--surface-muted);
+  border-radius: 8px;
+  padding: 5px 9px;
+}
+.livePatientApp .siteShell .contentWidth {
+  width: 100%;
+  max-width: 680px;
+  margin-inline: auto;
+}
+.livePatientApp .siteShell .appPage {
+  padding: 22px 16px 100px;
+}
+.livePatientWelcome {
+  margin-bottom: 24px;
+}
+.livePatientWelcome > span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.livePatientWelcome h1 {
+  margin: 9px 0;
+  font-size: 28px;
+  line-height: 1.32;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+.livePatientWelcome em {
+  color: var(--accent-text);
+  font-style: normal;
+}
+.livePatientWelcome p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0;
+}
+.livePatientApp .siteShell .patientAccount {
+  margin: 0;
+  padding: 18px;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: none;
+}
+.liveAccountDetails {
+  margin-bottom: 18px;
+  overflow: clip;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  scroll-margin-top: 75px;
+}
+.liveAccountDetails > summary {
+  min-height: 48px;
+  padding: 14px 18px;
+  cursor: pointer;
+  color: var(--accent-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.liveAccountDetails:not([open]) > summary {
+  color: var(--text-primary);
+}
+.livePatientApp .siteShell .patientAccountIntro {
+  display: block;
+  margin-bottom: 16px;
+}
+.livePatientApp .siteShell .patientAccountIntro small,
+.livePatientApp .siteShell .patientAccountIntro > p,
+.livePatientApp .siteShell .patientAccountSummary > h3,
+.livePatientApp .siteShell .patientAccountSummary > p {
+  display: none;
+}
+.livePatientApp .siteShell .patientAccountIntro h2 {
+  font-size: 22px;
+  color: var(--text-primary);
+  margin: 0;
+  letter-spacing: -0.7px;
+}
+.livePatientApp .siteShell .patientAccountGrid {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 0;
+  border: 0;
+}
+.livePatientApp .siteShell .patientAccountSummary {
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.livePatientApp .siteShell .patientAccountSummary .textLink {
+  min-height: 44px;
+  width: 100%;
+  text-align: center;
+  color: var(--accent-text);
+}
+.livePatientApp .siteShell .patientAccountForm {
+  gap: 10px;
+}
+.livePatientApp .siteShell .patientAccountForm label {
+  font-size: 13px;
+  color: var(--text-primary);
+}
+.livePatientApp input:not([type="checkbox"]):not([type="radio"]),
+.livePatientApp select {
+  min-height: 48px;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--surface-muted);
+  color: var(--text-primary);
+  font-size: 16px;
+}
+.livePatientApp input:focus,
+.livePatientApp select:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.livePatientApp .siteShell .primaryButton {
+  min-height: 48px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--accent-deep);
+  color: var(--on-band);
+  box-shadow: none;
+  font-size: 14px;
+}
+.livePatientApp .siteShell .smallButton,
+.livePatientApp .siteShell .linkButton,
+.livePatientApp .siteShell .textLink {
+  min-height: 44px;
+  border-radius: 12px;
+}
+.livePatientApp .siteShell .passwordFieldControl {
+  width: 100%;
+}
+.livePatientApp .siteShell .passwordVisibilityToggle {
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--muted);
+}
+.livePatientApp .siteShell .patientAccountIdentity {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.livePatientApp .siteShell .patientAccountIdentity strong {
+  overflow-wrap: anywhere;
+}
+.livePatientApp .siteShell .patientAccountSignedIn,
+.livePatientApp .siteShell .patientAccountName,
+.livePatientApp .siteShell .patientAccountMedicineForm {
+  min-width: 0;
+}
+.livePatientApp .siteShell .patientAccountMedication {
+  background: var(--surface-muted);
+  border-radius: 14px;
+  padding: 14px;
+}
+.livePatientApp .siteShell .webLayout {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.livePatientApp .siteShell .searchPanel,
+.livePatientApp .siteShell .resultPanel,
+.livePatientApp .siteShell .projectInquiryPanel,
+.livePatientApp .siteShell .emptyState,
+.livePatientApp .siteShell .medicineResult {
+  background: var(--surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 18px;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.livePatientApp .siteShell .panelTitle {
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.livePatientApp .siteShell .panelTitle h2 {
+  font-size: 20px;
+  letter-spacing: -0.6px;
+}
+.livePatientApp .siteShell .iconTile {
+  background: var(--surface-accent);
+  color: var(--accent-text);
+  border-radius: 13px;
+}
+.livePatientApp .siteShell .searchRow {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.livePatientApp .siteShell .searchRow .suggestField {
+  width: 100%;
+}
+.livePatientApp .siteShell .searchRow > button {
+  width: 100%;
+}
+.livePatientApp .siteShell .nearbyPharmacyList {
+  padding: 0;
+}
+.livePatientApp .siteShell .resultHeader {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.livePatientApp .siteShell .inboxPage {
+  padding: 22px 16px 100px;
+}
+.livePatientApp .siteShell .inboxPage article {
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 18px;
+  background: var(--surface);
+}
+.livePatientApp .siteShell .patientAssistantTrigger {
+  bottom: 86px;
+  right: 14px;
+  background: var(--accent-deep);
+  color: var(--on-band);
+  box-shadow: none;
+}
+.livePatientNavigation {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 35;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 5px 8px max(7px, env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+.livePatientNavigation a,
+.livePatientNavigation button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 48px;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.livePatientNavigation span {
+  font-size: 23px;
+  line-height: 1;
+}
+.livePatientNavigation [aria-current="page"] {
+  color: var(--accent-text);
+}
+.livePatientNavigation a:focus-visible,
+.livePatientNavigation button:focus-visible,
+.liveAccountDetails > summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+@media (max-width: 360px) {
+  .livePatientApp .siteShell .appPage {
+    padding-inline: 12px;
+  }
+  .livePatientWelcome h1 {
+    font-size: 25px;
+  }
+  .livePatientApp .siteShell .patientAccount,
+  .livePatientApp .siteShell .searchPanel {
+    padding: 14px;
+  }
+}

@@ -12,10 +12,12 @@ export function PatientAccountPanel({
   repository,
   onSearchAccessChange,
   initialMessage = "",
+  compact = false,
 }: {
   repository: PatientAccountRepository;
   onSearchAccessChange?: (accountId: string | null) => void;
   initialMessage?: string;
+  compact?: boolean;
 }) {
   const authIdentity = useRef<string | null | undefined>(undefined);
   const [user, setUser] = useState<PatientAccount | null>(null);
@@ -356,13 +358,17 @@ export function PatientAccountPanel({
     <LocalizedContent>
       {
         <section
-          className="patientAccount"
+          className={`patientAccount${compact ? " patientAccountCompact" : ""}`}
           aria-labelledby="patient-account-title"
         >
           <div className="patientAccountIntro">
             <div>
               <small>YAKRI ACCOUNT</small>
-              <h2 id="patient-account-title">내 계정</h2>
+              <h2 id="patient-account-title">
+                {compact && !user
+                  ? (mode === "signup" ? "계정 만들기" : "로그인")
+                  : "내 계정"}
+              </h2>
             </div>
             <p>웹과 앱에서 같은 계정으로 이어서 이용하세요.</p>
           </div>

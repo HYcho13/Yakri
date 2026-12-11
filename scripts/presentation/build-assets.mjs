@@ -42,6 +42,9 @@ const directory = (
   await read("design/references/presentation/patient.html")
 ).match(/const PH=(\[[\s\S]*?\n\]);/)[1];
 const common =
+  "window.YakriPresentationSymbol=" +
+  JSON.stringify(await read("design/logo/yakri-symbol.svg")) +
+  ";\n" +
   "window.YakriPresentationPharmacies=" +
   directory +
   ";\n" +
@@ -64,6 +67,16 @@ button,input,select{font-family:inherit}button:focus-visible,input:focus-visible
 .presentationDialog{max-width:480px;width:100%;max-height:90dvh;overflow:auto;background:var(--bg);color:var(--ink);border-radius:22px;padding:24px;box-sizing:border-box}
 .presentationDialog label{display:grid;gap:6px;margin:14px 0}.presentationDialog input{padding:12px;border:1px solid var(--line);border-radius:10px;width:100%;box-sizing:border-box}
 .presentationDialog button{margin:8px 6px 0 0;min-height:${tokens.touchTarget}px;padding:10px 16px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+#dev[hidden]{display:none!important}
+.presentationServerEntry{background:var(--group);overflow:auto;align-items:center;padding:24px}
+.presentationServerEntry .presentationDialog{background:var(--bg);border:1px solid var(--line);border-radius:24px;padding:32px;max-height:none;box-shadow:0 16px 48px #00000008}
+.presentationLoginBrand{display:flex;align-items:center;gap:8px;margin-bottom:36px}.presentationLoginBrand strong{font-size:25px;letter-spacing:-1px}.presentationLoginBrand>span:last-child{margin-left:auto;font-size:12px;color:var(--ink3)}.presentationLoginSymbol,.presentationLoginSymbol svg{display:block;width:38px;height:38px}
+.presentationDialog h2{font-size:26px;letter-spacing:-1px;margin:0 0 12px;word-break:keep-all;text-wrap:balance}.presentationDialog p{font-size:14px;line-height:1.7;color:var(--ink3);word-break:keep-all}
+.presentationDialog label{font-size:13px;font-weight:600;margin:20px 0}.presentationDialog input{min-height:50px;font-size:16px;background:var(--group);color:var(--ink)}
+.presentationDialog button.pri{display:block;width:100%;margin-inline:0;background:var(--blue);color:white;border:0;min-height:50px;font-weight:700;font-size:15px}
+.presentationDialog [role=status]:empty{display:none}.presentationDialog [role=status]{color:var(--red,#b42318)}
+.presentationLoginHelp{display:block;text-align:center;font-size:12px;color:var(--ink3);line-height:1.6;margin-top:18px}
+@media(max-width:480px){.presentationServerEntry{padding:16px}.presentationServerEntry .presentationDialog{padding:24px}.presentationDialog h2{font-size:24px}}
 .presentationStale{opacity:.58}.presentationEnv{font-size:11px;color:var(--ink3);text-align:center;padding:2px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 `;

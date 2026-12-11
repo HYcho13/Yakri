@@ -23,6 +23,7 @@ import {
 import { useGeolocation } from "../hooks/useGeolocation";
 import { authCallbackMessage } from "../features/patient/authCallback";
 import { useMedicineSearch } from "../features/patient/useMedicineSearch";
+import { isLivePresentation } from "../features/presentation/LivePatientShell";
 
 const SEARCH_RADIUS_METERS = 1_500;
 // 지역 대표 좌표는 시/군/구 중심이라 기기 위치보다 넓게 잡아야 의미가 있다. RPC 상한은 5000m.
@@ -95,12 +96,19 @@ export function PatientWebPage({
     ? configuredRepository
     : injectedRepository;
   const [searchAccountId, setSearchAccountId] = useState<string | null>(null);
+  const embedded = isLivePresentation();
 
   return (
     <LocalizedContent>
       {
         <main className="appPage patientLegacyPage contentWidth">
-          <section className="webIntro revealSection">
+          {embedded ? (
+            <section className="livePatientWelcome">
+              <span>약국 방문 전, 약리로 먼저</span>
+              <h1>필요한 약,<br /><em>방문 전에 확인해요.</em></h1>
+              <p>약품을 직접 고르고, 연결된 약국에 문의해 보세요.</p>
+            </section>
+          ) : <section className="webIntro revealSection">
             <div className="productMeta">
               <span>YAKRI WEB</span>
               <span>MEDICINE / PHARMACY SEARCH</span>
@@ -135,12 +143,20 @@ export function PatientWebPage({
               <span>SEARCH WITH CARE</span>
               <span>DEMO EXPERIENCE ↘</span>
             </div>
-          </section>
-          <p className="privacyNote" role="note">
+          </section>}
+          {!embedded && (
+            <p className="privacyNote" role="note">
             약국 목록은 해커톤 시연용입니다. 방문 전 영업 여부와 조제 상담 가능
             여부를 해당 약국에 직접 확인해 주세요.
-          </p>
+            </p>
+          )}
           {accountRepository && (
+            embedded ? (
+              <details className="liveAccountDetails" open={!searchAccountId || window.location.hash.includes("account=1")}>
+                <summary>내 계정 및 설정</summary>
+                <PatientAccountPanel compact repository={accountRepository} initialMessage={callbackMessage} onSearchAccessChange={setSearchAccountId} />
+              </details>
+            ) :
             <PatientAccountPanel
               repository={accountRepository}
               initialMessage={callbackMessage}

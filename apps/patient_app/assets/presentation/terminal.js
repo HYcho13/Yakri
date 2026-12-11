@@ -4,6 +4,8 @@
     const { S, INV, INQ } = ui,
       D = root.YakriWorkflow,
       repo = root.YakriRepository;
+    const serverOnly =
+      new URLSearchParams(location.search).get("mode") === "server";
     let pharmacy = new URLSearchParams(location.search).get("pharmacy") || "1";
     let batch = null,
       workbook = null,
@@ -79,7 +81,7 @@
           })[c],
       );
     function stateIntoUi(state) {
-      if (live) return;
+      if (live || serverOnly) return;
       INV.splice(0, INV.length, ...D.clone(D.stockFor(state, pharmacy)));
       INQ.splice(
         0,
@@ -114,26 +116,33 @@
       if (state.settings[pharmacy]?.syncMode)
         S.sync.mode = state.settings[pharmacy].syncMode;
     }
+    function clearServerView() {
+      liveRows = [];
+      INQ.splice(0);
+      INV.splice(0);
+      S.sel = null;
+      S.drafts = {};
+      S.memo = {};
+      batch = null;
+      undoId = null;
+      workbook = null;
+      S.up.step = 0;
+      S.up.rows = [];
+      S.up.res = [];
+      S.adj = {};
+      S.sheet = null;
+      Object.keys(safetyDraft).forEach((key) => delete safetyDraft[key]);
+      Object.keys(responseKeys).forEach((key) => delete responseKeys[key]);
+      S.recv = false;
+      S.pauseUntil = null;
+    }
     function error(caught) {
       if (live && [401, 403].includes(caught.status)) {
         reconnectRequired = true;
         live.session = null;
-        liveRows = [];
-        INQ.splice(0);
-        INV.splice(0);
-        S.sel = null;
-        S.drafts = {};
-        S.memo = {};
-        batch = null;
-        undoId = null;
-        workbook = null;
-        S.up.step = 0;
-        S.up.rows = [];
-        S.up.res = [];
-        S.adj = {};
-        S.sheet = null;
-        Object.keys(safetyDraft).forEach((key) => delete safetyDraft[key]);
+        clearServerView();
         ui.render();
+        if (serverOnly) liveLogin();
       }
       ui.toast("처리하지 못했어요", caught.message || "다시 확인해 주세요.");
     }
@@ -469,14 +478,23 @@
     function liveLogin() {
       if (document.querySelector("[data-server-login]")) return;
       const overlay = document.createElement("div");
-      overlay.className = "presentationOverlay";
+      overlay.className = serverOnly
+        ? "presentationOverlay presentationServerEntry"
+        : "presentationOverlay";
       overlay.dataset.serverLogin = "true";
+      if (serverOnly) document.getElementById("dev").hidden = true;
       const form = document.createElement("form");
       form.className = "presentationDialog";
+      form.setAttribute("aria-label", "약국 담당자 로그인");
       form.innerHTML =
-        '<h2>기존 서버 담당자 연결</h2><p>실제 승인된 QA 약국 계정으로 로그인합니다. 합성 자료와 섞이지 않습니다.</p><label>이메일<input name="email" type="email" autocomplete="username" required></label><label>비밀번호<input name="password" type="password" autocomplete="current-password" required></label><p role="status"></p><button class="btn pri" type="submit">연결</button><button class="btn" type="button">닫기</button>';
-      form.querySelector("button[type=button]").onclick = () =>
-        overlay.remove();
+        '<div class="presentationLoginBrand"><span class="presentationLoginSymbol" aria-hidden="true">' +
+        root.YakriPresentationSymbol +
+        '</span><strong>약리</strong><span>약국 단말기</span></div><h2>약국 업무 시작하기</h2><p>담당자 계정으로 로그인하고<br>연결된 약국의 문의와 재고를 확인하세요.</p><label>이메일<input name="email" type="email" autocomplete="username" placeholder="이메일 주소" required></label><label>비밀번호<input name="password" type="password" autocomplete="current-password" placeholder="비밀번호" required></label><p role="status" aria-live="polite"></p><button class="btn pri" type="submit">로그인</button>' +
+        (serverOnly
+          ? '<small class="presentationLoginHelp">약국 업무 권한이 있는 계정으로 이용할 수 있어요.</small>'
+          : '<button class="btn" type="button" data-login-close>닫기</button>');
+      const close = form.querySelector("[data-login-close]");
+      if (close) close.onclick = () => overlay.remove();
       form.onsubmit = async (e) => {
         e.preventDefault();
         const button = form.querySelector("button[type=submit]");
@@ -505,6 +523,7 @@
           S.memo = {};
           batch = null;
           overlay.remove();
+          if (serverOnly) document.getElementById("dev").hidden = false;
           await refreshLive();
         } catch (caught) {
           await candidate.signOut().catch(() => {});
@@ -755,6 +774,13 @@
     document.addEventListener(
       "click",
       (e) => {
+        if (serverOnly && (!live || reconnectRequired)) {
+          if (e.target.closest("[data-server-login]")) return;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          liveLogin();
+          return;
+        }
         if (
           repo.isNative &&
           e.target.closest("#drop") &&
@@ -937,6 +963,18 @@
           }, 0);
         if (target.textContent.trim() === "로그아웃") {
           e.stopImmediatePropagation();
+          if (serverOnly) {
+            const previous = live;
+            live = null;
+            liveScopes = [];
+            pharmacy = "";
+            reconnectRequired = false;
+            clearServerView();
+            ui.render();
+            liveLogin();
+            previous?.signOut().catch(() => {});
+            return;
+          }
           live?.signOut().finally(() => {
             live = null;
             pharmacy = "1";
@@ -971,6 +1009,13 @@
           preview.textContent = name + preview.textContent.slice(divider);
       }
       if (live) {
+        const identity = document.querySelector(".who");
+        if (identity) {
+          identity.querySelector(".av").textContent = "약";
+          identity.querySelector("b").textContent = "약국 담당자";
+          identity.querySelector(":scope > div > span").textContent =
+            "연결된 약국 업무 중";
+        }
         const connection = document.querySelector('[data-act="posconf"].kpi');
         if (connection) {
           connection.replaceChildren();
@@ -1011,18 +1056,30 @@
           const settings = repo.get().settings[pharmacy] || {};
           if (label === "영업시간") {
             if (button) button.dataset.presentationSettings = "hours";
-            if (!live && description)
+            if (live && description)
+              description.textContent =
+                "서버의 약국 준비·관리 화면에서 확인해 주세요.";
+            else if (description)
               description.textContent =
                 repo.get().pharmacies.find((p) => String(p.id) === pharmacy)
                   ?.hours || "영업시간 미설정";
           }
           if (label === "근무 약사") {
             if (button) button.dataset.presentationSettings = "staff";
-            if (!live && description)
+            if (live && description)
+              description.textContent =
+                "현재 계정에 승인된 약국 업무 권한으로 연결됐어요.";
+            else if (description)
               description.textContent =
                 (settings.ownerName || "김약사") +
                 "(관리자) · " +
                 (settings.staffName || "이약사");
+          }
+          if (live && label === "약국 단말기 1") {
+            row.querySelector("b").textContent = "현재 단말기";
+            if (description)
+              description.textContent =
+                "담당자 로그인으로 연결된 약국만 조회해요.";
           }
         }
 
@@ -1044,7 +1101,9 @@
         select.setAttribute("aria-label", "업무 약국 선택");
         const pharmacies = live
           ? liveScopes.map((p) => ({ id: p.pharmacy_id, name: p.display_name }))
-          : repo.get().pharmacies;
+          : serverOnly
+            ? []
+            : repo.get().pharmacies;
         for (const item of pharmacies) {
           const option = document.createElement("option");
           option.value = item.id;
@@ -1177,9 +1236,20 @@
       }
     }
     repo.subscribe((state) => {
-      if (!live) refreshSynthetic(state);
+      if (!live && !serverOnly) refreshSynthetic(state);
     });
+    if (serverOnly) {
+      clearServerView();
+      document.getElementById("dev").hidden = true;
+      pharmacy = "";
+      S.view = "inbox";
+    }
     repo.ready().then(async () => {
+      if (serverOnly) {
+        ui.render();
+        liveLogin();
+        return;
+      }
       await repo.seed({
         stock: INV,
         pharmacies: root.YakriPresentationPharmacies,
@@ -1192,10 +1262,16 @@
       ui.render();
     });
     setInterval(() => {
-      if (!document.hidden) live ? refreshLive() : refreshSynthetic(repo.get());
+      if (!document.hidden)
+        live ? refreshLive() : !serverOnly && refreshSynthetic(repo.get());
     }, 5000);
     setInterval(() => {
-      if (!live && S.sync.mode === "connector" && !document.hidden)
+      if (
+        !serverOnly &&
+        !live &&
+        S.sync.mode === "connector" &&
+        !document.hidden
+      )
         action("syncnow", { dataset: {} }).catch(error);
     }, 10 * 60000);
     root.addEventListener("pagehide", () => {
@@ -1207,6 +1283,14 @@
     });
     root.addEventListener("message", (e) => {
       if (
+        e.origin === root.location.origin &&
+        e.source === root.parent &&
+        e.data?.yakriPresentationTheme === true &&
+        typeof e.data.dark === "boolean"
+      )
+        document.documentElement.dataset.theme = e.data.dark ? "dark" : "light";
+      if (
+        !serverOnly &&
         e.origin === root.location.origin &&
         e.data?.yakriPresentation &&
         e.data.action === "reset"

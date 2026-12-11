@@ -1,8 +1,10 @@
 # AI 협업·인계 보드
 
-> 최신 갱신: 2026-12-11. 혜연 브랜치 발표 구현·본인 소유 Supabase·실제 두 계정 웹/단말 문의·재고 QA 완료. Flutter491·웹298·발표19·빌드 통과. GitHub 원격 반영 완료. Render 공개 배포와 실물 리허설은 다음 단계. [최종 근거](reports/OWN_SUPABASE_SETUP_2026-12-11.md). 아래 과거 수치는 해당 시점 이력이다.
+> 최신 갱신: 2026-12-11. 혜연 브랜치 발표 구현·본인 소유 Supabase·실제 두 계정 웹/단말 문의·재고 QA 완료. 시연 및 서버 연결 내부 앱형 UI 반영. 최신 웹312·발표21·포맷/lint/타입/빌드 통과. Flutter491은 앞선 검증 이력. Render 공개 배포와 실물 리허설은 다음 단계. [서버 근거](reports/OWN_SUPABASE_SETUP_2026-12-11.md), [실행 경로](PRESENTATION_SETUP.md). 아래 과거 수치는 해당 시점 이력이다.
 
 ## 현재 이어서 진행할 지점
+
+- **12-11 서버 연결 내부 UI:** 환자 전용 앱 셸(헤더·하단 탐색·로그인/계정 접기·검색/문의함 카드), 단말 서버 전용 진입·로그아웃/권한 만료 뒤 데이터 비우기, 상위 테마 전달을 구현했다. 환자 SDK와 담당자 메모리 세션을 분리하고 단말에는 소속 약국만 표시한다. 예시 약사/영업시간/기기명을 서버 사실로 표시하지 않는다. 웹312·발표21·포맷/lint/타입/빌드 통과. 실제 본인 서버 로그인·약품 검색·문의함 읽기·담당자 소속 약국·로그아웃과 환자 세션 유지 확인. 1440/820/390/320px 및 라이트/다크 확인, 로그인 카드 가로 스크롤 수정. 이번에는 DB/API 계약을 변경하지 않았고 문의/재고 쓰기 왕복은 앞선 QA 근거를 유지한다. Render·iOS/Safari·실물은 별도. 다음 담당자: 사용자/배포 담당자.
 
 - **12-11 시연 UI 재구성:** 앱의 새 심볼·Pretendard·patientApp 라이트/다크 토큰으로 시연 전용 헤더·3단계 안내·환경/화면 전환·기기 카드·발표 도구를 재구성했다. 서버 iframe도 탭 전환 시 유지한다. 웹304개·format/lint/typecheck/build 통과. 실제 브라우저1440/820/390/320px·가로 넘침 없음·버튼44px 이상·테마/전체화면/동작 줄이기 확인. 서버·앱 내부 기능은 기존 검증 유지. 개인 저장소 HYcho13/Yakri에 personal remote 추가. origin과 personal의 혜연 브랜치에 c3f66ab를 푸시했고 두 원격 SHA 일치를 확인했다. 개인 main은 별도 이력으로 보존했다.
 
@@ -63,6 +65,8 @@
 - Live Activity는 잠금 시 마지막 확인 상태를 나타내는 로컬 시제품이다. APNs 없이 정지된 앱의 새 문의를 안정적으로 전달하지 못한다.
 
 ## 진행 중
+
+- 12-11 Codex 완료: 서버 연결 내부 UI. 변경: `features/presentation/LivePatientShell.tsx`·CSS/검사, PresentationPage 경로·테마/검사, App 셸, PatientWebPage·PatientAccountPanel·DemoInboxPage, terminal.js·생성 스크립트/검사, PRESENTATION_SETUP.md. 웹312·발표21 및 포맷/lint/타입/빌드 통과. 접수 확인 검사에서 화면 표시 뒤 effect 등록 대기를 명시해 병렬 검사 타이밍 변동도 보완했다. 실제 서버 읽기·로그인/로그아웃, 모바일·다크 테마 확인. 남은 위험/다음 담당자는 위 최신 항목 참조. 초기 다크 모드의 iframe/React 마운트 순서 차이는 준비 메시지에 현재 테마를 재전송해 해결했다. Android 환자17.5초/단말19.4초 debug APK를 다시 빌드하고 output/apps에 갱신했다. 두 저장소 혜연 반영 후 원격 일치를 확인한다.
 
 - 12-11 Codex: 사용자 요청 시연 UI 재구성 완료. 변경: presentation/PresentationPage.tsx·presentation.css·test, App.tsx 시연 전용 셸, DemoShowcasePage.tsx 기본 진입 일치, public/yakri-app-symbol.svg. 웹304개·포맷/lint/타입/빌드 및 브라우저 크기별·테마·전체화면·동작 줄이기 확인. origin/개인 HYcho13/Yakri 혜연 브랜치 반영 완료. 다음 담당자는 사용자/배포 담당자. 개인 main 이력 보존. iOS/Safari·실물·Render 공개 배포는 별도.
 

@@ -30,6 +30,10 @@ import { RoadLoader } from "./components/RoadLoader";
 import { StaffWorkspaceLoading } from "./components/StaffWorkspaceLoading";
 import { IntroPage } from "./pages/IntroPage";
 import { isAuthCallback } from "./features/patient/authCallback";
+import {
+  isLivePresentation,
+  LivePatientShell,
+} from "./features/presentation/LivePatientShell";
 
 const EmailVerificationPage = lazy(async () => {
   const module = await import("./pages/EmailVerificationPage");
@@ -265,6 +269,7 @@ export function App() {
   return (
     <LocalizedContent>
       {
+        <LivePatientShell enabled={isLivePresentation()}>
         <div
           className={`siteShell${
             displayedRoute === "intro" ? " siteShellIntro" : ""
@@ -367,6 +372,7 @@ export function App() {
           </div>
           <Footer brandName={websiteLanguage.brandName} />
         </div>
+        </LivePatientShell>
       }
     </LocalizedContent>
   );
