@@ -390,7 +390,9 @@ function evaluateShadowTrial(
 }
 
 export function DemoShowcasePage() {
-  if (import.meta.env.MODE !== "test" && import.meta.env.VITE_YAKRI_FULL_SHOWCASE !== "false") return <PresentationPage />;
+  if (import.meta.env.VITE_YAKRI_FULL_SHOWCASE !== "false") {
+    return <PresentationPage />;
+  }
   return <LegacyDemoShowcasePage />;
 }
 

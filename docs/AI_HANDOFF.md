@@ -4,6 +4,8 @@
 
 ## 현재 이어서 진행할 지점
 
+- **12-11 시연 UI 재구성:** 앱의 새 심볼·Pretendard·patientApp 라이트/다크 토큰으로 시연 전용 헤더·3단계 안내·환경/화면 전환·기기 카드·발표 도구를 재구성했다. 서버 iframe도 탭 전환 시 유지한다. 웹304개·format/lint/typecheck/build 통과. 실제 브라우저1440/820/390/320px·가로 넘침 없음·버튼44px 이상·테마/전체화면/동작 줄이기 확인. 서버·앱 내부 기능은 기존 검증 유지. 개인 저장소 HYcho13/Yakri에 personal remote 추가, 개인 main은 별도 이력이라 혜연 브랜치로 반영 예정.
+
 - **12-11 Git·최종 빌드:** f08a1b6 구현 후 원격 혜연6개 커밋을 a0e1b5d로 병합했다. Flutter491·웹298·발표19·PG fixture·포맷/CI 분석/웹 빌드 통과. 병합본 Android 환자/단말 APK(32.2초/16.8초), 실서버 Flutter Web 환자/단말(35.9초/24.5초) 컴파일 성공. 강제 푸시 없음. 사용자가 GitHub 인증을 완료한 뒤 HYcho13 계정을 명시해 push 성공. 원격 혜연과 로컬1ed5f25 일치를 확인했으며 이 인계 수정도 후속 반영한다. Render 공개 배포는 미실행. 사용자 작업 백업/stash 유지, API 공개 설정·APK는 Git 제외.
 
 - **12-11 원격 변경 통합:** 원격 혜연의 추가6개 커밋(`6e758f7`까지)을 f08a1b6 구현에 병합했다. 새 로고·홈/상품·환경설정 유지, 두 쪽 다국어 키 합집합 후 재생성, 발표 진입·기존 가이드/생활케어 유지, 지오코딩 지연 초기화와 320px/2배 글자 메뉴 넘침 보완. Flutter491/491·포맷321파일·분석 CI 설정(no-fatal-infos, 기존 info3) 통과. 웹298·발표19·PG fixture·웹 빌드 통과. 병합본 APK/Web 컴파일과 원격 푸시까지 완료했다.
@@ -61,6 +63,8 @@
 - Live Activity는 잠금 시 마지막 확인 상태를 나타내는 로컬 시제품이다. APNs 없이 정지된 앱의 새 문의를 안정적으로 전달하지 못한다.
 
 ## 진행 중
+
+- 12-11 Codex: 사용자 요청 시연 UI 재구성 완료. 변경: presentation/PresentationPage.tsx·presentation.css·test, App.tsx 시연 전용 셸, DemoShowcasePage.tsx 기본 진입 일치, public/yakri-app-symbol.svg. 웹304개·포맷/lint/타입/빌드 및 브라우저 크기별·테마·전체화면·동작 줄이기 확인. origin/개인 HYcho13/Yakri 혜연 브랜치에 반영 후 다음 담당자는 사용자/배포 담당자. 개인 main 이력 보존. iOS/Safari·실물·Render 공개 배포는 별도.
 
 - 12-11 Codex: 새 서버 실제 수동 문의 왕복·연장·철회·재응답 및 CSV 확정 반영 확인. 실제 서버 모드의 약국명/POS 목업 문구·빈 유효기간 집계 보완 예정: presentation/terminal.js, build-assets.mjs, generated-ui.test.cjs. 환자 수동 응답 출처 표시: ProjectInquiryPanel.tsx/test. 최종 UI 검증과 APK 갱신 후 인계.
 

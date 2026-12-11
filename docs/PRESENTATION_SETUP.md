@@ -38,6 +38,10 @@ npm run --prefix apps/pharmacy_portal dev -- --host 127.0.0.1
 
 ## Render
 
+시연 페이지는 현재 앱의 심볼·Pretendard·라이트/다크 토큰을 쓰는 전용 화면이다. `서비스 체험`에서 환자/단말을 조작하고 `서버 연결`에서 실제 계정을 사용한다. 환경이나 화면을 바꿔도 열린 iframe을 유지한다. `이용 흐름`은 원본 설계 참고 문서다. 전체화면·응답 만료·체험 초기화 도구도 제공한다.
+
+개인 저장소는 `https://github.com/HYcho13/Yakri`이며 같은 `혜연` 브랜치로 반영한다. 개인 저장소를 Render에 연결할 때도 브랜치는 `혜연`, 빌드 설정은 이 문서와 동일하게 선택한다. 기존 개인 `main`의 별도 이력은 유지한다.
+
 `render.yaml`은 `혜연` 브랜치, 루트 디렉터리 `.`, 빌드 `bash scripts/build-render-web.sh`, 게시 경로 `apps/pharmacy_portal/dist`를 지정한다. Flutter 3.50.1과 Node 24를 사용해 새 목업과 기존 Flutter Web 앱을 함께 만든다. 공개 설정 2개는 Dashboard에서 입력한다. 새 migration은 Render 정적 사이트 배포가 대신 적용하지 않는다.
 
 변경이 원격 `혜연`에 push된 후 [Render Blueprint 만들기](https://dashboard.render.com/select-repo?type=blueprint)에서 저장소·브랜치·`render.yaml`을 선택한다. 기존 서비스를 재사용할 때는 이름과 변경 미리보기를 확인한다. [공식 Blueprint 설명](https://render.com/docs/blueprint-spec)은 Git에 올라간 구성을 읽는 절차를 설명한다. 로컬 구현 f08a1b6과 원격 최신6개 커밋의 병합 a0e1b5d를 만들었다. 첫 push의 GitHub 인증 문제를 사용자 승인으로 해결했고 HYcho13 계정을 명시해 원격 혜연에1ed5f25까지 반영·일치를 확인했다. 두 GitHub 계정이 등록된 이 PC에서는 `git -c credential.username=HYcho13 push origin HEAD:혜연`으로 계정 선택을 명시할 수 있다. Render 공개 배포는 미실행이다.

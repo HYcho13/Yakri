@@ -1,123 +1,359 @@
+body:has(.siteShellPresentation) {
+  min-width: 0;
+}
+.siteShellPresentation > .siteHeader,
+.siteShellPresentation > .footer {
+  display: none;
+}
+.siteShellPresentation > .routeStage {
+  min-height: 100dvh;
+}
 .presentationPage {
-  max-width: 1920px;
-  margin: auto;
-  padding: clamp(16px, 2.5vw, 40px);
-  background: #fff;
+  min-height: 100dvh;
   color: var(--presentation-ink);
-  min-height: 80dvh;
+  background: var(--presentation-canvas);
+  font-family: var(--presentation-family), sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color-scheme: light;
+  isolation: isolate;
 }
-.presentationHeading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 22px;
+.presentationPage[data-theme="dark"] {
+  color-scheme: dark;
 }
-.presentationHeading span {
-  font-size: 11px;
-  letter-spacing: 0.15em;
-  color: #6b7684;
+.presentationPage *,
+.presentationPage *::before,
+.presentationPage *::after {
+  box-sizing: border-box;
 }
-.presentationHeading h1 {
-  font-size: clamp(25px, 3vw, 36px);
-  margin: 6px 0;
-}
-.presentationHeading p {
-  font-size: 13px;
-  line-height: 1.65;
-  margin: 0;
-  color: #6b7684;
-  max-width: 720px;
+.presentationPage button,
+.presentationPage a {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 .presentationPage button {
-  min-height: 44px;
-  padding: 9px 14px;
-  border: 1px solid #dbe0e7;
-  background: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--presentation-target);
+  min-width: var(--presentation-target);
+  border: 0;
   border-radius: 12px;
+  padding: 10px 14px;
+  background: transparent;
+  color: var(--presentation-ink);
   font: inherit;
-  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
-  color: inherit;
+  transition:
+    background-color var(--presentation-motion),
+    color var(--presentation-motion);
 }
-.presentationPage button[aria-pressed="true"] {
-  background: #e8f3ff;
-  color: #1b64da;
-  border-color: #c3daf9;
+.presentationPage button:hover {
+  background: var(--presentation-soft);
 }
 .presentationPage button:focus-visible,
 .presentationPage a:focus-visible {
-  outline: 3px solid #3182f6;
-  outline-offset: 3px;
+  outline: 3px solid var(--presentation-blue);
+  outline-offset: 4px;
 }
-.presentationToolbar {
+.presentationPage svg {
+  flex: 0 0 auto;
+}
+.presentationPage a {
+  color: inherit;
+  text-decoration: none;
+}
+.presentationSkip {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 10;
+  background: var(--presentation-surface);
+  padding: 12px;
+  border-radius: 12px;
+}
+.presentationSkip:focus {
+  top: 12px;
+}
+.presentationAppBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 14px max(24px, calc((100vw - 1536px) / 2));
+  background: var(--presentation-surface);
+  border-bottom: 1px solid var(--presentation-line);
+}
+.presentationBrand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+}
+.presentationBrand img {
+  display: block;
+}
+.presentationBrand strong {
+  font-size: 25px;
+  letter-spacing: -1.3px;
+  font-weight: 800;
+}
+.presentationBrand > span {
+  margin-left: 10px;
+  padding-left: 16px;
+  border-left: 1px solid var(--presentation-line);
+  color: var(--presentation-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.presentationHeaderActions {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  padding-bottom: 16px;
+  gap: 10px;
 }
-.presentationToolbar [role="group"] {
+.presentationPage button.presentationPrimary {
+  background: var(--presentation-primary);
+  color: var(--presentation-on-primary);
+  border-radius: 14px;
+  padding-inline: 18px;
+}
+.presentationPage button.presentationPrimary:hover {
+  background: color-mix(
+    in srgb,
+    var(--presentation-primary),
+    var(--presentation-ink) 12%
+  );
+}
+.presentationContent {
+  max-width: 1584px;
+  padding: 34px var(--presentation-space) 20px;
+  margin: 0 auto;
+}
+.presentationIntro {
   display: flex;
-  gap: 5px;
+  justify-content: space-between;
+  align-items: center;
+  gap: 36px;
+  margin: 0 6px 28px;
 }
-.presentationToolbarSpace {
-  flex: 1;
+.presentationEyebrow {
+  display: block;
+  color: var(--presentation-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.presentationIntro > div {
+  max-width: 570px;
+  min-width: 0;
+}
+.presentationIntro h1 {
+  margin: 8px 0 10px;
+  font-size: clamp(25px, 2.6vw, 34px);
+  font-weight: 800;
+  letter-spacing: -1.2px;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.presentationIntro em {
+  font-style: normal;
+  color: var(--presentation-action);
+}
+.presentationIntro p {
+  color: var(--presentation-muted);
+  font-size: 14px;
+  max-width: 490px;
+  margin: 0;
+  line-height: 1.7;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.presentationJourney {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  flex: 0 0 auto;
+}
+.presentationJourney li:not(.presentationJourneyArrow) {
+  display: grid;
+  gap: 3px;
+}
+.presentationJourney li > span {
+  color: var(--presentation-action);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.presentationJourney strong {
+  font-size: 15px;
+  letter-spacing: -0.4px;
+}
+.presentationJourney small {
+  font-size: 12px;
+  color: var(--presentation-muted);
+}
+.presentationJourneyArrow {
+  color: var(--presentation-muted);
+}
+.presentationEnvironment {
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+  background: var(--presentation-line);
+  border-radius: 16px;
+  width: fit-content;
+  margin: 0 0 20px;
+}
+.presentationEnvironment button {
+  min-width: 116px;
+  color: var(--presentation-muted);
+}
+.presentationEnvironment button[aria-pressed="true"] {
+  color: var(--presentation-ink);
+  background: var(--presentation-surface);
+  box-shadow: 0 2px 4px
+    color-mix(in srgb, var(--presentation-ink) 6%, transparent);
+}
+.presentationWorkspace {
+  background: var(--presentation-surface);
+  border: 1px solid var(--presentation-line);
+  border-radius: var(--presentation-radius);
+  overflow: clip;
+  scroll-margin-top: 16px;
+}
+.presentationWorkspaceBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--presentation-line);
+}
+.presentationModeLabel {
+  font-weight: 700;
+  font-size: 15px;
+}
+.presentationWorkspaceBar p {
+  margin: 3px 0 0;
+  color: var(--presentation-muted);
+  font-size: 12px;
+}
+.presentationViewSwitch {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 13px;
+  background: var(--presentation-soft);
+}
+.presentationViewSwitch button {
+  font-size: 12px;
+  min-height: var(--presentation-target);
+  padding: 8px 11px;
+  color: var(--presentation-muted);
+}
+.presentationViewSwitch button[aria-pressed="true"] {
+  color: var(--presentation-action);
+  background: var(--presentation-surface);
+  box-shadow: 0 1px 4px
+    color-mix(in srgb, var(--presentation-ink) 7%, transparent);
 }
 .presentationStage {
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  gap: clamp(20px, 3vw, 48px);
-  padding: 24px;
-  border-radius: 28px;
-  background: var(--presentation-group);
-  min-height: 700px;
+  gap: clamp(24px, 3vw, 44px);
+  padding: 28px;
+  background: var(--presentation-soft);
 }
-.presentationStage[hidden] {
+.presentationStage[hidden],
+.presentationStage article[hidden],
+.presentationWorkflowWrap[hidden] {
   display: none;
 }
-.presentationStage article[hidden] {
-  display: none;
-}
-.presentationStage article > header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin: 0 4px 14px;
-}
-.presentationStage h2 {
-  margin: 0;
-  font-size: 15px;
-}
-.presentationStage a {
-  font-size: 11px;
-  color: #4e5968;
+.presentationStage article {
+  min-width: 0;
 }
 .presentationPatient {
-  width: 366px;
+  width: 330px;
   max-width: 100%;
   flex: 0 0 auto;
 }
 .presentationTerminal {
   flex: 1;
+  max-width: 1170px;
+}
+.presentationDeviceHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 2px 14px;
+}
+.presentationDeviceTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
-  max-width: 1200px;
+}
+.presentationRoleIcon {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--presentation-action);
+  background: var(--presentation-tint);
+  flex-shrink: 0;
+}
+.presentationDeviceHeading h2 {
+  font-size: 15px;
+  margin: 1px 0 0;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+}
+.presentationDeviceHeading .presentationEyebrow {
+  font-size: 10px;
+}
+.presentationDeviceHeading a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: var(--presentation-target);
+  font-size: 11px;
+  color: var(--presentation-muted);
+  white-space: nowrap;
+}
+.presentationDeviceHeading a svg {
+  width: 14px;
+  height: 14px;
+}
+.presentationPhone,
+.presentationTablet {
+  background: var(--presentation-frame);
+  border: 1px solid
+    color-mix(
+      in srgb,
+      var(--presentation-frame) 78%,
+      var(--presentation-surface)
+    );
+  box-shadow: 0 12px 28px
+    color-mix(in srgb, var(--presentation-ink) 10%, transparent);
 }
 .presentationPhone {
-  height: 748px;
-  padding: 9px;
-  background: #1b1d21;
-  border-radius: 40px;
-  box-shadow: 0 14px 30px #191f2820;
+  height: 690px;
+  padding: 7px;
+  border-radius: 38px;
 }
 .presentationTablet {
-  height: 748px;
-  padding: 10px;
-  background: #1b1d21;
-  border-radius: 28px;
-  box-shadow: 0 14px 30px #191f2820;
+  height: 690px;
+  padding: 9px;
+  border-radius: 26px;
 }
 .presentationPhone iframe,
 .presentationTablet iframe {
@@ -125,44 +361,150 @@
   width: 100%;
   height: 100%;
   border: 0;
-  background: #fff;
+  background: var(--presentation-surface);
+}
+.presentationPhone iframe {
   border-radius: 30px;
 }
 .presentationTablet iframe {
-  border-radius: 18px;
+  border-radius: 17px;
+}
+.presentationDeviceCaption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--presentation-muted);
+  font-size: 11px;
+  margin: 14px 0 0;
+  text-align: center;
+}
+.presentationDeviceCaption > span {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
 }
 .presentationStage[data-screen="patient"] .presentationPatient {
   width: 390px;
 }
 .presentationStage[data-screen="terminal"] .presentationTablet {
-  height: min(78dvh, 900px);
-  min-height: 650px;
+  min-height: 620px;
+  height: min(76dvh, 820px);
+}
+.presentationWorkflowWrap {
+  padding: 16px;
+  background: var(--presentation-soft);
 }
 .presentationWorkflow {
+  display: block;
   width: 100%;
-  min-height: 80dvh;
-  border: 1px solid #e5e8eb;
-  border-radius: 20px;
+  height: 80dvh;
+  min-height: 600px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--presentation-surface);
+}
+.presentationRehearsalBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+}
+.presentationRehearsalBar p {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  color: var(--presentation-muted);
+  font-size: 12px;
+}
+.presentationSoftBadge {
+  color: var(--presentation-action);
+  background: var(--presentation-tint);
+  border-radius: 8px;
+  padding: 5px 9px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.presentationRehearsalBar > div {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.presentationRehearsalBar button {
+  color: var(--presentation-muted);
+  font-size: 12px;
+}
+.presentationFootnote {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--presentation-muted);
+  font-size: 11px;
+  padding: 18px 4px 0;
+}
+.presentationNotice {
+  color: var(--presentation-ink);
+  background: var(--presentation-tint);
+  padding: 14px 18px;
+  border-radius: 14px;
+  margin: 0 0 16px;
 }
 .presentationPage[data-fullscreen="true"] {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  overflow: auto;
   max-width: none;
-  padding: 16px;
+  overflow: auto;
 }
-.presentationPage[data-fullscreen="true"] .presentationHeading {
-  margin-bottom: 10px;
-}
-.presentationPage[data-fullscreen="true"] .presentationHeading p,
-.presentationPage[data-fullscreen="true"] .presentationHeading span {
+.presentationPage[data-fullscreen="true"] .presentationIntro {
   display: none;
 }
-.presentationPage[data-fullscreen="true"] .presentationStage {
-  min-height: calc(100dvh - 160px);
+.presentationPage[data-fullscreen="true"] .presentationContent {
+  max-width: 1920px;
+  padding-top: 16px;
 }
-@media (max-width: 1050px) {
+.presentationPage[data-fullscreen="true"] .presentationEnvironment {
+  margin-bottom: 12px;
+}
+.presentationPage[data-fullscreen="true"] .presentationStage {
+  min-height: calc(100dvh - 270px);
+}
+@media (max-width: 1100px) {
+  .presentationJourney {
+    gap: 12px;
+  }
+  .presentationJourney small {
+    display: none;
+  }
+  .presentationStage {
+    gap: 20px;
+    padding: 22px;
+  }
+  .presentationPatient {
+    width: 300px;
+  }
+  .presentationPhone,
+  .presentationTablet {
+    height: 650px;
+  }
+}
+@media (max-width: 900px) {
+  .presentationIntro {
+    align-items: flex-start;
+    gap: 20px;
+  }
+  .presentationJourney {
+    padding-top: 8px;
+  }
+  .presentationJourneyArrow {
+    display: none;
+  }
   .presentationStage[data-screen="both"] {
     flex-direction: column;
     align-items: center;
@@ -171,49 +513,126 @@
     width: 100%;
     flex: none;
   }
-  .presentationToolbarSpace {
-    display: none;
-  }
-  .presentationTablet {
-    height: 780px;
-  }
-}
-@media (max-width: 500px) {
-  .presentationPage {
-    padding: 14px 10px;
-  }
-  .presentationHeading {
-    align-items: flex-start;
-    gap: 8px;
-  }
-  .presentationHeading p {
-    font-size: 12px;
-  }
-  .presentationHeading > button {
-    max-width: 100px;
-  }
-  .presentationStage {
-    padding: 12px 8px;
-    border-radius: 18px;
-  }
   .presentationPatient {
-    width: 100%;
+    width: 350px;
   }
   .presentationPhone {
-    height: 750px;
-    padding: 5px;
-    border-radius: 30px;
+    height: 740px;
   }
   .presentationTablet {
+    height: 760px;
+  }
+  .presentationRehearsalBar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+@media (max-width: 600px) {
+  .presentationAppBar {
+    padding: 10px 14px;
+    gap: 8px;
+  }
+  .presentationBrand strong {
+    font-size: 22px;
+  }
+  .presentationBrand > span {
+    display: none;
+  }
+  .presentationHeaderActions {
+    gap: 2px;
+  }
+  .presentationPage button.presentationPrimary {
+    padding-inline: 12px;
+    font-size: 12px;
+  }
+  .presentationContent {
+    padding: 24px 14px 16px;
+  }
+  .presentationIntro {
+    display: block;
+    margin: 0 2px 22px;
+  }
+  .presentationIntro h1 {
+    font-size: 27px;
+  }
+  .presentationIntro p {
+    font-size: 13px;
+  }
+  .presentationJourney {
+    justify-content: space-between;
+    margin-top: 20px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: var(--presentation-surface);
+  }
+  .presentationJourney strong {
+    font-size: 13px;
+  }
+  .presentationEnvironment {
+    width: 100%;
+  }
+  .presentationEnvironment button {
+    min-width: 0;
+    flex: 1;
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+  .presentationWorkspaceBar {
+    padding: 18px 14px;
+  }
+  .presentationViewSwitch {
+    width: 100%;
+  }
+  .presentationViewSwitch button {
+    flex: 1;
+    padding-inline: 6px;
+    min-height: 44px;
+  }
+  .presentationStage {
+    padding: 18px 10px;
+  }
+  .presentationPatient,
+  .presentationStage[data-screen="patient"] .presentationPatient {
+    width: 100%;
+    max-width: 390px;
+  }
+  .presentationPhone {
+    height: 740px;
     padding: 5px;
-    height: 780px;
-    border-radius: 18px;
+    border-radius: 32px;
   }
   .presentationPhone iframe {
-    border-radius: 25px;
+    border-radius: 26px;
   }
-  .presentationToolbar button {
-    padding: 8px 10px;
-    font-size: 12px;
+  .presentationTablet {
+    height: 740px;
+    padding: 5px;
+    border-radius: 20px;
+  }
+  .presentationTablet iframe {
+    border-radius: 14px;
+  }
+  .presentationRehearsalBar {
+    padding: 14px;
+  }
+  .presentationRehearsalBar > div {
+    flex-wrap: wrap;
+  }
+  .presentationRehearsalBar button {
+    padding-inline: 10px;
+  }
+  .presentationDeviceHeading a > span {
+    display: none;
+  }
+  .presentationDeviceHeading a {
+    min-width: 44px;
+  }
+  .presentationFootnote {
+    font-size: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .presentationPage button {
+    transition: none;
   }
 }

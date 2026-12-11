@@ -268,6 +268,10 @@ export function App() {
         <div
           className={`siteShell${
             displayedRoute === "intro" ? " siteShellIntro" : ""
+          }${
+            displayedRoute === "demo" && import.meta.env.VITE_YAKRI_FULL_SHOWCASE !== "false"
+              ? " siteShellPresentation"
+              : ""
           }`}
         >
           <Header
