@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_theme.dart';
+import 'package:yakri_patient/ui/core/widgets/yakri_mark.dart';
 import 'package:yakri_patient/ui/features/auth/views/auth_screen.dart';
 
 import '../../../support/fakes.dart';
@@ -49,22 +50,29 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    String asset() {
-      final provider = tester.widget<Image>(find.byKey(const Key('auth-brand-icon'))).image;
-      return ((provider is ResizeImage ? provider.imageProvider : provider) as AssetImage)
-          .assetName;
+    // 새 로고는 테마와 무관한 벡터 아이콘이라 밝기가 바뀌어도 같은 위젯이 남고 PNG로 바뀌지 않는다.
+    void expectVectorIcon() {
+      expect(
+        tester.widget<YakriAppIcon>(find.byKey(const Key('auth-brand-icon'))),
+        isA<YakriAppIcon>(),
+      );
+      expect(
+        find.descendant(of: find.byKey(const Key('auth-brand-icon')), matching: find.byType(Image)),
+        findsNothing,
+      );
     }
 
-    expect(asset(), 'assets/images/app_icon_light.png');
+    expectVectorIcon();
     tester.binding.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     await tester.pumpAndSettle();
-    expect(asset(), 'assets/images/app_icon_dark.png');
+    expectVectorIcon();
     await toggle(tester);
     await tester.pumpAndSettle();
-    expect(asset(), 'assets/images/app_icon_dark.png');
+    expectVectorIcon();
     tester.binding.platformDispatcher.platformBrightnessTestValue = Brightness.light;
     await tester.pumpAndSettle();
-    expect(asset(), 'assets/images/app_icon_light.png');
+    expectVectorIcon();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Mode change animates heading and panel while preserving shared input elements', (

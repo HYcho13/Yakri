@@ -44,6 +44,8 @@ public 18개·yakri_private 36개·private 1개 테이블의 RLS 활성화를 �
 
 ## 최종 실제 서버·브라우저 QA
 
+이후 원격 혜연의 추가6개 앱 디자인 커밋도 보존해 통합했고 Flutter491개 검사를 통과했다. 이 작업의 DB/API 계약과 실제 서버 QA 데이터는 유지했다. Git 통합과 전체 검사 근거는 [구현 보고서](MOCKUP_WORKFLOW_IMPLEMENTATION_2026-12-11.md)를 따른다.
+
 | 검사 | 결과·근거 |
 | --- | --- |
 | 두 계정 로그인 | PASS. 사용자가 비밀번호 직접 입력, 별도 실제 Auth 세션2개 |

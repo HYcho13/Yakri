@@ -3,6 +3,8 @@ import 'package:yakri_patient/data/repositories/saved_pharmacy_repository.dart';
 import 'package:yakri_patient/ui/core/widgets/saved_pharmacy_scope.dart';
 import 'package:yakri_patient/data/repositories/app_language_repository.dart';
 import 'package:yakri_patient/domain/models/app_language.dart';
+import 'package:yakri_patient/data/repositories/app_preferences_repository.dart';
+import 'package:yakri_patient/ui/core/preferences/app_preferences_controller.dart';
 import 'package:yakri_patient/ui/core/localization/app_language_controller.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -93,6 +95,9 @@ Future<void> main() async {
     const SharedPreferencesAppLanguageRepository(),
     initialOverride: pageLanguage,
   );
+  final preferencesController = await AppPreferencesController.load(
+    const SharedPreferencesAppPreferencesRepository(),
+  );
   runApp(
     SavedPharmacyScope(
       repository: SharedPreferencesSavedPharmacyRepository(
@@ -100,6 +105,7 @@ Future<void> main() async {
       ),
       child: YakriApp(
         languageController: languageController,
+        preferencesController: preferencesController,
         // Paused pending the legal review recorded in LEGAL_COMPLIANCE.md.
         // A build flag must not reopen the symptom-to-product flow.
         symptomSearchRepository: null,

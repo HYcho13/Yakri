@@ -34,7 +34,9 @@ void main() {
       expect((icon.top + footer.bottom) / 2, closeTo(466, 2));
       final text = tester.widget<Text>(find.byKey(const Key('auth-brand-name')));
       expect(text.data, language == 'ko' ? '약리' : 'YakRi');
-      expect(text.style?.fontFamily, 'GowunBatang');
+      // 로고 글자는 본문과 같은 Pretendard(테마 기본) ExtraBold.
+      expect(text.style?.fontFamily, isNull);
+      expect(text.style?.fontWeight, FontWeight.w800);
       expect(tester.takeException(), isNull);
     });
   }

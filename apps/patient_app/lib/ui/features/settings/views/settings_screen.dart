@@ -24,6 +24,12 @@ import 'package:yakri_patient/ui/features/settings/views/account_screen.dart';
 import 'package:yakri_patient/ui/features/settings/views/agreement_history_screen.dart';
 import 'package:yakri_patient/ui/core/views/legal_document_screen.dart';
 import 'package:yakri_patient/ui/features/settings/widgets/settings_group.dart';
+import 'package:yakri_patient/ui/features/medications/views/saved_medicines_screen.dart';
+import 'package:yakri_patient/ui/features/shop/views/orders_view.dart';
+import 'package:yakri_patient/domain/models/app_preferences.dart';
+import 'package:yakri_patient/ui/core/preferences/app_preferences_controller.dart';
+import 'package:yakri_patient/ui/features/settings/views/display_settings_screen.dart';
+import 'package:yakri_patient/ui/features/settings/views/notification_settings_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
@@ -113,7 +119,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     extendBodyBehindAppBar: true,
     appBar: YakriAppBar(
       context: context,
-      title: Text(context.l10n.settings),
+      title: Text(context.l10n.myInfoTab),
       translucent: true,
     ),
     body: SafeArea(
@@ -128,7 +134,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           children: [
             Text(
-              context.l10n.settings,
+              context.l10n.myInfoTab,
               style: Theme.of(context).textTheme.headlineLarge
                   ?.copyWith(fontWeight: FontWeight.w800),
             ),
@@ -205,6 +211,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             const SizedBox(height: 30),
             SettingsGroup(
+              title: '내 기록',
+              children: [
+                if (widget.savedMedicineRepository case final medicines?)
+                  SettingsActionRow(
+                    key: const Key('settings-saved-medicines'),
+                    icon: LucideIcons.pill,
+                    title: '복용 중인 약',
+                    subtitle: '다시 문의할 약을 기기에 저장해요',
+                    onTap: () => Navigator.of(context).push(
+                      YakriRoute<void>(builder: (_) => SavedMedicinesScreen(repository: medicines)),
+                    ),
+                  ),
+                SettingsActionRow(
+                  key: const Key('settings-orders'),
+                  icon: LucideIcons.package,
+                  title: '주문 내역',
+                  subtitle: '미리 결제한 상품의 준비·배달 상태',
+                  onTap: () => Navigator.of(context).push(
+                    YakriRoute<void>(builder: (_) => const OrdersScreen()),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 30),
+            SettingsGroup(
               title: context.l10n.appUsage,
               children: [
                 SettingsActionRow(
@@ -251,6 +282,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             builder: (_) =>
                                 AppLanguageScreen(controller: AppLanguageScope.maybeOf(context)!),
                           ),
+                        ),
+                ),
+                SettingsActionRow(
+                  key: const Key('settings-display'),
+                  icon: LucideIcons.sunMoon,
+                  title: '화면',
+                  subtitle: _displaySummary(AppPreferencesScope.maybeOf(context)?.preferences),
+                  onTap: AppPreferencesScope.maybeOf(context) == null
+                      ? null
+                      : () => Navigator.of(context).push(
+                          YakriRoute<void>(builder: (_) => const DisplaySettingsScreen()),
+                        ),
+                ),
+                SettingsActionRow(
+                  key: const Key('settings-notifications'),
+                  icon: LucideIcons.bell,
+                  title: '알림',
+                  subtitle:
+                      '${AppPreferencesScope.maybeOf(context)?.preferences.enabledKinds ?? 3}개 종류 켜짐 · 인앱·푸시',
+                  onTap: AppPreferencesScope.maybeOf(context) == null
+                      ? null
+                      : () => Navigator.of(context).push(
+                          YakriRoute<void>(builder: (_) => const NotificationSettingsScreen()),
                         ),
                 ),
                 SettingsActionRow(
@@ -592,4 +646,14 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
       ),
     ],
   );
+}
+
+String _displaySummary(AppPreferences? preferences) {
+  final prefs = preferences ?? const AppPreferences();
+  final theme = switch (prefs.themeMode) {
+    ThemeMode.system => '시스템 설정',
+    ThemeMode.light => '라이트',
+    ThemeMode.dark => '다크',
+  };
+  return '$theme · 글자 ${prefs.textSize.label}';
 }

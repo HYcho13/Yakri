@@ -115,9 +115,21 @@
   "inqChooseAnother": "Choose another pharmacy",
   "inqChooseAnotherHint": "This inquiry remains in your history. Choose another pharmacy before sending a new inquiry.",
   "inqDistanceApprox": "About {meters} m",
-  "@inqDistanceApprox": {"placeholders": {"meters": {"type": "int"}}},
+  "@inqDistanceApprox": {
+    "placeholders": {
+      "meters": {
+        "type": "int"
+      }
+    }
+  },
   "inqElapsedMinutes": "{minutes} min since submission",
-  "@inqElapsedMinutes": {"placeholders": {"minutes": {"type": "int"}}},
+  "@inqElapsedMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "staffWorkName": "Incoming inquiries",
   "staffInbox": "Pharmacy inbox",
   "staffAccessCheck": "Checking staff access",
@@ -193,19 +205,67 @@
   "staffChoiceCheck": "Check needed",
   "staffChoiceCheckHint": "Confirm before responding",
   "staffCount": "{count}",
-  "@staffCount": {"placeholders": {"count": {"type": "int"}}},
+  "@staffCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "staffMedicineCount": "{count} medicines",
-  "@staffMedicineCount": {"placeholders": {"count": {"type": "int"}}},
+  "@staffMedicineCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "staffSelectedProgress": "{selected}/{total} medicines selected · Select all before sending",
-  "@staffSelectedProgress": {"placeholders": {"selected": {"type": "int"}, "total": {"type": "int"}}},
+  "@staffSelectedProgress": {
+    "placeholders": {
+      "selected": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "staffNewCount": "{count} new inquiries · Not yet acknowledged",
-  "@staffNewCount": {"placeholders": {"count": {"type": "int"}}},
+  "@staffNewCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "staffArrivalCount": "{count} new inquiries arrived",
-  "@staffArrivalCount": {"placeholders": {"count": {"type": "int"}}},
+  "@staffArrivalCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "staffNewCountAccessibility": "{count} new inquiries awaiting acknowledgment for the selected pharmacy",
-  "@staffNewCountAccessibility": {"placeholders": {"count": {"type": "int"}}},
+  "@staffNewCountAccessibility": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "staffPharmacyPending": "{name} · {count} waiting",
-  "@staffPharmacyPending": {"placeholders": {"name": {"type": "String"}, "count": {"type": "int"}}},
+  "@staffPharmacyPending": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "staffRoleDefault": "Pharmacy staff",
   "staffRoleAdmin": "Operator / Administrator",
   "staffRolePharmacist": "Pharmacist · Approved",
@@ -266,5 +326,14 @@
   "setupRetryPharmacies": "Retry pharmacy locations",
   "homeNearbyTab": "Pharmacies",
   "officialMedicineInformationLink": "Check official medicine information (MFDS)",
-  "officialMedicineInformationLinkFailure": "Could not open the MFDS website. Try again."
+  "officialMedicineInformationLinkFailure": "Could not open the MFDS website. Try again.",
+  "homeAskTitle": "Ask pharmacies",
+  "homeSearchPlaceholder": "Which medicine are you looking for?",
+  "homePhotoPrivacy": "Photos are read on this device and deleted",
+  "homeShortcutsTitle": "Pharmacies and records",
+  "nearbyShort": "Nearby",
+  "nearbyTab": "Pharmacies",
+  "activeInquiryWaiting": "Waiting for answers",
+  "recordsTab": "Records",
+  "myInfoTab": "My info"
 }

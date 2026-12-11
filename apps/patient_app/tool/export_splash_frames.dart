@@ -8,14 +8,12 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_theme.dart';
-import 'package:yakri_patient/ui/core/theme/yakri_splash_style.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_typography.dart';
 import 'package:yakri_patient/ui/features/splash/widgets/yakri_splash_stage.dart';
 
 void main() {
   testWidgets('export production splash at 60 fps', (tester) async {
     const directory = String.fromEnvironment('SPLASH_FRAMES');
-    const slim = bool.fromEnvironment('SPLASH_SLIM');
     if (directory.isEmpty) throw StateError('Set SPLASH_FRAMES to an output directory.');
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -23,8 +21,8 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.runAsync(() async {
       final loader = FontLoader(YakriTypography.primaryFamily);
-      for (final weight in ['Regular', 'SemiBold', 'Bold']) {
-        loader.addFont(rootBundle.load('assets/fonts/MaruBuri-$weight.otf'));
+      for (final weight in ['Regular', 'Medium', 'ExtraBold']) {
+        loader.addFont(rootBundle.load('assets/fonts/Pretendard-$weight.ttf'));
       }
       await loader.load();
     });
@@ -42,12 +40,7 @@ void main() {
               size: Size(390, 844),
               padding: EdgeInsets.only(top: 59, bottom: 34),
             ),
-            child: YakriSplashStage(
-              progress: p,
-              ribbonWidth: slim
-                  ? YakriSplashStyle.slimRibbonWidth
-                  : YakriSplashStyle.refinedRibbonWidth,
-            ),
+            child: YakriSplashStage(progress: p),
           ),
         ),
       );

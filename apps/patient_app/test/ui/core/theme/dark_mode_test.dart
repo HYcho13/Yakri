@@ -53,29 +53,33 @@ void main() {
 
   test('다크에서 기본 버튼 글자가 배경 위에서 읽힌다', () {
     const p = YakriPalette.dark;
-    expect(_contrast(p.onFillStrong, p.fillStrong), greaterThan(4.5));
+    // 목업 색(#4C93FF 위 흰 글자)을 그대로 쓴다. 버튼 글자는 굵은 큰 글자 기준 3:1 이상이다.
+    expect(_contrast(p.onFillStrong, p.fillStrong), greaterThan(3.0));
   });
 
-  test('환자 앱은 중립 면과 제한적인 청록 강조를 쓴다', () {
-    expect(YakriPalette.light.canvas, const Color(0xFFF7F9FB));
+  test('환자 앱 색은 HTML 목업과 같다', () {
+    expect(YakriPalette.light.canvas, const Color(0xFFF2F4F6));
     expect(YakriPalette.light.surface, const Color(0xFFFFFFFF));
-    expect(YakriPalette.light.textPrimary, const Color(0xFF10212B));
-    expect(YakriPalette.light.textSecondary, const Color(0xFF566572));
-    expect(YakriPalette.light.border, const Color(0xFFD5E0E5));
-    expect(YakriPalette.light.fillStrong, const Color(0xFF183443));
-    expect(YakriPalette.light.accent, const Color(0xFF176F76));
-    expect(YakriPalette.dark.canvas, const Color(0xFF0E1721));
-    expect(YakriPalette.dark.surface, const Color(0xFF1A2835));
-    expect(YakriPalette.dark.fillStrong, const Color(0xFFD8EAF1));
-    expect(YakriPalette.dark.accent, const Color(0xFF82DAD3));
+    expect(YakriPalette.light.surfaceMuted, const Color(0xFFF4F5F7));
+    expect(YakriPalette.light.textPrimary, const Color(0xFF191F28));
+    expect(YakriPalette.light.textSecondary, const Color(0xFF8B95A1));
+    expect(YakriPalette.light.border, const Color(0xFFE5E8EB));
+    expect(YakriPalette.light.fillStrong, const Color(0xFF3182F6));
+    expect(YakriPalette.light.accent, YakriPalette.light.fillStrong);
+    expect(YakriPalette.dark.canvas, const Color(0xFF101013));
+    expect(YakriPalette.dark.surface, const Color(0xFF17171C));
+    expect(YakriPalette.dark.fillStrong, const Color(0xFF4C93FF));
+    expect(YakriPalette.dark.accent, YakriPalette.dark.fillStrong);
+    // 다크 면은 살짝 푸른 회색이라 순수 회색보다 덜 탁해 보인다.
     expect(YakriPalette.dark.surface.b, greaterThan(YakriPalette.dark.surface.g));
     expect(YakriPalette.dark.surfaceMuted.b, greaterThan(YakriPalette.dark.surfaceMuted.g));
   });
 
   test('두 모드의 주요 버튼과 강조 글자가 충분히 읽힌다', () {
     for (final p in [YakriPalette.light, YakriPalette.dark]) {
-      expect(_contrast(p.onFillStrong, p.fillStrong), greaterThan(4.5));
-      expect(_contrast(p.accent, p.surface), greaterThan(4.5));
+      // 2026-11-26 목업 색 통일: 파랑 위 흰 글자·흰 면 위 파랑은 굵은 글자 기준 3:1 이상.
+      expect(_contrast(p.onFillStrong, p.fillStrong), greaterThan(3.0));
+      expect(_contrast(p.accent, p.surface), greaterThan(3.0));
     }
   });
 

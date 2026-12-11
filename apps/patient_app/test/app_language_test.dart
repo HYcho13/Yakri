@@ -73,10 +73,10 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  test('Language preference reloads and corrupt values fall back to system', () async {
+  test('Language preference reloads and corrupt values fall back to Korean', () async {
     SharedPreferences.setMockInitialValues({});
     const repository = SharedPreferencesAppLanguageRepository();
-    expect(await repository.read(), AppLanguage.system);
+    expect(await repository.read(), AppLanguage.korean);
     for (final choice in [AppLanguage.english, AppLanguage.korean, AppLanguage.system]) {
       await repository.save(choice);
       final restored = await AppLanguageController.load(repository);
@@ -84,7 +84,7 @@ void main() {
       restored.dispose();
     }
     SharedPreferences.setMockInitialValues({SharedPreferencesAppLanguageRepository.key: 'unknown'});
-    expect(await repository.read(), AppLanguage.system);
+    expect(await repository.read(), AppLanguage.korean);
     expect(AppLanguageController.resolve(const Locale('ja')).languageCode, 'en');
   });
 
@@ -92,7 +92,7 @@ void main() {
     final controller = AppLanguageController(_FailingRepository());
     addTearDown(controller.dispose);
     await expectLater(controller.select(AppLanguage.english), throwsStateError);
-    expect(controller.language, AppLanguage.system);
+    expect(controller.language, AppLanguage.korean);
     expect(controller.saving, isFalse);
   });
 
@@ -107,6 +107,8 @@ void main() {
     await tester.tap(find.byKey(const Key('home-settings-button')));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('앱 언어'), 120);
+    await Scrollable.ensureVisible(tester.element(find.text('앱 언어')), alignment: .5);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('앱 언어'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('language-english')));
@@ -116,11 +118,11 @@ void main() {
     expect(repository.language, AppLanguage.english);
     Navigator.of(tester.element(find.byType(AppLanguageScreen))).pop();
     await tester.pumpAndSettle();
-    expect(find.text('Settings'), findsWidgets);
+    expect(find.text('My info'), findsWidgets);
     expect(find.text('App language'), findsOneWidget);
     Navigator.of(tester.element(find.text('App language'))).pop();
     await tester.pumpAndSettle();
-    expect(find.text('Looking for a\nmedicine today?'), findsOneWidget);
+    expect(find.text('Ask pharmacies'), findsOneWidget);
   });
 
   for (final choice in [AppLanguage.korean, AppLanguage.english]) {
@@ -140,22 +142,25 @@ void main() {
   testWidgets('System follows device locale changes while manual Korean stays fixed', (
     tester,
   ) async {
-    final controller = AppLanguageController(MemoryAppLanguageRepository());
+    final controller = AppLanguageController(
+      MemoryAppLanguageRepository(AppLanguage.system),
+      initial: AppLanguage.system,
+    );
     addTearDown(controller.dispose);
     await tester.pumpWidget(app(controller));
     await tester.pumpAndSettle();
     expect(find.text('약리'), findsOneWidget);
     tester.binding.platformDispatcher.localesTestValue = const [Locale('en', 'US')];
     await tester.pumpAndSettle();
-    expect(find.text('Looking for a\nmedicine today?'), findsOneWidget);
+    expect(find.text('Ask pharmacies'), findsOneWidget);
     await controller.select(AppLanguage.korean);
     await tester.pumpAndSettle();
-    expect(find.text('오늘 찾는 약이\n있으신가요?'), findsOneWidget);
+    expect(find.text('약 문의하기'), findsOneWidget);
     tester.binding.platformDispatcher.localesTestValue = const [Locale('ja')];
     await tester.pumpAndSettle();
-    expect(find.text('오늘 찾는 약이\n있으신가요?'), findsOneWidget);
+    expect(find.text('약 문의하기'), findsOneWidget);
     await controller.select(AppLanguage.system);
     await tester.pumpAndSettle();
-    expect(find.text('Looking for a\nmedicine today?'), findsOneWidget);
+    expect(find.text('Ask pharmacies'), findsOneWidget);
   });
 }

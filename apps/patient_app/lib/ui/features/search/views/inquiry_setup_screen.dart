@@ -14,6 +14,7 @@ import 'package:yakri_patient/ui/core/interaction/yakri_button_haptics.dart';
 import 'package:yakri_patient/ui/features/search/view_models/pharmacy_directory_view_model.dart';
 import 'package:yakri_patient/ui/features/search/widgets/pharmacy_response_map.dart';
 import 'package:flutter/material.dart';
+import 'package:yakri_patient/data/repositories/preview_repositories.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_app_bar.dart';
 import 'package:yakri_patient/data/repositories/agreement_repository.dart';
 import 'package:yakri_patient/data/repositories/auth_repository.dart';
@@ -44,6 +45,7 @@ class InquirySetupScreen extends StatefulWidget {
     this.inquiryRepository,
     this.locationRepository,
     this.medicineItems,
+    this.directoryRepository,
   }) : browseOnly = false;
 
   const InquirySetupScreen.browse({
@@ -52,6 +54,7 @@ class InquirySetupScreen extends StatefulWidget {
     required this.agreementRepository,
     this.inquiryRepository,
     this.locationRepository,
+    this.directoryRepository,
     super.key,
   }) : browseOnly = true,
        medicineName = '',
@@ -68,6 +71,9 @@ class InquirySetupScreen extends StatefulWidget {
   final InquiryRepository? inquiryRepository;
   final LocationRepository? locationRepository;
   final List<InquiryMedicineItem>? medicineItems;
+
+  /// 문의 저장소가 약국 목록을 주지 못할 때 쓰는 목록(둘러보기 모드의 예시 약국).
+  final PharmacyDirectoryRepository? directoryRepository;
 
   @override
   State<InquirySetupScreen> createState() => _InquirySetupScreenState();
@@ -107,9 +113,11 @@ class _InquirySetupScreenState extends State<InquirySetupScreen> {
     }
     _participantCounts = Map.of(widget.participantCounts);
     final repository = widget.inquiryRepository;
-    if (repository is PharmacyDirectoryRepository) {
-      _directory = PharmacyDirectoryViewModel(repository as PharmacyDirectoryRepository)
-        ..addListener(_refreshDirectory);
+    final directory = repository is PharmacyDirectoryRepository
+        ? repository as PharmacyDirectoryRepository
+        : widget.directoryRepository;
+    if (directory != null) {
+      _directory = PharmacyDirectoryViewModel(directory)..addListener(_refreshDirectory);
     }
   }
 
@@ -707,7 +715,7 @@ class _RadiusSelectionState extends State<_RadiusSelection> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('저장 약국을 해제하지 못했어요. 다시 시도해 주세요.')));
+            .showSnackBar(const SnackBar(content: Text('단골 약국을 해제하지 못했어요. 다시 시도해 주세요.')));
       }
     } finally {
       if (mounted) setState(() => _savingPharmacy = false);
@@ -890,7 +898,7 @@ class _RadiusSelectionState extends State<_RadiusSelection> {
                       children: [
                         const _RoundIcon(
                           icon: LucideIcons.cross,
-                          backgroundColor: YakriColors.mint,
+                          backgroundColor: YakriColors.blue,
                         ),
                         const SizedBox(width: 16),
                         Expanded(
@@ -915,6 +923,8 @@ class _RadiusSelectionState extends State<_RadiusSelection> {
                               Text(
                                 directory == null
                                     ? (browseOnly ? '서버 연결 후 다시 확인해 주세요' : 'YakRi에서 문의를 받을 수 있는 약국')
+                                    : directory.repository is PreviewPharmacyDirectoryRepository
+                                    ? '예시 위치 · 둘러보기용 가상 약국'
                                     : '공공데이터 위치 · 방문 전 전화 확인',
                                 style: TextStyle(color: context.palette.onBandMuted),
                               ),
@@ -1022,21 +1032,23 @@ class _RadiusSelectionState extends State<_RadiusSelection> {
                         onPressed: _savingPharmacy ? null : () => _savePharmacy(selected),
                         icon: const Icon(Icons.bookmark_outline),
                         label: Text(
-                          _savedPharmacy?.id == selected.id ? '저장된 약국 · 선택 갱신' : '선택 약국으로 저장',
+                          _savedPharmacy?.id == selected.id ? '단골 약국 · 선택 갱신' : '단골 약국으로 저장',
                         ),
                       ),
                     if (_savedPharmacy != null) ...[
-                      Text('저장 약국: ${_savedPharmacy!.name} · 계정별 이 기기에만 저장'),
+                      Text('단골 약국: ${_savedPharmacy!.name} · 계정별 이 기기에만 저장'),
                       TextButton(
                         key: const Key('clear-saved-pharmacy'),
                         onPressed: _savingPharmacy ? null : _clearSavedPharmacy,
-                        child: const Text('저장 약국 해제'),
+                        child: const Text('단골 약국 해제'),
                       ),
                     ],
                   ],
                   const SizedBox(height: 8),
                   Text(
-                    '위치 출처: 건강보험심사평가원 약국 기본 현황. 자료 갱신 지연·누락이 있을 수 있으며 영업 중 또는 YakRi 참여를 뜻하지 않아요.',
+                    directory.repository is PreviewPharmacyDirectoryRepository
+                        ? '둘러보기용 예시 약국이에요. 고른 위치 주변에 가상으로 놓은 약국이라 실제 약국·주소와 관계없어요. 로그인하면 실제 약국 위치를 보여줘요.'
+                        : '위치 출처: 건강보험심사평가원 약국 기본 현황. 자료 갱신 지연·누락이 있을 수 있으며 영업 중 또는 YakRi 참여를 뜻하지 않아요.',
                     style: TextStyle(color: context.palette.textSecondary),
                   ),
                 ],
@@ -1164,7 +1176,7 @@ class _RoundIcon extends StatelessWidget {
     ),
     child: Icon(
       icon,
-      color: backgroundColor == null ? context.palette.accent : YakriColors.inkNavy,
+      color: backgroundColor == null ? context.palette.accent : Colors.white,
     ),
   );
 }
@@ -1290,7 +1302,7 @@ class _InquiryAddressSheetState extends State<_InquiryAddressSheet> {
           ),
           const SizedBox(height: 8),
           Text(
-            '검색어는 카카오 장소 검색에 전달돼요. 선택한 위치는 거리 계산에만 쓰고 문의에는 저장하지 않아요.',
+            '검색어는 장소 검색(카카오 또는 기기 지도)에만 전달돼요. 선택한 위치는 거리 계산에만 쓰고 문의에는 저장하지 않아요.',
             style: TextStyle(color: context.palette.textSecondary, height: 1.45),
           ),
           const SizedBox(height: 20),

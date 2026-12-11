@@ -464,7 +464,7 @@ class _CountdownCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(LucideIcons.hourglass, color: YakriColors.mint),
+          const Icon(LucideIcons.hourglass, color: YakriColors.blueLight),
           const SizedBox(width: 14),
           Expanded(
             child: Column(

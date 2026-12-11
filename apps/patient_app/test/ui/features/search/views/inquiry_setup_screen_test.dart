@@ -9,6 +9,7 @@ import 'package:yakri_patient/ui/features/search/views/demo_inquiry_screen.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yakri_patient/l10n/app_localizations.dart';
+import 'package:yakri_patient/data/repositories/preview_repositories.dart';
 import 'package:yakri_patient/data/repositories/mock_pharmacy_repository.dart';
 import 'package:yakri_patient/data/repositories/inquiry_repository.dart';
 import 'package:yakri_patient/data/repositories/location_repository.dart';
@@ -358,7 +359,7 @@ void main() {
     final clear = find.byKey(const Key('clear-saved-pharmacy'));
     await tester.scrollUntilVisible(clear, 180);
     await tester.pumpAndSettle();
-    expect(find.text('저장된 약국 · 선택 갱신'), findsOneWidget);
+    expect(find.text('단골 약국 · 선택 갱신'), findsOneWidget);
     await tester.tap(clear);
     await tester.pumpAndSettle();
     expect(saved.saved, isNull);
@@ -826,6 +827,36 @@ void main() {
     tester.widget<Slider>(find.byKey(const Key('inquiry-radius-slider'))).onChanged!(3000);
     await tester.pumpAndSettle();
     expect(find.text('문의 가능 약국 6곳'), findsOneWidget);
+  });
+
+  testWidgets('둘러보기 모드는 고른 위치 주변에 예시 약국 목록을 보여준다', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(400, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: YakriTheme.light,
+        home: InquirySetupScreen.browse(
+          repository: const MockPharmacyRepository(),
+          authRepository: FakeAuthRepository(signedIn: true),
+          agreementRepository: FakeAgreementRepository(),
+          locationRepository: const _FakeLocationRepository(),
+          directoryRepository: const PreviewPharmacyDirectoryRepository(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    if (find.text('현재 위치 사용').evaluate().isNotEmpty) {
+      await tester.tap(find.text('현재 위치 사용'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('주변 약국 4곳'), findsOneWidget);
+    expect(find.text('약국 위치 연결이 필요해요'), findsNothing);
+    // 예시 목록에는 실제 공공데이터 출처 문구를 쓰지 않는다.
+    expect(find.text('예시 위치 · 둘러보기용 가상 약국'), findsOneWidget);
+    expect(find.text('공공데이터 위치 · 방문 전 전화 확인'), findsNothing);
+    expect(find.textContaining('건강보험심사평가원'), findsNothing);
+    expect(find.textContaining('둘러보기용 예시 약국이에요'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
 

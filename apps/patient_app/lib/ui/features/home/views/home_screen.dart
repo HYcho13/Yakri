@@ -23,7 +23,6 @@ import 'package:yakri_patient/data/repositories/service_scope_repository.dart';
 import 'package:yakri_patient/domain/models/auth_user.dart';
 import 'package:yakri_patient/ui/core/widgets/adaptive_body.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_route.dart';
-import 'package:yakri_patient/ui/features/history/views/inquiry_history_screen.dart';
 import 'package:yakri_patient/ui/features/home/widgets/service_scope_dialog.dart';
 import 'package:yakri_patient/ui/features/help/views/service_help_screen.dart';
 import 'package:yakri_patient/ui/features/wellness/views/wellness_screen.dart';
@@ -37,9 +36,18 @@ import 'package:yakri_patient/ui/core/theme/yakri_palette.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_home_reveal.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_motion.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:yakri_patient/ui/core/widgets/yakri_glass_surface.dart';
+import 'package:yakri_patient/ui/core/widgets/yakri_mark.dart';
+import 'package:yakri_patient/ui/core/theme/yakri_colors.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_radius.dart';
 import 'package:yakri_patient/domain/models/inquiry.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:yakri_patient/data/repositories/saved_pharmacy_repository.dart';
+import 'package:yakri_patient/data/repositories/shop_catalog.dart';
+import 'package:yakri_patient/domain/models/shop.dart';
+import 'package:yakri_patient/ui/core/widgets/saved_pharmacy_scope.dart';
+import 'package:yakri_patient/ui/features/history/views/records_screen.dart';
+import 'package:yakri_patient/ui/features/shop/views/category_screen.dart';
+import 'package:yakri_patient/ui/features/shop/widgets/shop_widgets.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -54,6 +62,9 @@ class HomeScreen extends StatefulWidget {
     this.serviceScopeRepository,
     this.entryTransitionDuration = Duration.zero,
     this.symptomSearchRepository,
+    this.previewMode = false,
+    this.onExitPreview,
+    this.pharmacyDirectoryRepository,
   });
 
   final AuthRepository authRepository;
@@ -66,6 +77,13 @@ class HomeScreen extends StatefulWidget {
   final ServiceScopeRepository? serviceScopeRepository;
   final Duration entryTransitionDuration;
   final SymptomSearchRepository? symptomSearchRepository;
+
+  /// 로그인 없이 "건너뛰기"로 들어온 둘러보기 모드.
+  final bool previewMode;
+  final VoidCallback? onExitPreview;
+
+  /// 둘러보기 모드에서 약국찾기에 보여줄 예시 약국 목록.
+  final PharmacyDirectoryRepository? pharmacyDirectoryRepository;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -176,29 +194,14 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted || widget.authRepository.currentUser == null) return;
     }
     final repository = widget.inquiryRepository;
-    if (repository is! InquiryHistoryRepository) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('문의 기록은 Supabase 연결 후 확인할 수 있어요.')),
-      );
-      return;
-    }
-    final historyRepository = repository as InquiryHistoryRepository;
     await Navigator.of(context).push(
       YakriRoute<void>(
-        builder: (_) => InquiryHistoryScreen(
-          repository: historyRepository,
-          onRepeat: (entry) => Navigator.of(context).push(
-            YakriRoute<void>(
-              builder: (_) => MedicineSearchScreen(
-                repository: const MockPharmacyRepository(),
-                authRepository: widget.authRepository,
-                agreementRepository: widget.agreementRepository,
-                medicineCatalogRepository: widget.medicineCatalogRepository,
-                initialMedicine: entry.medicineItems.firstOrNull?.displayName,
-                inquiryRepository: widget.inquiryRepository,
-                locationRepository: widget.locationRepository,
-              ),
-            ),
+        builder: (_) => RecordsScreen(
+          historyRepository: repository is InquiryHistoryRepository
+              ? repository as InquiryHistoryRepository
+              : null,
+          onRepeat: (entry) => _openSearch(
+            initialMedicine: entry.medicineItems.firstOrNull?.displayName,
           ),
         ),
       ),
@@ -291,6 +294,7 @@ class _HomeScreenState extends State<HomeScreen> {
         agreementRepository: widget.agreementRepository,
         inquiryRepository: widget.inquiryRepository,
         locationRepository: widget.locationRepository,
+        directoryRepository: widget.pharmacyDirectoryRepository,
       ),
     ),
   );
@@ -318,27 +322,68 @@ class _HomeScreenState extends State<HomeScreen> {
     ),
   );
 
+  SavedPharmacyRepository? _savedPharmacyRepository;
+  SavedPharmacy? _regular;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final repository = SavedPharmacyScope.maybeOf(context);
+    if (repository != _savedPharmacyRepository) {
+      _savedPharmacyRepository = repository;
+      _loadRegularPharmacy();
+    }
+  }
+
+  Future<void> _loadRegularPharmacy() async {
+    final repository = _savedPharmacyRepository;
+    if (repository == null) return;
+    try {
+      final saved = await repository.load();
+      if (mounted) setState(() => _regular = saved);
+    } catch (_) {
+      // 단골 약국을 못 불러와도 홈의 나머지는 그대로 쓸 수 있다.
+    }
+  }
+
+  ShopPharmacy? get _regularShop => _regular == null
+      ? null
+      : ShopCatalog.pharmacyById(_regular!.id) ?? ShopCatalog.pharmacyByName(_regular!.name);
+
+  Future<void> _openNearbyAndRefresh() async {
+    await _openNearbyPharmacies();
+    if (mounted) _loadRegularPharmacy();
+  }
+
+  void _openCategory({String? categoryId, ShopPharmacy? pharmacy}) => Navigator.of(context).push(
+    YakriRoute<void>(
+      builder: (_) => CategoryScreen(
+        initialCategoryId: categoryId,
+        pharmacy: pharmacy,
+        preferredPharmacy: _regularShop,
+        onAskMedicine: (query) => _openSearch(initialMedicine: query),
+      ),
+    ),
+  );
+
+  Future<void> _callRegular(ShopPharmacy pharmacy) async {
+    final opened = await launchUrl(Uri(scheme: 'tel', path: pharmacy.phone));
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('전화 앱을 열지 못했어요. ${pharmacy.phone}로 걸어 주세요.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final en = context.l10n.localeName.startsWith('en');
+    final palette = context.palette;
+    final signedIn = widget.authRepository.currentUser != null;
     return Scaffold(
+      backgroundColor: palette.canvas,
       appBar: YakriAppBar(
         context: context,
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Image.asset(
-              Theme.of(context).brightness == Brightness.dark
-                  ? 'assets/images/app_icon_dark.png'
-                  : 'assets/images/app_icon_light.png',
-              width: 30,
-              height: 30,
-              excludeFromSemantics: true,
-            ),
-            const SizedBox(width: 8),
-            Text(context.l10n.appName, style: const TextStyle(fontWeight: FontWeight.w800)),
-          ],
-        ),
+        title: YakriWordmark(name: context.l10n.appName),
         actions: [
           IconButton(
             key: const Key('home-search-tab'),
@@ -349,175 +394,174 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(
             key: const Key('account-button'),
             onPressed: YakriButtonHaptics.tap(_openAccount),
-            tooltip: widget.authRepository.currentUser == null
-                ? context.l10n.login
-                : context.l10n.myAccount,
-            icon: Icon(
-              widget.authRepository.currentUser == null ? LucideIcons.user : LucideIcons.circleUser,
-            ),
+            tooltip: signedIn ? context.l10n.myAccount : context.l10n.login,
+            style: IconButton.styleFrom(backgroundColor: Colors.transparent),
+            icon: Icon(signedIn ? LucideIcons.circleUser : LucideIcons.user),
           ),
+          const SizedBox(width: 8),
         ],
       ),
       body: SafeArea(
+        bottom: false,
         child: AdaptiveBody(
-          child: LayoutBuilder(
-            builder: (context, constraints) => SingleChildScrollView(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(0, 24, 0, 32),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (widget.authRepository.currentUser != null) ...[
-                            Text(
-                              _nickname == null
-                                  ? context.l10n.greeting
-                                  : context.l10n.greetingNamed(_nickname!),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: context.palette.textSecondary, fontSize: 14),
-                            ),
-                            const SizedBox(height: 8),
-                          ],
-                          Text(
-                            context.l10n.homeEyebrow,
-                            style: TextStyle(
-                              color: context.palette.accent,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          YakriHomeReveal(
-                            delay: widget.entryTransitionDuration > Duration.zero
-                                ? YakriMotion.routeReverse
-                                : Duration.zero,
-                            section: true,
-                            child: Text(
-                              context.l10n.homeTitle,
-                              style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                                fontWeight: FontWeight.w800,
-                                height: 1.17,
-                                letterSpacing: -1.3,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 22),
-                          _ActiveInquiryBanner(
-                            key: ValueKey('history-${widget.authRepository.currentUser?.id}'),
-                            future: _historyFuture,
-                            onOpen: _openHistory,
-                          ),
-                          YakriHomeReveal(
-                            delay: _homeRevealDelay(0),
-                            child: _SearchEntry(onTap: _openSearch),
-                          ),
-                          const SizedBox(height: 12),
-                          YakriHomeReveal(
-                            delay: _homeRevealDelay(1),
-                            child: _ScanEntry(onTap: _openPrescription),
-                          ),
-                          const SizedBox(height: 12),
-                          YakriHomeReveal(
-                            delay: _homeRevealDelay(2),
-                            child: _ScanEntry(
-                              label: context.l10n.nearbyPharmacies,
-                              icon: LucideIcons.mapPin,
-                              buttonKey: const Key('nearby-pharmacies-button'),
-                              surfaceKey: const Key('nearby-pharmacies-surface'),
-                              onTap: _openNearbyPharmacies,
-                            ),
-                          ),
-                        ],
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(0, 8, 0, 28),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      key: const Key('home-yakri-guide'),
+                      onPressed: _openGuide,
+                      icon: const Icon(Icons.chat_bubble_outline),
+                      label: Text(
+                        context.l10n.localeName.startsWith('en') ? 'YakRi Guide' : '약리 길잡이',
                       ),
-                      YakriHomeReveal(
-                        delay: _homeRevealDelay(3),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const SizedBox(height: 32),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    context.l10n.myActivity,
-                                    style: Theme.of(context).textTheme.titleLarge,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 14),
-                            LayoutBuilder(
-                              builder: (context, constraints) {
-                                final stacked =
-                                    constraints.maxWidth < 350 ||
-                                    MediaQuery.textScalerOf(context).scale(1) > 1.4;
-                                final saved = _ActivityTile(
-                                  key: const Key('saved-medicines-button'),
-                                  icon: LucideIcons.pill,
-                                  title: context.l10n.savedMedicines,
-                                  description: context.l10n.savedMedicinesHint,
-                                  onTap: _openSavedMedicines,
-                                );
-                                final history = _ActivityTile(
-                                  key: const Key('inquiry-history-button'),
-                                  icon: LucideIcons.history,
-                                  title: context.l10n.inquiryHistory,
-                                  description: context.l10n.inquiryHistoryHint,
-                                  onTap: _openHistory,
-                                );
-                                if (stacked) {
-                                  return Column(
-                                    children: [saved, const SizedBox(height: 12), history],
-                                  );
-                                }
-                                return Row(
-                                  children: [
-                                    Expanded(child: saved),
-                                    const SizedBox(width: 12),
-                                    Expanded(child: history),
-                                  ],
-                                );
-                              },
-                            ),
-                            const SizedBox(height: 12),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                OutlinedButton.icon(
-                                  key: const Key('home-yakri-guide'),
-                                  onPressed: _openGuide,
-                                  icon: const Icon(Icons.chat_bubble_outline),
-                                  label: Text(en ? 'YakRi Guide' : '약리 길잡이'),
-                                ),
-                                OutlinedButton.icon(
-                                  key: const Key('home-wellness-products'),
-                                  onPressed: _openWellness,
-                                  icon: const Icon(Icons.shopping_bag_outlined),
-                                  label: Text(en ? 'Wellness products' : '생활케어 상품'),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
+                    ),
+                    OutlinedButton.icon(
+                      key: const Key('home-wellness-products'),
+                      onPressed: _openWellness,
+                      icon: const Icon(Icons.shopping_bag_outlined),
+                      label: Text(
+                        context.l10n.localeName.startsWith('en') ? 'Wellness products' : '생활케어 상품',
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (widget.previewMode) ...[
+                  _PreviewBanner(onExit: widget.onExitPreview),
+                  const SizedBox(height: 12),
+                ] else if (signedIn) ...[
+                  Text(
+                    _nickname == null
+                        ? context.l10n.greeting
+                        : context.l10n.greetingNamed(_nickname!),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: palette.textSecondary, fontSize: 14),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                YakriHomeReveal(
+                  delay: widget.entryTransitionDuration > Duration.zero
+                      ? YakriMotion.routeReverse
+                      : Duration.zero,
+                  section: true,
+                  child: _PromoBanner(
+                    slides: [
+                      _PromoSlide(
+                        title: '주변 약국에\n한 번에 물어보세요',
+                        action: '약 이름만 고르면 돼요',
+                        emoji: '🏪',
+                        onTap: _openSearch,
+                      ),
+                      _PromoSlide(
+                        title: '건강식품·마스크는\n미리 결제하고 받아요',
+                        action: '상황별 상품 보기',
+                        emoji: '🛍️',
+                        onTap: () => _openCategory(categoryId: 'season'),
+                      ),
+                      _PromoSlide(
+                        title: '처방전 사진은\n기기 밖으로 나가지 않아요',
+                        action: '사진으로 찾기',
+                        emoji: '📄',
+                        onTap: _openPrescription,
                       ),
                     ],
                   ),
                 ),
-              ),
+                const SizedBox(height: 12),
+                _ActiveInquiryCard(
+                  key: ValueKey('history-${widget.authRepository.currentUser?.id}'),
+                  future: _historyFuture,
+                  onOpen: _openHistory,
+                ),
+                YakriHomeReveal(
+                  delay: _homeRevealDelay(0),
+                  child: YakriSectionCard(
+                    title: context.l10n.homeAskTitle,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _SearchEntry(onTap: _openSearch),
+                        const SizedBox(height: 10),
+                        _RowEntry(
+                          surfaceKey: const Key('prescription-search-surface'),
+                          buttonKey: const Key('prescription-search-button'),
+                          icon: LucideIcons.camera,
+                          color: YakriColors.blue,
+                          title: context.l10n.searchPrescription,
+                          subtitle: context.l10n.homePhotoPrivacy,
+                          onTap: _openPrescription,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                YakriHomeReveal(
+                  delay: _homeRevealDelay(1),
+                  child: _RegularPharmacyCard(
+                    pharmacy: _regular,
+                    shop: _regularShop,
+                    onChoose: _openNearbyAndRefresh,
+                    onAsk: _openSearch,
+                    onCall: _callRegular,
+                    onShop: (pharmacy) => _openCategory(pharmacy: pharmacy),
+                    onInfo: _openNearbyAndRefresh,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                YakriHomeReveal(
+                  delay: _homeRevealDelay(2),
+                  child: YakriSectionCard(
+                    title: '상황별로 찾아보기',
+                    child: _CategoryGrid(onOpen: (id) => _openCategory(categoryId: id)),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                YakriHomeReveal(
+                  delay: _homeRevealDelay(3),
+                  child: YakriSectionCard(
+                    title: context.l10n.homeShortcutsTitle,
+                    child: _ShortcutGrid(
+                      items: [
+                        _Shortcut(
+                          buttonKey: const Key('nearby-pharmacies-button'),
+                          icon: LucideIcons.mapPin,
+                          color: YakriColors.green,
+                          label: context.l10n.nearbyShort,
+                          onTap: _openNearbyAndRefresh,
+                        ),
+                        _Shortcut(
+                          buttonKey: const Key('saved-medicines-button'),
+                          icon: LucideIcons.pill,
+                          color: YakriColors.blue,
+                          label: context.l10n.savedMedicines,
+                          onTap: _openSavedMedicines,
+                        ),
+                        _Shortcut(
+                          buttonKey: const Key('inquiry-history-button'),
+                          icon: LucideIcons.clipboardList,
+                          color: YakriColors.indigo,
+                          label: context.l10n.recordsTab,
+                          onTap: _openHistory,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
       ),
-      bottomNavigationBar: _QuickDock(
-        onNearby: _openNearbyPharmacies,
+      bottomNavigationBar: _TabBar(
+        onNearby: _openNearbyAndRefresh,
         onHistory: _openHistory,
         onSettings: _openSettings,
       ),
@@ -525,6 +569,414 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+/// 둘러보기 모드 안내. 누르면 로그인 화면으로 돌아간다.
+class _PreviewBanner extends StatelessWidget {
+  const _PreviewBanner({this.onExit});
+  final VoidCallback? onExit;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Material(
+      key: const Key('preview-banner'),
+      color: palette.accent.withValues(alpha: .1),
+      borderRadius: BorderRadius.circular(YakriRadius.md),
+      child: InkWell(
+        enableFeedback: false,
+        borderRadius: BorderRadius.circular(YakriRadius.md),
+        onTap: YakriButtonHaptics.tap(onExit),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Icon(LucideIcons.info, size: 18, color: palette.accent),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  '둘러보는 중이에요 · 예시 데이터로 보여드려요',
+                  style: TextStyle(
+                    color: palette.accent,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Text(
+                '로그인 ›',
+                style: TextStyle(color: palette.accent, fontSize: 13, fontWeight: FontWeight.w800),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PromoSlide {
+  const _PromoSlide({
+    required this.title,
+    required this.action,
+    required this.emoji,
+    required this.onTap,
+  });
+  final String title, action, emoji;
+  final VoidCallback onTap;
+}
+
+/// 홈 상단 광고판. 옆으로 넘기고, 누르면 해당 기능으로 간다.
+class _PromoBanner extends StatefulWidget {
+  const _PromoBanner({required this.slides});
+  final List<_PromoSlide> slides;
+
+  @override
+  State<_PromoBanner> createState() => _PromoBannerState();
+}
+
+class _PromoBannerState extends State<_PromoBanner> {
+  final _controller = PageController();
+  var _page = 0;
+
+  static const _background = Color(0xFF3A3F47);
+  static const _muted = Color(0xFFC9CED6);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
+    return SizedBox(
+      key: const Key('home-promo-banner'),
+      height: 124 * scale,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Stack(
+          children: [
+            PageView(
+              controller: _controller,
+              onPageChanged: (page) => setState(() => _page = page),
+              children: [
+                for (final slide in widget.slides)
+                  Material(
+                    color: _background,
+                    child: InkWell(
+                      enableFeedback: false,
+                      onTap: YakriButtonHaptics.tap(slide.onTap),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 16, 16, 16),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    slide.title,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w700,
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    '${slide.action} ›',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(color: _muted, fontSize: 13),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            ExcludeSemantics(
+                              child: Text(slide.emoji, style: const TextStyle(fontSize: 52)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            Positioned(
+              right: 14,
+              bottom: 12,
+              child: IgnorePointer(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: .35),
+                    borderRadius: BorderRadius.circular(YakriRadius.pill),
+                  ),
+                  child: Text(
+                    '${_page + 1} / ${widget.slides.length}',
+                    style: const TextStyle(color: Colors.white, fontSize: 11),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 내 단골 약국 카드. 없으면 약국찾기에서 정하도록 안내한다.
+/// 세 버튼이 한 줄에 들어가도록 좌우 여백을 줄인 외곽선 버튼.
+final _compactButton = OutlinedButton.styleFrom(
+  padding: const EdgeInsets.symmetric(horizontal: 4),
+  minimumSize: const Size(0, 48),
+);
+
+class _RegularPharmacyCard extends StatelessWidget {
+  const _RegularPharmacyCard({
+    required this.pharmacy,
+    required this.shop,
+    required this.onChoose,
+    required this.onAsk,
+    required this.onCall,
+    required this.onShop,
+    required this.onInfo,
+  });
+
+  final SavedPharmacy? pharmacy;
+  final ShopPharmacy? shop;
+  final VoidCallback onChoose, onAsk, onInfo;
+  final ValueChanged<ShopPharmacy> onCall, onShop;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final saved = pharmacy;
+    if (saved == null) {
+      return YakriSectionCard(
+        key: const Key('regular-pharmacy-empty'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const YakriIconBadge(icon: LucideIcons.star, color: YakriColors.yellow),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '단골 약국을 정해 보세요',
+                        style: TextStyle(
+                          color: palette.textPrimary,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        '약국찾기에서 저장하면 홈에서 바로 문의할 수 있어요',
+                        style: TextStyle(color: palette.textSecondary, fontSize: 13),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            OutlinedButton(
+              key: const Key('regular-pharmacy-choose'),
+              onPressed: YakriButtonHaptics.tap(onChoose),
+              child: const Text('약국찾기에서 고르기'),
+            ),
+          ],
+        ),
+      );
+    }
+    final info = shop;
+    return YakriSectionCard(
+      key: const Key('regular-pharmacy-card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(LucideIcons.star, size: 14, color: palette.warning),
+              const SizedBox(width: 4),
+              Text(
+                '내 단골 약국',
+                style: TextStyle(
+                  color: palette.textSecondary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              const YakriIconBadge(icon: LucideIcons.store, color: YakriColors.blue),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      saved.name,
+                      style: TextStyle(
+                        color: palette.textPrimary,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    if (info != null)
+                      Text(
+                        '${info.hours} · ${info.distanceMeters < 1000 ? '${info.distanceMeters}m' : '${(info.distanceMeters / 1000).toStringAsFixed(1)}km'}',
+                        style: TextStyle(color: palette.textSecondary, fontSize: 13),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (info?.news case final news?) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+              decoration: BoxDecoration(
+                color: palette.surfaceMuted,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '소식',
+                    style: TextStyle(
+                      color: palette.warning,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(news, style: TextStyle(color: palette.textSecondary, fontSize: 13)),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  key: const Key('regular-pharmacy-ask'),
+                  style: _compactButton,
+                  onPressed: YakriButtonHaptics.tap(onAsk),
+                  child: const Text('재고 문의', maxLines: 1),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(
+                  key: const Key('regular-pharmacy-call'),
+                  style: _compactButton,
+                  onPressed: YakriButtonHaptics.tap(info == null ? onInfo : () => onCall(info)),
+                  child: Text(info == null ? '약국 정보' : '전화', maxLines: 1),
+                ),
+              ),
+              if (info != null) ...[
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton(
+                    key: const Key('regular-pharmacy-shop'),
+                    style: _compactButton,
+                    onPressed: YakriButtonHaptics.tap(() => onShop(info)),
+                    child: const Text('픽업 상품', maxLines: 1),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 상황별 카테고리 4×2 격자.
+class _CategoryGrid extends StatelessWidget {
+  const _CategoryGrid({required this.onOpen});
+  final ValueChanged<String> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.4;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth < 300 || large ? 2 : 4;
+        final width = (constraints.maxWidth - (columns - 1) * 6) / columns;
+        return Wrap(
+          spacing: 6,
+          runSpacing: 16,
+          children: [
+            for (final category in ShopCatalog.categories)
+              SizedBox(
+                width: width,
+                child: InkWell(
+                  key: Key('home-category-${category.id}'),
+                  enableFeedback: false,
+                  borderRadius: BorderRadius.circular(YakriRadius.md),
+                  onTap: YakriButtonHaptics.tap(() => onOpen(category.id)),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ExcludeSemantics(
+                          child: Container(
+                            width: 56,
+                            height: 56,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: categoryTint(context, category),
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            child: Text(category.emoji, style: const TextStyle(fontSize: 28)),
+                          ),
+                        ),
+                        const SizedBox(height: 7),
+                        Text(
+                          category.name,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: palette.textPrimary,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            height: 1.3,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// 회색 채움 검색창 모양의 버튼. 누르면 약품 검색 화면으로 간다.
 class _SearchEntry extends StatelessWidget {
   const _SearchEntry({required this.onTap});
 
@@ -535,37 +987,25 @@ class _SearchEntry extends StatelessWidget {
     final palette = context.palette;
     return Material(
       key: const Key('direct-search-surface'),
-      color: palette.surface,
-      borderRadius: BorderRadius.circular(YakriRadius.xl),
+      color: palette.surfaceMuted,
+      borderRadius: BorderRadius.circular(YakriRadius.md),
       child: InkWell(
         enableFeedback: false,
         key: const Key('direct-search-button'),
         onTap: YakriButtonHaptics.tap(onTap),
-        borderRadius: BorderRadius.circular(YakriRadius.xl),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-          decoration: BoxDecoration(
-            border: Border.all(color: palette.border),
-            borderRadius: BorderRadius.circular(YakriRadius.xl),
-          ),
+        borderRadius: BorderRadius.circular(YakriRadius.md),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           child: Row(
             children: [
-              Icon(LucideIcons.search, color: palette.accent, size: 26),
-              const SizedBox(width: 16),
+              Icon(LucideIcons.search, color: palette.textSecondary, size: 20),
+              const SizedBox(width: 10),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(context.l10n.searchByName, style: Theme.of(context).textTheme.titleMedium),
-                    const SizedBox(height: 3),
-                    Text(
-                      context.l10n.searchByNameHint,
-                      style: TextStyle(color: palette.textSecondary),
-                    ),
-                  ],
+                child: Text(
+                  context.l10n.homeSearchPlaceholder,
+                  style: TextStyle(color: palette.textSecondary, fontSize: 15),
                 ),
               ),
-              Icon(LucideIcons.arrowUpRight, color: palette.textSecondary, size: 20),
             ],
           ),
         ),
@@ -574,53 +1014,64 @@ class _SearchEntry extends StatelessWidget {
   }
 }
 
-class _ScanEntry extends StatelessWidget {
-  const _ScanEntry({
+/// 회색 채움 행: 색 아이콘 + 제목/설명 + 꺾쇠.
+class _RowEntry extends StatelessWidget {
+  const _RowEntry({
+    required this.icon,
+    required this.color,
+    required this.title,
     required this.onTap,
-    this.label,
-    this.icon = LucideIcons.camera,
-    this.buttonKey = const Key('prescription-search-button'),
-    this.surfaceKey = const Key('prescription-search-surface'),
+    required this.buttonKey,
+    required this.surfaceKey,
+    this.subtitle,
   });
-  final String? label;
-  final IconData icon;
-  final Key buttonKey, surfaceKey;
 
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String? subtitle;
   final VoidCallback onTap;
+  final Key buttonKey, surfaceKey;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     return Material(
       key: surfaceKey,
-      color: palette.surface,
-      borderRadius: BorderRadius.circular(YakriRadius.xl),
+      color: palette.surfaceMuted,
+      borderRadius: BorderRadius.circular(YakriRadius.md),
       child: InkWell(
         enableFeedback: false,
         key: buttonKey,
         onTap: YakriButtonHaptics.tap(onTap),
-        borderRadius: BorderRadius.circular(YakriRadius.xl),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 19),
-          decoration: BoxDecoration(
-            border: Border.all(color: palette.border),
-            borderRadius: BorderRadius.circular(YakriRadius.xl),
-          ),
+        borderRadius: BorderRadius.circular(YakriRadius.md),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              Icon(icon, size: 24, color: palette.accent),
-              const SizedBox(width: 16),
+              YakriIconBadge(icon: icon, color: color),
+              const SizedBox(width: 12),
               Expanded(
-                child: Text(
-                  label ?? context.l10n.searchPrescription,
-                  style: Theme.of(context).textTheme.titleMedium,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        color: palette.textPrimary,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 2),
+                      Text(subtitle!, style: TextStyle(color: palette.textSecondary, fontSize: 13)),
+                    ],
+                  ],
                 ),
               ),
-              Icon(
-                LucideIcons.arrowRight,
-                size: 20,
-                color: palette.accent,
-              ),
+              const SizedBox(width: 8),
+              Icon(LucideIcons.chevronRight, size: 18, color: palette.textSecondary),
             ],
           ),
         ),
@@ -629,58 +1080,94 @@ class _ScanEntry extends StatelessWidget {
   }
 }
 
-class _ActivityTile extends StatelessWidget {
-  const _ActivityTile({
+class _Shortcut {
+  const _Shortcut({
+    required this.buttonKey,
     required this.icon,
-    required this.title,
-    required this.description,
+    required this.color,
+    required this.label,
     required this.onTap,
-    super.key,
   });
 
+  final Key buttonKey;
   final IconData icon;
-  final String title;
-  final String description;
+  final Color color;
+  final String label;
   final VoidCallback onTap;
+}
+
+/// 아이콘 3개를 한 줄에. 화면이 좁거나 글자가 크면 회색 행 목록으로 바꾼다.
+class _ShortcutGrid extends StatelessWidget {
+  const _ShortcutGrid({required this.items});
+
+  final List<_Shortcut> items;
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.palette;
-    return Material(
-      color: palette.surface,
-      borderRadius: BorderRadius.circular(YakriRadius.lg),
-      child: InkWell(
-        enableFeedback: false,
-        onTap: YakriButtonHaptics.tap(onTap),
-        borderRadius: BorderRadius.circular(YakriRadius.lg),
-        child: Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            border: Border.all(color: palette.border),
-            borderRadius: BorderRadius.circular(YakriRadius.lg),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stacked =
+            constraints.maxWidth < 300 || MediaQuery.textScalerOf(context).scale(1) > 1.4;
+        if (stacked) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Icon(icon, size: 23, color: palette.accent),
-              const SizedBox(height: 20),
-              Text(title, style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 3),
-              Text(description, style: TextStyle(color: palette.textSecondary)),
+              for (final (index, item) in items.indexed) ...[
+                if (index > 0) const SizedBox(height: 8),
+                _RowEntry(
+                  buttonKey: item.buttonKey,
+                  surfaceKey: ValueKey('shortcut-surface-$index'),
+                  icon: item.icon,
+                  color: item.color,
+                  title: item.label,
+                  onTap: item.onTap,
+                ),
+              ],
             ],
-          ),
-        ),
-      ),
+          );
+        }
+        final palette = context.palette;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final item in items)
+              Expanded(
+                child: InkWell(
+                  key: item.buttonKey,
+                  enableFeedback: false,
+                  onTap: YakriButtonHaptics.tap(item.onTap),
+                  borderRadius: BorderRadius.circular(YakriRadius.md),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        YakriIconBadge(icon: item.icon, color: item.color, size: 52),
+                        const SizedBox(height: 8),
+                        Text(
+                          item.label,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: palette.textPrimary,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
 
-class _QuickDock extends StatelessWidget {
-  const _QuickDock({
-    required this.onNearby,
-    required this.onHistory,
-    required this.onSettings,
-  });
+/// iOS 스타일 하단 탭바. 홈 외의 탭은 각 화면을 연다.
+class _TabBar extends StatelessWidget {
+  const _TabBar({required this.onNearby, required this.onHistory, required this.onSettings});
 
   final VoidCallback onNearby;
   final VoidCallback onHistory;
@@ -689,53 +1176,39 @@ class _QuickDock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    // The dock extends into the safe area while its padded controls stay
-    // above the home indicator.
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final dockBottomGap = bottomInset > 16 ? bottomInset / 2 : 8.0;
-    return SafeArea(
-      top: false,
-      bottom: false,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(20, 4, 20, dockBottomGap),
-        child: Center(
-          heightFactor: 1,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: YakriGlassSurface(
-              borderRadius: BorderRadius.circular(30),
-              showShadow: true,
-              child: Material(
-                color: Colors.transparent,
-                child: Row(
-                  children: [
-                    _DockItem(
-                      icon: LucideIcons.house,
-                      label: context.l10n.homeTab,
-                      selected: true,
-                      color: palette.accent,
-                    ),
-                    _DockItem(
-                      key: const Key('home-nearby-tab'),
-                      icon: LucideIcons.mapPin,
-                      label: context.l10n.homeNearbyTab,
-                      onTap: onNearby,
-                    ),
-                    _DockItem(
-                      key: const Key('home-history-tab'),
-                      icon: LucideIcons.history,
-                      label: context.l10n.historyTab,
-                      onTap: onHistory,
-                    ),
-                    _DockItem(
-                      key: const Key('home-settings-button'),
-                      icon: LucideIcons.settings,
-                      label: context.l10n.settings,
-                      onTap: onSettings,
-                    ),
-                  ],
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: palette.surface,
+        border: Border(top: BorderSide(color: palette.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.only(top: 6, bottom: 4),
+          child: Material(
+            color: Colors.transparent,
+            child: Row(
+              children: [
+                _TabItem(icon: LucideIcons.house, label: context.l10n.homeTab, selected: true),
+                _TabItem(
+                  key: const Key('home-nearby-tab'),
+                  icon: LucideIcons.mapPin,
+                  label: context.l10n.nearbyTab,
+                  onTap: onNearby,
                 ),
-              ),
+                _TabItem(
+                  key: const Key('home-history-tab'),
+                  icon: LucideIcons.clipboardList,
+                  label: context.l10n.recordsTab,
+                  onTap: onHistory,
+                ),
+                _TabItem(
+                  key: const Key('home-settings-button'),
+                  icon: LucideIcons.circleUser,
+                  label: context.l10n.myInfoTab,
+                  onTap: onSettings,
+                ),
+              ],
             ),
           ),
         ),
@@ -744,13 +1217,12 @@ class _QuickDock extends StatelessWidget {
   }
 }
 
-class _DockItem extends StatelessWidget {
-  const _DockItem({
+class _TabItem extends StatelessWidget {
+  const _TabItem({
     required this.icon,
     required this.label,
     this.onTap,
     this.selected = false,
-    this.color,
     super.key,
   });
 
@@ -758,35 +1230,37 @@ class _DockItem extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
   final bool selected;
-  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final activeColor = color ?? (selected ? palette.accent : palette.textSecondary);
+    final color = selected ? palette.textPrimary : palette.textSecondary;
     return Expanded(
-      child: InkWell(
-        enableFeedback: false,
-        onTap: YakriButtonHaptics.tap(onTap),
-        borderRadius: BorderRadius.circular(26),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 21, color: activeColor),
-              const SizedBox(height: 3),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: activeColor,
-                  fontSize: 11,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+      child: Semantics(
+        selected: selected,
+        child: InkWell(
+          enableFeedback: false,
+          onTap: YakriButtonHaptics.tap(onTap),
+          borderRadius: BorderRadius.circular(YakriRadius.md),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 23, color: color),
+                const SizedBox(height: 3),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 11,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -794,9 +1268,9 @@ class _DockItem extends StatelessWidget {
   }
 }
 
-/// 진행 중인 문의가 있을 때만 보이는 띠. 없으면 자리를 차지하지 않는다.
-class _ActiveInquiryBanner extends StatelessWidget {
-  const _ActiveInquiryBanner({required this.future, required this.onOpen, super.key});
+/// 진행 중인 문의가 있을 때만 보이는 흰 카드. 없으면 자리를 차지하지 않는다.
+class _ActiveInquiryCard extends StatelessWidget {
+  const _ActiveInquiryCard({required this.future, required this.onOpen, super.key});
 
   final Future<List<InquiryHistoryEntry>>? future;
   final VoidCallback onOpen;
@@ -823,65 +1297,97 @@ class _ActiveInquiryBanner extends StatelessWidget {
 
         final palette = context.palette;
         final remaining = active.record.expiresAt.difference(now);
+        final total = active.record.expiresAt.difference(active.record.createdAt);
+        final left = total.inSeconds <= 0
+            ? 0.0
+            : (remaining.inSeconds / total.inSeconds).clamp(0.0, 1.0);
         final minutes = remaining.inMinutes;
         final medicine = active.medicineItems.firstOrNull?.displayName ?? '문의한 약품';
 
         return Padding(
-          padding: const EdgeInsets.only(bottom: 20),
+          padding: const EdgeInsets.only(bottom: 12),
           child: Material(
-            color: palette.band,
-            borderRadius: BorderRadius.circular(YakriRadius.lg),
+            key: const Key('active-inquiry-card'),
+            color: palette.surface,
+            borderRadius: YakriRadius.cardAll,
             child: InkWell(
               enableFeedback: false,
               onTap: YakriButtonHaptics.tap(onOpen),
-              borderRadius: BorderRadius.circular(YakriRadius.lg),
+              borderRadius: YakriRadius.cardAll,
               child: Padding(
                 padding: const EdgeInsets.all(20),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(LucideIcons.hourglass, color: palette.accent, size: 22),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '응답을 기다리는 중',
+                    Row(
+                      children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(color: palette.accent, shape: BoxShape.circle),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            context.l10n.activeInquiryWaiting,
                             style: TextStyle(
-                              color: palette.onBandMuted,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.6,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            medicine,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: palette.onBand,
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.5,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '약국 ${active.record.targetCount}곳 · '
-                            '${minutes < 1 ? '곧 만료' : '$minutes분 남음'}',
-                            style: TextStyle(
-                              color: palette.onBandMuted,
+                              color: palette.accent,
                               fontSize: 13,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
-                        ],
+                        ),
+                        Text(
+                          minutes < 1 ? '곧 만료' : '$minutes분 남음',
+                          style: TextStyle(
+                            color: palette.textSecondary,
+                            fontSize: 13,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      medicine,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: palette.textPrimary,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -.4,
                       ),
                     ),
-                    Icon(
-                      LucideIcons.arrowRight,
-                      size: 18,
-                      color: palette.onBandMuted,
+                    const SizedBox(height: 12),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(YakriRadius.pill),
+                      child: LinearProgressIndicator(
+                        value: left,
+                        minHeight: 6,
+                        backgroundColor: palette.surfaceMuted,
+                        color: palette.accent,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '약국 ${active.record.targetCount}곳에 문의함',
+                            style: TextStyle(color: palette.textSecondary, fontSize: 13),
+                          ),
+                        ),
+                        Text(
+                          '응답 보기',
+                          style: TextStyle(
+                            color: palette.accent,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Icon(LucideIcons.chevronRight, size: 16, color: palette.accent),
+                      ],
                     ),
                   ],
                 ),

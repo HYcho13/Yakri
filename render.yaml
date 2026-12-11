@@ -6,6 +6,7 @@ services:
     name: yakri-web-demo
     runtime: static
     rootDir: .
+    branch: 혜연
     buildCommand: bash scripts/build-render-web.sh
     staticPublishPath: apps/pharmacy_portal/dist
     pullRequestPreviewsEnabled: true
@@ -26,6 +27,12 @@ services:
       - type: rewrite
         source: /terminal/
         destination: /terminal/index.html
+      - type: rewrite
+        source: /live-app/
+        destination: /live-app/index.html
+      - type: rewrite
+        source: /live-terminal/
+        destination: /live-terminal/index.html
       - type: rewrite
         source: /*
         destination: /index.html

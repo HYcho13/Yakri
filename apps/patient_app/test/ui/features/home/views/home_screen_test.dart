@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yakri_patient/data/repositories/symptom_search_repository.dart';
+import 'package:yakri_patient/ui/core/theme/yakri_palette.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_theme.dart';
+import 'package:yakri_patient/ui/core/widgets/yakri_mark.dart';
 import 'package:yakri_patient/ui/features/home/views/home_screen.dart';
 import 'package:yakri_patient/ui/features/search/views/medicine_search_screen.dart';
 
@@ -112,11 +114,11 @@ void main() {
       ),
     );
     expect(find.text('안녕하세요'), findsOneWidget);
-    final before = tester.getTopLeft(find.text('필요한 순간, 빠르게'));
+    final before = tester.getTopLeft(find.byKey(const Key('home-promo-banner')));
     auth.nickname.complete('아주 긴 닉네임을 설정한 사용자');
     await tester.pump();
     expect(find.text('아주 긴 닉네임을 설정한 사용자님, 안녕하세요'), findsOneWidget);
-    expect(tester.getTopLeft(find.text('필요한 순간, 빠르게')), before);
+    expect(tester.getTopLeft(find.byKey(const Key('home-promo-banner'))), before);
     expect(tester.takeException(), isNull);
   });
 
@@ -155,6 +157,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: theme,
+          themeAnimationDuration: Duration.zero,
           home: HomeScreen(
             authRepository: FakeAuthRepository(),
             agreementRepository: FakeAgreementRepository(),
@@ -170,18 +173,9 @@ void main() {
       );
       expect(scanSurface.color, searchSurface.color);
 
-      BoxDecoration decorationFor(String key) =>
-          tester
-                  .widget<Container>(
-                    find
-                        .descendant(of: find.byKey(Key(key)), matching: find.byType(Container))
-                        .first,
-                  )
-                  .decoration!
-              as BoxDecoration;
-      final searchBorder = decorationFor('direct-search-button').border! as Border;
-      final scanBorder = decorationFor('prescription-search-button').border! as Border;
-      expect(scanBorder.top.color, searchBorder.top.color);
+      // 두 진입점 모두 테두리 없는 회색 채움 행이다.
+      expect(searchSurface.color, (theme.extension<YakriPalette>()!).surfaceMuted);
+      expect(searchSurface.shape, isNull);
     }
   });
 
@@ -214,7 +208,9 @@ void main() {
     expect(find.byKey(const Key('medicine-name-field')), findsOneWidget);
   });
 
-  testWidgets('activity follows search with a fixed gap on a tall phone', (tester) async {
+  testWidgets('shortcut card follows the ask card with a fixed gap on a tall phone', (
+    tester,
+  ) async {
     await tester.binding.setSurfaceSize(const Size(393, 852));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
@@ -230,11 +226,16 @@ void main() {
     await tester.pump();
 
     await tester.pumpAndSettle();
-    final searchBottom = tester
-        .getBottomRight(find.byKey(const Key('nearby-pharmacies-button')))
-        .dy;
-    final activityTop = tester.getTopLeft(find.text('내 활동')).dy;
-    expect(activityTop - searchBottom, closeTo(32, 1));
+    // 약 문의하기 → 단골 약국 → 상황별 카테고리 → 약국과 내 기록 순서로 12px 간격을 둔다.
+    final cards = find.byType(YakriSectionCard);
+    expect(cards, findsNWidgets(4));
+    for (var i = 1; i < 4; i++) {
+      final gap = tester.getTopLeft(cards.at(i)).dy - tester.getBottomLeft(cards.at(i - 1)).dy;
+      expect(gap, closeTo(12, 1));
+    }
+    expect(find.byKey(const Key('regular-pharmacy-empty')), findsOneWidget);
+    expect(find.text('상황별로 찾아보기'), findsOneWidget);
+    expect(find.text('약국과 내 기록'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -260,7 +261,7 @@ void main() {
       await tester.pump();
       expect(tester.takeException(), isNull);
 
-      final scrollable = find.byType(Scrollable);
+      final scrollable = find.byType(Scrollable).first;
       for (final key in const [
         Key('prescription-search-button'),
         Key('direct-search-button'),

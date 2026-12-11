@@ -1598,6 +1598,60 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'식약처 페이지를 열지 못했어요. 다시 시도해 주세요.'**
   String get officialMedicineInformationLinkFailure;
+
+  /// No description provided for @homeAskTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'약 문의하기'**
+  String get homeAskTitle;
+
+  /// No description provided for @homeSearchPlaceholder.
+  ///
+  /// In ko, this message translates to:
+  /// **'어떤 약을 찾으세요?'**
+  String get homeSearchPlaceholder;
+
+  /// No description provided for @homePhotoPrivacy.
+  ///
+  /// In ko, this message translates to:
+  /// **'사진은 기기 안에서만 읽고 지워요'**
+  String get homePhotoPrivacy;
+
+  /// No description provided for @homeShortcutsTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'약국과 내 기록'**
+  String get homeShortcutsTitle;
+
+  /// No description provided for @nearbyShort.
+  ///
+  /// In ko, this message translates to:
+  /// **'주변 약국'**
+  String get nearbyShort;
+
+  /// No description provided for @nearbyTab.
+  ///
+  /// In ko, this message translates to:
+  /// **'약국찾기'**
+  String get nearbyTab;
+
+  /// No description provided for @activeInquiryWaiting.
+  ///
+  /// In ko, this message translates to:
+  /// **'응답을 기다리는 중'**
+  String get activeInquiryWaiting;
+
+  /// No description provided for @recordsTab.
+  ///
+  /// In ko, this message translates to:
+  /// **'내역'**
+  String get recordsTab;
+
+  /// No description provided for @myInfoTab.
+  ///
+  /// In ko, this message translates to:
+  /// **'내 정보'**
+  String get myInfoTab;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

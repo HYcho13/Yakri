@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yakri_patient/ui/core/widgets/yakri_mark.dart';
 import 'package:yakri_patient/l10n/app_localizations.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_theme.dart';
 import 'package:yakri_patient/ui/core/widgets/yakri_brand_lockup.dart';
@@ -108,11 +109,9 @@ void main() {
       controller.jumpTo(120);
       await tester.pumpAndSettle();
       expect(compactOpacity(tester).opacity, 1);
-      final image = tester.widget<Image>(find.byKey(const Key('auth-compact-brand-icon')));
-      expect((image.image as ResizeImage).imageProvider, isA<AssetImage>());
       expect(
-        ((image.image as ResizeImage).imageProvider as AssetImage).assetName,
-        dark ? 'assets/images/app_icon_dark.png' : 'assets/images/app_icon_light.png',
+        tester.widget<YakriAppIcon>(find.byKey(const Key('auth-compact-brand-icon'))).size,
+        28,
       );
       await tester.tap(find.byTooltip('로그인으로 돌아가기'));
       await tester.pumpAndSettle();

@@ -6,15 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_palette.dart';
 import 'package:yakri_patient/ui/core/theme/yakri_theme.dart';
-import 'package:yakri_patient/ui/core/theme/yakri_splash_style.dart';
 import 'package:yakri_patient/ui/features/splash/views/splash_screen.dart';
 import 'package:yakri_patient/ui/features/splash/widgets/yakri_splash_stage.dart';
 
 void main() {
-  test('refined ribbon is default and historical widths remain available', () {
-    expect(const YakriSplashStage(progress: .7).ribbonWidth, 28);
-    expect(YakriSplashStyle.slimRibbonWidth, YakriSplashStyle.originalRibbonWidth * .8);
-  });
   Widget wrap(Widget child, {bool dark = false, bool reduce = false, double textScale = 1}) =>
       MaterialApp(
         themeAnimationDuration: Duration.zero,
@@ -56,26 +51,38 @@ void main() {
     return bytes!;
   }
 
-  List<int> interiorPixel(ByteData bytes, double x) {
-    final px = (200 + x / math.sqrt(2)).round();
-    final py = (200 - x / math.sqrt(2)).round();
-    final index = (py * 400 + px) * 4;
-    return List.generate(4, (channel) => bytes.getUint8(index + channel));
+  // 64×64 심볼 좌표를 400px 캔버스 픽셀로 바꿔 알파 값을 읽는다.
+  int alphaAt(ByteData bytes, double x, double y) {
+    final px = (x * 400 / 64).round();
+    final py = (y * 400 / 64).round();
+    return bytes.getUint8((py * 400 + px) * 4 + 3);
   }
 
-  testWidgets('both themes keep the capsule interior clear during and after drawing', (
+  // 캡슐 구멍 안쪽(이음선 양옆)과 핀 몸통(캡슐 아래) 좌표.
+  final capsuleInterior = [
+    (32 + 6 / math.sqrt2, 25 - 6 / math.sqrt2),
+    (32 - 6 / math.sqrt2, 25 + 6 / math.sqrt2),
+  ];
+  const pinBody = (32.0, 44.0);
+
+  testWidgets('capsule opens inside the pin and stays open once settled in both themes', (
     tester,
   ) async {
     for (final dark in [false, true]) {
-      for (final progress in [.455, .78]) {
-        final bytes = await logoPixels(tester, progress, dark: dark);
-        for (final x in [-100.0, -64.0, 64.0, 100.0]) {
-          expect(interiorPixel(bytes, x)[3], 0);
-        }
+      final closed = await logoPixels(tester, .1, dark: dark);
+      for (final (x, y) in capsuleInterior) {
+        expect(alphaAt(closed, x, y), 255, reason: 'capsule hole is closed before it opens');
       }
-      final reduced = await logoPixels(tester, .78, dark: dark, reduce: true);
-      for (final x in [-100.0, -64.0, 64.0, 100.0]) {
-        expect(interiorPixel(reduced, x)[3], 0);
+      for (final progress in [.5, .78]) {
+        final bytes = await logoPixels(tester, progress, dark: dark);
+        for (final (x, y) in capsuleInterior) {
+          expect(alphaAt(bytes, x, y), 0);
+        }
+        expect(alphaAt(bytes, pinBody.$1, pinBody.$2), 255);
+      }
+      final reduced = await logoPixels(tester, .05, dark: dark, reduce: true);
+      for (final (x, y) in capsuleInterior) {
+        expect(alphaAt(reduced, x, y), 0);
       }
     }
   });
@@ -111,23 +118,18 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('slim renders all phases in both themes without moving the wordmark', (tester) async {
+  testWidgets('every phase renders in both themes and the wordmark settles in place', (
+    tester,
+  ) async {
     for (final dark in [false, true]) {
+      await tester.pumpWidget(wrap(const YakriSplashStage(progress: .8), dark: dark));
+      final settled = tester.getRect(find.byKey(const Key('splash-wordmark')));
       for (final p in [.0, .2, .4, .7, 1.0]) {
         await tester.pumpWidget(wrap(YakriSplashStage(progress: p), dark: dark));
-        final original = tester.getRect(find.byKey(const Key('splash-wordmark')));
-        await tester.pumpWidget(
-          wrap(
-            YakriSplashStage(
-              progress: p,
-              ribbonWidth: YakriSplashStyle.slimRibbonWidth,
-            ),
-            dark: dark,
-          ),
-        );
-        expect(tester.getRect(find.byKey(const Key('splash-wordmark'))), original);
         expect(tester.takeException(), isNull);
       }
+      await tester.pumpWidget(wrap(const YakriSplashStage(progress: .75), dark: dark));
+      expect(tester.getRect(find.byKey(const Key('splash-wordmark'))), settled);
     }
   });
 

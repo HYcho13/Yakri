@@ -16,7 +16,7 @@ void main() {
     await tester.pumpWidget(_testApp());
 
     expect(find.text('처방전·약봉투 사진으로 찾기'), findsOneWidget);
-    expect(find.text('약품명으로 찾기'), findsOneWidget);
+    expect(find.text('어떤 약을 찾으세요?'), findsOneWidget);
     // 서비스 경계 고지는 홈 상시 노출에서 진입 시 확인 팝업으로 옮겼다.
     // 문의 결과 화면(`live_inquiry_screen.dart`)의 상시 고지는 그대로 유지한다.
     expect(find.textContaining('최종 조제'), findsNothing);
@@ -290,7 +290,7 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(onboardingRepository.completed, isTrue);
-    expect(find.byKey(const Key('auth-screen')), findsOneWidget);
+    expect(find.byKey(const Key('auth-welcome')), findsOneWidget);
     expect(find.byKey(const Key('prescription-search-button')), findsNothing);
   });
 
@@ -299,7 +299,7 @@ void main() {
   ) async {
     await tester.pumpWidget(_testApp(signedIn: false));
 
-    expect(find.byKey(const Key('auth-screen')), findsOneWidget);
+    expect(find.byKey(const Key('auth-welcome')), findsOneWidget);
     expect(find.byKey(const Key('direct-search-button')), findsNothing);
     expect(find.text('지금은 둘러보기'), findsNothing);
   });
@@ -319,7 +319,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(authRepository.currentUser, isNull);
-    expect(find.byKey(const Key('auth-screen')), findsOneWidget);
+    expect(find.byKey(const Key('auth-welcome')), findsOneWidget);
     expect(find.byKey(const Key('direct-search-button')), findsNothing);
   });
 
@@ -329,6 +329,8 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(800, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(_testApp(signedIn: false));
+    await tester.tap(find.byKey(const Key('welcome-login-button')));
+    await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('auth-form')), findsOneWidget);
     expect(find.byKey(const Key('sign-up-extra-fields')), findsNothing);
@@ -396,6 +398,9 @@ void main() {
     );
     await tester.pumpWidget(_testApp(signedIn: false));
     expect(find.byKey(const Key('direct-search-button')), findsNothing);
+    await tester.tap(find.byKey(const Key('welcome-login-button')));
+    await tester.pumpAndSettle();
+    haptics.clear();
 
     await tester.enterText(
       find.byKey(const Key('auth-email-field')),
@@ -428,10 +433,10 @@ void main() {
     );
     await tester.pumpWidget(_testApp());
 
-    await tester.tap(find.byKey(const Key('home-search-tab')));
+    await tester.tap(find.byKey(const Key('home-nearby-tab')));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('medicine-name-field')), findsOneWidget);
+    expect(find.byKey(const Key('allow-inquiry-location-button')), findsOneWidget);
     expect(haptics, ['HapticFeedbackType.selectionClick']);
   });
 
@@ -457,6 +462,8 @@ void main() {
 
   testWidgets('successful login animates the home entrance', (tester) async {
     await tester.pumpWidget(_testApp(signedIn: false));
+    await tester.tap(find.byKey(const Key('welcome-login-button')));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('auth-email-field')), 'daoul@example.com');
     await tester.enterText(find.byKey(const Key('auth-password-field')), 'safe-password');
     await tester.tap(find.byKey(const Key('auth-submit-button')));

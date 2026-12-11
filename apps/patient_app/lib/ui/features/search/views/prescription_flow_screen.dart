@@ -296,7 +296,7 @@ class _GuideFrame extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: Colors.white,
-            border: Border.all(color: YakriColors.mint, width: 3),
+            border: Border.all(color: YakriColors.blue, width: 3),
             borderRadius: BorderRadius.circular(YakriRadius.sm),
           ),
           child: const Column(
